@@ -6,6 +6,14 @@ A proposed professional and commercial network for the global semiconductor indu
 
 This repository contains the first static landing page and the product plan. It is the starting point for development, not a working marketplace.
 
+## Live preview
+
+**https://semiconductor-marketplace-three.vercel.app/**
+
+Hosted on Vercel as a public static preview. The project is connected to this GitHub repository, with `main` as the production branch.
+
+Vercel settings: framework **Other**, no install or build command, and output directory **`.`**. No application environment variables or backend are required for this preview.
+
 ## Mission
 
 > To democratize access to the global semiconductor industry by connecting and empowering people, institutions, and businesses through one trusted platform for learning, collaboration, innovation, and commerce.
@@ -28,7 +36,7 @@ This repository contains the first static landing page and the product plan. It 
 | Portfolios, listings, requests, and proposals | Planned |
 | Academy, careers, and manufacturing directories | Planned |
 | Payments and confidential chip-design delivery | Deferred |
-| Public website deployment | Not included in this initial repository setup |
+| Public website deployment | Live on Vercel as a static preview |
 
 No user accounts, partners, listings, testimonials, or commercial transactions are represented as already existing.
 
@@ -75,10 +83,10 @@ Before public promotion:
 4. Check for missing assets, console errors, and readability of the form notice.
 5. Record the live URL and deployment status after verification.
 
-The initial source review checked local assets, internal links, syntax, and preview safeguards. Visual browser verification remains a release task.
+The source review checked local assets, internal links, JavaScript syntax, and preview safeguards. On December 8, 2026, the public Vercel site opened without a login; its desktop layout and notice styling rendered, required-field validation worked, and a sample submission showed the preview message and cleared the fields. No application errors appeared in the inspected browser console. Dedicated narrow-screen and no-JavaScript browser checks remain release tasks.
 
 ## Development direction
 
 The first application workflow is **profile → portfolio → buyer request → proposal → introduction**. Education and manufacturing begin as directories. Chip engineering stays in external EDA tools; complete proprietary design files are not stored by this prototype.
 
-Keep credentials out of source control. The final brand, hosting, database, authentication provider, and production signup destination are still to be selected.
+Keep credentials out of source control. The final brand, database, authentication provider, and production signup destination are still to be selected. Vercel hosts the static preview.
