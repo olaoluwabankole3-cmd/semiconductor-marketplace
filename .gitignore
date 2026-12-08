@@ -1,0 +1,18 @@
+# Local settings and credentials
+.env
+.env.*
+!.env.example
+.vercel/
+
+# Dependencies, future build output, local logs
+node_modules/
+.next/
+dist/
+coverage/
+*.log
+
+# Editor and operating-system files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
