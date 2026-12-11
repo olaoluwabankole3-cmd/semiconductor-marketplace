@@ -85,69 +85,86 @@ function webgl(canvas,m){
 
 function fallback(canvas,m,M){let ctx=canvas.getContext("2d");if(!ctx)throw Error("Canvas unavailable");let sun=M.norm([-.65,1,-.45]);function render(c,parts){ctx.fillStyle="#071318";ctx.fillRect(0,0,canvas.width,canvas.height);let faces=[];for(const o of parts)for(const f of m.groups[o.name].faces){let vs=f.v.map(v=>v.map((x,i)=>(x-o.pivot[i])*o.scale[i]+o.pivot[i]+o.offset[i])),n=M.norm(f.n.map((x,i)=>x/Math.max(.001,o.scale[i])));if(M.dot(n,M.sub(c.eye,vs[0]))<=0)continue;let pp=vs.map(v=>M.project(v,c));if(pp.some(v=>v[2]<.1||v.some(x=>!Number.isFinite(x))))continue;let z=pp.reduce((s,v)=>s+v[2],0)/pp.length,shade=.47+Math.max(0,M.dot(n,sun))*.49+Math.max(0,n[1])*.13;faces.push({pp,z,col:"rgb("+f.rgb.map(x=>Math.round(Math.min(1,x*shade)*255)).join(",")+")"});}faces.sort((a,b)=>b.z-a.z);for(let f of faces){ctx.beginPath();f.pp.forEach((v,i)=>i?ctx.lineTo(v[0],v[1]):ctx.moveTo(v[0],v[1]));ctx.closePath();ctx.fillStyle=f.col;ctx.fill();}}return {render,kind:"Canvas geometry"};}
 
+function qualityPolicy(width,height,dpr,weak,gpu,mode,quality=1){
+ const w=Math.max(1,width),h=Math.max(1,height);
+ const native=Math.min(Math.max(1,dpr||1),mode==="still"||mode==="map"?2:1.35);
+ const budget=mode==="still"||mode==="map"?(gpu?3200000:1600000):(gpu?(weak?950000:1700000):600000);
+ const base=Math.min(native,Math.sqrt(budget/(w*h)));
+ // Never compound multiple resolution reductions. Keep a CSS-pixel floor on normal displays.
+ const lower=Math.min(base,gpu?.8:.7);
+ return mode==="motion"?Math.max(lower,base*Math.max(.78,Math.min(1,quality))):base;
+}
+
 function start(){
  const host=document.getElementById("liveScene"),map=document.getElementById("cityMap"),mapCanvas=document.getElementById("cityRender"),notice=document.getElementById("sceneNotice");if(!host||!mapCanvas||!map)return null;
  let canvas=document.createElement("canvas");canvas.setAttribute("aria-hidden","true");host.append(canvas);
  const M=maths();let m,renderer;const reduced=matchMedia("(prefers-reduced-motion: reduce)");
- // Create a lightweight model for weak devices and software WebGL. Never use photographs as a fallback.
  const weak=(navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=3;
  try{m=model(weak);renderer=webgl(canvas,m);}catch(e){canvas.remove();canvas=document.createElement("canvas");canvas.setAttribute("aria-hidden","true");host.append(canvas);try{m=model(true);renderer=fallback(canvas,m,M);}catch(e){notice.hidden=false;return null;}}
  host.dataset.renderer=renderer.kind;host.classList.add("active");
- let w=0,h=0,frame=0,active=false,target=0,shown=-1,dirty=true,mapPending=false,mapReady=false,elapsed=0,lastTick=0,lastDraw=0,slow=0,fast=0,quality=1,contextLost=false;
- const gpu=renderer.kind==="WebGL";const floor=gpu?.48:.65,ceiling=gpu?1:.8;
- quality=weak?.75:ceiling;
- // Read layout once on resize, never during a scroll frame.
- function measure(){w=host.clientWidth;h=host.clientHeight;dirty=true;}
+ const gpu=renderer.kind==="WebGL";
+ let w=0,h=0,frame=0,idleTimer=0,active=false,target=0,shown=-1,dirty=true,mapPending=false,mapReady=false,elapsed=0,lastTick=0,lastDraw=0,slow=0,fast=0,quality=1,contextLost=false,moving=false,lastMode="";
+ function measure(){const nw=host.clientWidth,nh=host.clientHeight;if(nw!==w||nh!==h){w=nw;h=nh;dirty=true;}}
  measure();
  function resizeCanvas(width,height,ratio){
   const a=Math.max(1,Math.round(width*ratio)),b=Math.max(1,Math.round(height*ratio));if(canvas.width!==a)canvas.width=a;if(canvas.height!==b)canvas.height=b;
  }
- function ratioFor(width,height,q){const dpr=Math.min(window.devicePixelRatio||1,width<700?1:1.15);const pixels=width*height*dpr*dpr;const budget=gpu?(weak?550000:950000):380000;return Math.min(dpr,Math.sqrt(budget/Math.max(1,pixels))*dpr)*q;}
- function draw(p){
+ function resolution(width,height,mode){return qualityPolicy(width,height,window.devicePixelRatio,weak,gpu,mode,quality);}
+ function draw(p,mode){
   if(!w||!h||contextLost)return;
-  resizeCanvas(w,h,ratioFor(w,h,quality));renderer.render(M.camera(p,canvas.width,canvas.height),M.state(p,elapsed));shown=p;dirty=false;
+  resizeCanvas(w,h,resolution(w,h,mode));renderer.render(M.camera(p,canvas.width,canvas.height),M.state(p,elapsed));shown=p;dirty=false;lastMode=mode;
+  host.dataset.renderMode=mode;host.dataset.renderSize=canvas.width+"x"+canvas.height;
  }
  function snapshot(){
   if(!mapPending||contextLost||active)return;
   const mw=map.clientWidth,mh=mapCanvas.clientHeight;if(!mw||!mh)return;
-  mapPending=false;resizeCanvas(mw,mh,ratioFor(mw,mh,1));const c=M.camera(1,canvas.width,canvas.height,true);
+  mapPending=false;resizeCanvas(mw,mh,resolution(mw,mh,"map"));const c=M.camera(1,canvas.width,canvas.height,true);
   renderer.render(c,M.state(1,0));mapCanvas.width=canvas.width;mapCanvas.height=canvas.height;
   const ctx=mapCanvas.getContext("2d");if(ctx){ctx.drawImage(canvas,0,0);map.classList.add("live-map");mapReady=true;for(const b of map.querySelectorAll("[data-district]")){const a=m.anchors[Number(b.dataset.district)],p=M.project(a,c);b.style.left=(M.clamp(p[0]/c.w,.09,.91)*100)+"%";b.style.top=(M.clamp(p[1]/c.h-.065,.12,.85)*100)+"%";}}
-  dirty=true;
+  dirty=true;lastMode="";
  }
  function schedule(){if(!frame&&!document.hidden&&!contextLost)frame=requestAnimationFrame(tick);}
+ function clearIdle(){if(idleTimer){clearTimeout(idleTimer);idleTimer=0;}}
+ function armIdle(){clearIdle();idleTimer=setTimeout(()=>{idleTimer=0;if(active&&!contextLost){moving=false;dirty=true;slow=0;fast=0;lastTick=0;schedule();}},180);}
  function tick(t){
   frame=0;if(document.hidden||contextLost){lastTick=0;return;}
-  if(!active){lastTick=0;lastDraw=0;slow=0;snapshot();return;}
+  if(!active){lastTick=0;lastDraw=0;snapshot();return;}
   const dt=lastTick?Math.min(100,t-lastTick):16.7;lastTick=t;
-  // Adaptive pixel budget: measured frame intervals, not a claimed FPS benchmark.
-  if(gpu&&shown>=0&&lastDraw&&t-lastDraw<120){if(dt>25){slow++;fast=0;}else if(dt<19){fast++;slow=Math.max(0,slow-1);}else{fast=0;slow=Math.max(0,slow-1);}
-   if(slow>=5&&quality>floor){quality=Math.max(floor,quality*.84);slow=0;dirty=true;}
-   if(fast>=90&&quality<ceiling){quality=Math.min(ceiling,quality+.04);fast=0;dirty=true;}}
-  const moving=Math.abs(target-shown)>.00025;
-  // One scroll renderer, capped at 60Hz on GPU, 24Hz on the simplified CPU fallback.
-  const interval=gpu?12:41,traffic=target>=.86&&!reduced.matches&&gpu;
-  if((dirty||moving||traffic&&t-lastDraw>=32)&&(!lastDraw||t-lastDraw>=interval||shown<0)){
-   if(traffic)elapsed+=Math.min(80,lastDraw?t-lastDraw:16.7)/1000;
-   // Render directly at the current scroll position; no long easing tail.
-   draw(target);lastDraw=t;
+  // Only adapt during scroll; idle geometry always restores its sharp pixel budget.
+  if(gpu&&moving&&shown>=0&&lastDraw&&t-lastDraw<110){
+   if(dt>27){slow++;fast=0;}else if(dt<19){fast++;slow=Math.max(0,slow-1);}else{fast=0;slow=Math.max(0,slow-1);}
+   const next=slow>=7?Math.max(.78,quality-.11):fast>=50?Math.min(1,quality+.11):quality;
+   if(next!==quality){quality=next;slow=0;fast=0;dirty=true;}
   }
-  if(dirty||Math.abs(target-shown)>.00025||traffic)schedule();else{lastTick=0;lastDraw=0;}
+  const mode=moving?"motion":"still",changed=Math.abs(target-shown)>.00025;
+  const traffic=target>=.86&&!reduced.matches&&gpu;
+  // Prefer sharp idle frames and a lower traffic cadence over lowering image quality.
+  const interval=gpu?(moving?12:50):41;
+  const mustDraw=dirty||changed||mode!==lastMode;
+  if((mustDraw||traffic&&t-lastDraw>=interval)&&(!lastDraw||t-lastDraw>=interval||shown<0)){
+   if(traffic)elapsed+=Math.min(100,lastDraw?t-lastDraw:16.7)/1000;
+   draw(target,mode);lastDraw=t;
+  }
+  if(dirty||Math.abs(target-shown)>.00025||mode!==lastMode||traffic)schedule();else{lastTick=0;lastDraw=0;}
  }
  function render(p,visible=true){
   if(contextLost)return;
-  const was=active;active=visible&&!reduced.matches;target=p;
-  if(active){if(!was){dirty=true;lastTick=0;lastDraw=0;}if(dirty||Math.abs(target-shown)>.00025||target>=.86&&gpu)schedule();}
-  else{if(frame){cancelAnimationFrame(frame);frame=0;}lastTick=0;lastDraw=0;if(mapPending)schedule();}
+  const was=active,delta=Math.abs(p-target);active=visible&&!reduced.matches;target=p;
+  if(active){
+   if(!was){dirty=true;lastTick=0;lastDraw=0;moving=delta>.00001;}
+   if(delta>.00001){moving=true;armIdle();}else if(moving&&!idleTimer)armIdle();
+   if(dirty||Math.abs(target-shown)>.00025||target>=.86&&gpu)schedule();
+  }else{
+   clearIdle();moving=false;if(frame){cancelAnimationFrame(frame);frame=0;}lastTick=0;lastDraw=0;if(mapPending)schedule();
+  }
  }
  function requestMap(){mapPending=true;if(!active)schedule();}
- if("IntersectionObserver" in window){const io=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){requestMap();io.disconnect();}},{rootMargin:"120px"});io.observe(map);}
- else requestMap();
- if("ResizeObserver" in window){let oldW=w,oldH=h;new ResizeObserver(()=>{measure();if(w!==oldW||h!==oldH){oldW=w;oldH=h;if(active)schedule();}}).observe(host);}
+ if("IntersectionObserver" in window){const io=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){requestMap();io.disconnect();}},{rootMargin:"120px"});io.observe(map);}else requestMap();
+ if("ResizeObserver" in window)new ResizeObserver(()=>{measure();if(active&&dirty)schedule();}).observe(host);
  window.addEventListener("resize",()=>{measure();if(mapReady)requestMap();if(active)schedule();},{passive:true});
- document.addEventListener("visibilitychange",()=>{if(document.hidden){if(frame)cancelAnimationFrame(frame);frame=0;lastTick=0;lastDraw=0;}else if(active||mapPending){dirty=true;schedule();}});
+ document.addEventListener("visibilitychange",()=>{if(document.hidden){if(frame)cancelAnimationFrame(frame);frame=0;clearIdle();moving=false;lastTick=0;lastDraw=0;}else if(active||mapPending){dirty=true;schedule();}});
  reduced.addEventListener?.("change",()=>{render(target,active);if(reduced.matches)requestMap();});
- canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();contextLost=true;active=false;if(frame)cancelAnimationFrame(frame);frame=0;notice.hidden=false;host.classList.remove("active");});
+ canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();contextLost=true;active=false;clearIdle();if(frame)cancelAnimationFrame(frame);frame=0;notice.hidden=false;host.classList.remove("active");});
  if(reduced.matches)requestMap();
  return {render,kind:renderer.kind};
 }
