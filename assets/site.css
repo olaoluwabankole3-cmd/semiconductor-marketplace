@@ -19,3 +19,6 @@
 .film-caption{max-width:570px;bottom:clamp(68px,9vh,95px)}.film-caption h2{font-size:clamp(32px,4vw,60px)}
 @media(max-width:700px){.film-caption{bottom:70px}.film-caption h2{font-size:clamp(29px,8vw,44px)}.film-caption p{font-size:13px}.film-screen:after{background:linear-gradient(0deg,#071318e6 0%,#07131845 25%,transparent 46%)}.pin{font-size:9px}.pin:after,.pin:before{display:none}}
 @media(prefers-reduced-motion:reduce){.live-scene,.scene-notice{display:none!important}.film-caption{display:none}.film-screen:after{display:none}}
+
+/* V4: remove full-screen backdrop compositing and unnecessary animation layers. */
+.nav{backdrop-filter:none;background:#081318f5}.opening.offscreen{visibility:hidden}.opening.offscreen .slide{animation-play-state:paused!important}.film-screen{contain:layout paint}.live-scene{contain:strict}.live-scene canvas{image-rendering:auto}.progress div{width:100%;transform:scaleX(0);transform-origin:left center;will-change:transform}.pin{backdrop-filter:none}.shot{will-change:auto}.film-screen:after{background:linear-gradient(0deg,#061014d9 0%,#06101438 19%,transparent 43%)}

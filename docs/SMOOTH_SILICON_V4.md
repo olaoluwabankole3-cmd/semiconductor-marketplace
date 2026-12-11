@@ -1,0 +1,5 @@
+# V4 — smooth silicon performance pass
+
+Preserves the photographic opening and genuine animated geometry. Changes: remove hidden bottom faces and convert flat surface details to planes, correct face winding and GPU backface culling, lower-complexity geometry on weak devices/CPU fallback, per-vertex lighting rather than expensive per-fragment lighting, high-performance WebGL preference, adaptive pixel budget, one scheduled renderer with a capped fallback, cached scroll measurements, compositor-friendly progress bar, offscreen slideshow pause, deferred city map rendering, and removal of fixed-header blur. The full model went from 95556 to 41484 vertices; the lightweight model is 29184. These are mesh counts, not FPS or load-time claims. The original detailed 3D forms and scroll timeline remain.
+
+Checked JS syntax, 13828 triangle orientations, 404 camera/timeline samples, and mocked Canvas fallback draw. Actual GPU shader compilation, browser visual QA and on-device performance remain to be verified. No production promotion or backend changes.

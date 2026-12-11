@@ -11,6 +11,9 @@ menu.addEventListener('click',()=>{const expanded=menu.getAttribute('aria-expand
 nav.addEventListener('click',e=>{if(e.target.closest('a')){nav.classList.remove('open');menu.setAttribute('aria-expanded','false');}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){nav.classList.remove('open');menu.setAttribute('aria-expanded','false');}});
 let current=0,paused=media.matches,progress=0,timer=0,frame=0,chapter=-1;
+let travel=1,filmTop=0,screenHeight=0,lastPaint=-1,lastPercent=-1,openingHidden=false,openingOff=false;
+const percentEl=$('percent'),progressEl=$('progress');
+function measureFilm(){const r=film.getBoundingClientRect();filmTop=r.top+window.scrollY;screenHeight=screen.offsetHeight;travel=Math.max(1,film.offsetHeight-screenHeight);lastPaint=-1;}
 let liveScene=null,attempted=false;function getScene(){if(!attempted&&window.FuseScene){attempted=true;try{liveScene=window.FuseScene.start();}catch(e){$('sceneNotice').hidden=false;}}return liveScene;}
 const labels=['THE ART OF FABRICATION','THE MINDS BEHIND SILICON','PRECISION AT EVERY SCALE'];
 const slides=[...document.querySelectorAll('.slide')],slideButtons=[...document.querySelectorAll('[data-index]')];
@@ -23,22 +26,32 @@ $('pause').addEventListener('click',()=>setPause(!paused));
 document.addEventListener('visibilitychange',updateTimer);
 const chapters=[['02 / THE SILICON CORE','Everything starts with a chip.','The package opens to reveal the silicon beneath.'],['03 / INTO THE SILICON','Connections become possibilities.','Follow the pathways as the city begins to take shape.'],['04 / THE FUSEIN CITY','Welcome to FuseIn.','One connected home for the people building the future of silicon.']];
 function setChapter(i){if(i===chapter)return;chapter=i;const [k,t,p]=chapters[i];$('chapter').textContent=k;$('chapterTitle').textContent=t;$('chapterText').textContent=p;$('hudText').textContent=k;}
-function paint(){frame=0;if(media.matches){opening.style.transform='';opening.inert=false;opening.removeAttribute('aria-hidden');progress=0;getScene()?.render(1,false);return;}const r=film.getBoundingClientRect(),travel=film.offsetHeight-screen.offsetHeight;const p=clamp(-r.top/Math.max(1,travel));const prev=progress;progress=p;
- const lift=segment(p,.015,.23);
- opening.style.transform=`translate3d(0,${-lift*101.5}%,0)`;
- opening.inert=p>.19;opening.setAttribute('aria-hidden',String(p>.19));
- cut.style.transform=`translate3d(0,${-lift*screen.offsetHeight}px,0)`;cut.style.opacity=String(Math.sin(lift*Math.PI)*.95);
- const visible=r.bottom>0&&r.top<innerHeight&&p>.005;const scene=getScene();if(scene)scene.render(p,visible);
- const i=p<.47?0:p<.79?1:2;setChapter(i);
- const fade=i===0?segment(p,.17,.27)*(1-segment(p,.39,.47)):i===1?segment(p,.47,.55)*(1-segment(p,.73,.79)):segment(p,.79,.91);
- caption.style.opacity=String(fade);caption.style.transform=`translate3d(0,${(1-fade)*18}px,0)`;
- hud.style.opacity=String(segment(p,.17,.26));$('progress').style.width=`${Math.round(p*100)}%`;$('percent').textContent=String(Math.round(p*100)).padStart(2,'0')+'%';
- if((prev<.08)!==(p<.08))updateTimer();
+function paint(){
+ frame=0;
+ if(media.matches){opening.style.transform='';opening.inert=false;opening.removeAttribute('aria-hidden');opening.classList.remove('offscreen');openingHidden=false;openingOff=false;progress=0;getScene()?.render(1,false);return;}
+ const y=window.scrollY,p=clamp((y-filmTop)/travel),visible=y>=filmTop-1&&y<filmTop+travel+screenHeight&&p>.005,prev=progress;progress=p;
+ if(p!==lastPaint){
+  lastPaint=p;const lift=segment(p,.015,.23),hide=p>.19,off=lift>=.999;
+  opening.style.transform='translate3d(0,'+(-lift*101.5)+'%,0)';
+  if(hide!==openingHidden){openingHidden=hide;opening.inert=hide;opening.setAttribute('aria-hidden',String(hide));}
+  if(off!==openingOff){openingOff=off;opening.classList.toggle('offscreen',off);}
+  cut.style.transform='translate3d(0,'+(-lift*screenHeight)+'px,0)';cut.style.opacity=String(Math.sin(lift*Math.PI)*.95);
+  const i=p<.47?0:p<.79?1:2;setChapter(i);
+  const fade=i===0?segment(p,.17,.27)*(1-segment(p,.39,.47)):i===1?segment(p,.47,.55)*(1-segment(p,.73,.79)):segment(p,.79,.91);
+  caption.style.opacity=String(fade);caption.style.transform='translate3d(0,'+((1-fade)*18)+'px,0)';
+  hud.style.opacity=String(segment(p,.17,.26));const percent=Math.round(p*100);
+  if(percent!==lastPercent){lastPercent=percent;progressEl.style.transform='scaleX('+percent/100+')';percentEl.textContent=String(percent).padStart(2,'0')+'%';}
+  if((prev<.08)!==(p<.08))updateTimer();
+ }
+ if(p>.005||liveScene)getScene()?.render(p,visible);
 }
 function schedule(){if(!frame)frame=requestAnimationFrame(paint);}
-window.addEventListener('scroll',schedule,{passive:true});window.addEventListener('resize',schedule,{passive:true});
-media.addEventListener('change',()=>{setPause(media.matches);schedule();});
-setPause(paused);paint();
+window.addEventListener('scroll',schedule,{passive:true});
+window.addEventListener('resize',()=>{measureFilm();schedule();},{passive:true});
+media.addEventListener('change',()=>{setPause(media.matches);measureFilm();schedule();});
+measureFilm();setPause(paused);paint();
+const warm=()=>{if(!document.hidden){getScene();schedule();}};
+if('requestIdleCallback' in window)window.requestIdleCallback(warm,{timeout:1200});else setTimeout(warm,350);
 const districts=[
  ['01 / PROFESSIONAL IDENTITY','Connect.','Find the people behind the technology. Build a semiconductor-specific identity, showcase your work and form meaningful industry relationships.',['Technical profiles & portfolios','Professional discovery','Specialist communities']],
  ['02 / KNOWLEDGE & TALENT','Learn.','Enter the industry with a clearer path. Discover learning, mentors, institutions and practical engineering opportunities that turn curiosity into capability.',['Learning pathways','Courses & institutions','Skills & project evidence']],
