@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#101c24"><meta name="description" content="FuseIn is building the connected semiconductor ecosystem, from curiosity to silicon.">
 <title>FuseIn — One industry. Infinite possibilities.</title>
-<link rel="icon" href="assets/symbol.svg" type="image/svg+xml"><link rel="preload" href="assets/fabrication.webp" as="image"><link rel="stylesheet" href="assets/site.css"><script src="assets/site.js" defer></script>
+<link rel="icon" href="assets/symbol.svg" type="image/svg+xml"><link rel="preload" href="assets/fabrication.webp" as="image"><link rel="stylesheet" href="assets/site.css"><script src="assets/live-scene.js" defer></script><script src="assets/site.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#districts">Skip cinematic introduction</a>
@@ -12,9 +12,7 @@
 <main>
 <section class="film" id="film" aria-label="A cinematic journey from the semiconductor industry to the FuseIn ecosystem">
  <div class="film-screen" id="screen">
-  <div class="shot chip-shot" id="chipShot" aria-hidden="true"><img src="assets/chip.webp" alt="" width="765" height="316"><div class="chip-vignette"></div></div>
-  <div class="shot die-shot" id="dieShot" aria-hidden="true"><img src="assets/die.webp" alt="" width="765" height="411"></div>
-  <div class="shot city-shot" id="cityShot" aria-hidden="true"><img src="assets/city.webp" alt="" width="765" height="411"><div class="city-vignette"></div></div>
+  <div class="live-scene" id="liveScene" aria-hidden="true"></div><div class="scene-notice" id="sceneNotice" hidden><strong>Interactive geometry unavailable.</strong><a href="#districts">Continue to the ecosystem ↗</a></div>
   <div class="opening" id="opening">
    <div class="slides" id="slides" aria-hidden="true">
     <div class="slide active" data-slide="0"><img src="assets/fabrication.webp" alt="" width="765" height="287" fetchpriority="high"></div>
@@ -33,7 +31,7 @@
 </section>
 <section id="districts" class="districts section-dark" aria-labelledby="cityTitle">
  <div class="wrap city-heading"><div class="kicker"><span>01 /</span> THE ECOSYSTEM</div><h2 id="cityTitle">A whole industry.<br><em>Inside one ecosystem.</em></h2><p>Discover the five connected districts of FuseIn. Select a district to explore the people, services and opportunities it brings together.</p></div>
- <div class="wrap city-wrap"><div class="city-map" id="cityMap"><img src="assets/city.webp" alt="Illustrative miniature technology campus on a microchip: university buildings, offices, a commercial center, research facilities and a manufacturing plant" width="765" height="411" loading="lazy"><div class="city-map-overlay" aria-hidden="true"></div><span class="map-tag">FUSEIN CITY / CONCEPT</span><div class="pins" role="group" aria-label="Choose a district">
+ <div class="wrap city-wrap"><div class="city-map" id="cityMap"><canvas id="cityRender" width="765" height="411" role="img" aria-label="Rendered miniature technology campus with five districts"></canvas><div class="map-fallback">Explore the five connected districts using the buttons below.</div><div class="city-map-overlay" aria-hidden="true"></div><span class="map-tag">FUSEIN CITY / LIVE GEOMETRY</span><div class="pins" role="group" aria-label="Choose a district">
   <button class="pin pin-academy" type="button" data-district="1" aria-pressed="false"><b>02</b><span>Academy</span></button>
   <button class="pin pin-network" type="button" data-district="0" aria-pressed="false"><b>01</b><span>Network</span></button>
   <button class="pin pin-marketplace" type="button" data-district="2" aria-pressed="true"><b>03</b><span>Marketplace</span></button>
@@ -46,5 +44,5 @@
 <section class="journeys light" id="journeys"><div class="wrap"><div class="kicker">03 / YOUR JOURNEY</div><h2>From curiosity <em>to silicon.</em></h2><p class="section-intro">One professional identity. Multiple paths through the semiconductor ecosystem.</p><div class="journey-card"><div class="journey-tabs" role="group" aria-label="Choose your journey"><button data-journey="0" type="button" aria-pressed="true">Engineers</button><button data-journey="1" type="button" aria-pressed="false">Buyers</button><button data-journey="2" type="button" aria-pressed="false">Learners</button><button data-journey="3" type="button" aria-pressed="false">Organizations</button></div><div class="journey-content"><div><div class="kicker">YOUR POSSIBILITIES</div><h3 id="journeyTitle">Make your expertise visible.</h3><p id="journeyText">Build a technical portfolio, discover requirements, meet collaborators and grow into new commercial opportunities.</p></div><ol id="journeySteps"><li>Showcase your skills</li><li>Find a buyer requirement</li><li>Submit a proposal</li><li>Start an introduction</li></ol></div></div><p class="fine">Proposed workflows; real commercial transactions are not yet enabled.</p></div></section>
 <section class="join section-dark" id="join"><div class="wrap"><div class="kicker">04 / THE INVITATION</div><h2>Let’s build what<br><em>comes next.</em></h2><p class="section-intro">We’re at the founding stage, looking for people who believe the semiconductor industry should be more connected and accessible.</p><div class="join-grid"><article><div class="kicker">01 / PARTICIPATE</div><h3>Early users</h3><p>Help shape a platform built around semiconductor professionals, buyers and learners.</p><a href="#journeys" class="text-link">Explore your journey ↗</a></article><article><div class="kicker">02 / CO-CREATE</div><h3>Founding collaborators</h3><p>Bring semiconductor expertise, software engineering or industry relationships to the founding team.</p><a href="#vision" class="text-link">Read our vision ↗</a></article><article><div class="kicker">03 / SUPPORT</div><h3>Investors &amp; partners</h3><p>Explore the vision for a connected professional and commercial ecosystem.</p><a href="#vision" class="text-link">Discover the vision ↗</a></article></div><div class="status"><i></i><div><strong>Early access is not yet open.</strong><p>This founding-stage preview does not collect personal information or accept investments.</p></div></div></div></section>
 </main>
-<footer><div class="wrap footer-inner"><a href="#film"><img src="assets/logo.svg" width="155" height="38" alt="FuseIn"></a><span>One industry. Infinite possibilities.</span><a href="#film">Back to top ↑</a></div><div class="wrap footer-bottom">© 2026 FuseIn · Working brand · Product preview <span>AI-generated illustrative concept imagery; not actual facilities or partners.</span></div></footer>
+<footer><div class="wrap footer-inner"><a href="#film"><img src="assets/logo.svg" width="155" height="38" alt="FuseIn"></a><span>One industry. Infinite possibilities.</span><a href="#film">Back to top ↑</a></div><div class="wrap footer-bottom">© 2026 FuseIn · Working brand · Product preview <span>Opening imagery is illustrative. Chip and city are animated conceptual 3D geometry, not actual facilities or chip layouts.</span></div></footer>
 </body></html>

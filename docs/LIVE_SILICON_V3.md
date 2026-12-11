@@ -1,0 +1,5 @@
+# FuseIn V3 — Live silicon
+
+V2 photographic opening and upward-cut transition preserved. Chip-to-city sequence now uses one continuously rendered 3D coordinate system. Native WebGL draws depth-tested geometry, with projected Canvas geometry as fallback (not pictures). The chip cap physically lifts and slides away, camera enters the die, and roads and architecture grow from its surface. Modelled gold pins, routing traces, glass offices, university campus, fabrication halls, roofs, trees, and moving vehicles. The district map is a still render of the same scene, with projected interactive labels. No additional library or paid service. Motion respects reduced-motion preferences; traffic animation stops offscreen or when hidden. This is a procedural architectural concept, not a photorealistic physical simulation or real chip layout.
+
+Verified source syntax, finite vertices and timeline/camera samples across four viewport shapes. Actual browser visual QA and device performance remain outstanding before production. No changes to live production or registration/commerce functionality.

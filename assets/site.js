@@ -5,12 +5,13 @@ const smooth = (x) => {x=clamp(x);return x*x*(3-2*x);};
 const segment = (p,a,b) => smooth((p-a)/(b-a));
 const media=matchMedia('(prefers-reduced-motion: reduce)');
 document.documentElement.classList.replace('no-js','js');
-const film=$('film'),screen=$('screen'),opening=$('opening'),cut=$('cutLine'),chip=$('chipShot'),die=$('dieShot'),city=$('cityShot'),caption=$('filmCaption'),hud=$('filmHud');
+const film=$('film'),screen=$('screen'),opening=$('opening'),cut=$('cutLine'),caption=$('filmCaption'),hud=$('filmHud');
 const menu=$('menu'),nav=$('navlinks');
 menu.addEventListener('click',()=>{const expanded=menu.getAttribute('aria-expanded')==='true';menu.setAttribute('aria-expanded',String(!expanded));nav.classList.toggle('open',!expanded);});
 nav.addEventListener('click',e=>{if(e.target.closest('a')){nav.classList.remove('open');menu.setAttribute('aria-expanded','false');}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){nav.classList.remove('open');menu.setAttribute('aria-expanded','false');}});
 let current=0,paused=media.matches,progress=0,timer=0,frame=0,chapter=-1;
+let liveScene=null,attempted=false;function getScene(){if(!attempted&&window.FuseScene){attempted=true;try{liveScene=window.FuseScene.start();}catch(e){$('sceneNotice').hidden=false;}}return liveScene;}
 const labels=['THE ART OF FABRICATION','THE MINDS BEHIND SILICON','PRECISION AT EVERY SCALE'];
 const slides=[...document.querySelectorAll('.slide')],slideButtons=[...document.querySelectorAll('[data-index]')];
 function selectSlide(i){current=(i+slides.length)%slides.length;slides.forEach((el,j)=>el.classList.toggle('active',j===current));slideButtons.forEach((el,j)=>el.setAttribute('aria-pressed',String(j===current)));$('slideNo').textContent=String(current+1).padStart(2,'0');$('slideLabel').textContent=labels[current];}
@@ -20,18 +21,16 @@ function setPause(v){paused=v;opening.classList.toggle('motion-paused',v);$('pau
 slideButtons.forEach(b=>b.addEventListener('click',()=>{selectSlide(Number(b.dataset.index));updateTimer();}));
 $('pause').addEventListener('click',()=>setPause(!paused));
 document.addEventListener('visibilitychange',updateTimer);
-const chapters=[['02 / THE SILICON CORE','Everything starts with a chip.','Look closer. Every connection makes something possible.'],['03 / INTO THE SILICON','Beyond the surface.','A world of pathways, intelligence and potential.'],['04 / THE FUSEIN CITY','Welcome to FuseIn.','One connected home for the people building the future of silicon.']];
+const chapters=[['02 / THE SILICON CORE','Everything starts with a chip.','The package opens to reveal the silicon beneath.'],['03 / INTO THE SILICON','Connections become possibilities.','Follow the pathways as the city begins to take shape.'],['04 / THE FUSEIN CITY','Welcome to FuseIn.','One connected home for the people building the future of silicon.']];
 function setChapter(i){if(i===chapter)return;chapter=i;const [k,t,p]=chapters[i];$('chapter').textContent=k;$('chapterTitle').textContent=t;$('chapterText').textContent=p;$('hudText').textContent=k;}
-function paint(){frame=0;if(media.matches){opening.style.transform='';opening.inert=false;opening.removeAttribute('aria-hidden');progress=0;return;}const r=film.getBoundingClientRect(),travel=film.offsetHeight-screen.offsetHeight;const p=clamp(-r.top/Math.max(1,travel));const prev=progress;progress=p;
- const lift=segment(p,.015,.23),zoom=segment(p,.23,.60),dieIn=segment(p,.42,.58),cityIn=segment(p,.61,.84);
+function paint(){frame=0;if(media.matches){opening.style.transform='';opening.inert=false;opening.removeAttribute('aria-hidden');progress=0;getScene()?.render(1,false);return;}const r=film.getBoundingClientRect(),travel=film.offsetHeight-screen.offsetHeight;const p=clamp(-r.top/Math.max(1,travel));const prev=progress;progress=p;
+ const lift=segment(p,.015,.23);
  opening.style.transform=`translate3d(0,${-lift*101.5}%,0)`;
  opening.inert=p>.19;opening.setAttribute('aria-hidden',String(p>.19));
  cut.style.transform=`translate3d(0,${-lift*screen.offsetHeight}px,0)`;cut.style.opacity=String(Math.sin(lift*Math.PI)*.95);
- chip.style.transform=`scale(${1.02+zoom*3.9})`;chip.style.opacity=dieIn>=.999?'0':'1';
- die.style.opacity=cityIn>=.999?'0':String(dieIn);die.style.transform=`scale(${1+segment(p,.45,.78)*1.6})`;
- city.style.opacity=String(cityIn);city.style.transform=`scale(${1+.12*segment(p,.65,.98)})`;
- const i=p<.48?0:p<.72?1:2;setChapter(i);
- const fade=i===0?segment(p,.17,.27)*(1-segment(p,.39,.48)):i===1?segment(p,.48,.55)*(1-segment(p,.65,.72)):segment(p,.74,.86);
+ const visible=r.bottom>0&&r.top<innerHeight&&p>.005;const scene=getScene();if(scene)scene.render(p,visible);
+ const i=p<.47?0:p<.79?1:2;setChapter(i);
+ const fade=i===0?segment(p,.17,.27)*(1-segment(p,.39,.47)):i===1?segment(p,.47,.55)*(1-segment(p,.73,.79)):segment(p,.79,.91);
  caption.style.opacity=String(fade);caption.style.transform=`translate3d(0,${(1-fade)*18}px,0)`;
  hud.style.opacity=String(segment(p,.17,.26));$('progress').style.width=`${Math.round(p*100)}%`;$('percent').textContent=String(Math.round(p*100)).padStart(2,'0')+'%';
  if((prev<.08)!==(p<.08))updateTimer();
