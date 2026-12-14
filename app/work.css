@@ -91,3 +91,16 @@ footer{padding-top:12px}
 .grid article>button{max-width:100%;text-align:left;overflow-wrap:anywhere}
 @media(max-width:900px){nav{justify-content:flex-start}nav button,nav .active{padding:8px 10px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.metrics button{padding:15px}.metrics span{font-size:.8rem}}
 @media(max-width:560px){.home:before{background:linear-gradient(90deg,#101c24f7,#101c2499),url(/assets/wafer.webp) center/cover}.grid article{padding:20px}.feedhead{gap:4px}.metrics{margin-bottom:18px}nav button,nav .active{padding:7px 9px}#account button{padding:8px 4px}}
+.practice{padding:12px 5%;display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;background:#daf5ed;font-size:.9rem;color:#094d45}
+#account button,nav button,article button,.row button{min-height:44px}
+@media(max-width:600px){
+ .practice{display:block;font-size:.83rem}
+ .practice strong{display:block}
+ .gate .art{min-height:150px;padding:22px}
+ .gate .art p{display:none}
+ .gate>div{padding:22px}
+ nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+ nav button,nav .active{padding:6px 2px;font-size:clamp(.72rem,3.15vw,.88rem)}
+ nav button:last-child{grid-column:span 3}
+ .home .start button{padding:10px 12px}
+}

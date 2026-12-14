@@ -13,16 +13,18 @@ const sections={
  Profile:'Your professional identity and technical portfolio.'
 };
 const options={Marketplace:['Request','Service','IP'],Profile:['Portfolio'],Academy:['Academy'],Industry:['Industry'],Careers:['Careers']};
-const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const esc=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const btn=(action,label,id='',cls='')=>`<button type="button" class="${cls}" data-action="${action}" data-id="${esc(id)}">${esc(label)}</button>`;
 const field=(name,label,max,min=0,value='',type='text')=> {
  const attrs=`name="${name}" maxlength="${max}" minlength="${min}" ${min?'required':''}`;
  return `<label>${label}${type==='area'?`<textarea ${attrs}>${esc(value)}</textarea>`:`<input ${attrs} type="${type}" value="${esc(value)}">`}</label>`;
 };
-const form=(action,body,label,id='')=>`<form data-action="${action}" data-id="${esc(id)}">${body}<button class="primary">${label}</button></form>`;
+const form=(action,body,label,id='')=>`<form method="post" data-action="${action}" data-id="${esc(id)}">${body}<button class="primary">${label}</button></form>`;
 let me,section='Home',offset=0,person,busy=false;
 const notice=s=>$(modal.open?'[role=alert]':'#status').textContent=s;
+const tour=typeof window.sampleWorkspace==='function'||(typeof location!=='undefined'&&location.pathname.startsWith('/tour/'));
 async function api(action,data={}){
+ if(tour){if(!window.sampleWorkspace)throw Error('Tour unavailable. Reload to try again.');return window.sampleWorkspace(action,data);}
  const r=await fetch('/api/member',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...data}),cache:'no-store'});
  const body=await r.json();
  if(!r.ok){
@@ -45,6 +47,8 @@ function profileEditor(p={}){
  form('profile',field('name','Display name',80,2,p.name)+field('headline','Professional headline',120,3,p.headline)+field('skills','Skills and tools',240,2,p.skills)+field('location','Location (optional)',100,0,p.location)+field('availability','Availability or interests (optional)',80,0,p.availability)+field('website','Portfolio website (https://, optional)',500,0,p.website,'url')+field('bio','About you (optional)',800,0,p.bio,'area'),'Save profile');
 }
 function openEditor(html){
+ if(tour)html='<small>Practice mode · Sample data only</small><br>'+html;
+ modal.scrollTop=0;
  $('#editor').innerHTML=html;$('[role=alert]').textContent='';if(!modal.open)modal.showModal();
 }
 function firstSteps(){
@@ -169,12 +173,13 @@ async function render(){
 }
 async function start(){
  me=await api('state');
- account.innerHTML=(me.admin?'<a href="/founder/">Founder dashboard</a>':'')+btn('logout','Sign out');
+ account.innerHTML=tour?btn('restart','Reset tour'):(me.admin?'<a href="/founder/">Founder dashboard</a>':'')+btn('logout','Sign out');
  if(!me.profile){view.innerHTML='<div class="panel">'+profileEditor()+'</div>';return;}
  await render();
 }
 async function act(action,id,data){
  switch(action){
+ case 'restart':return location.reload();
  case 'activateView':return gate(true);
  case 'gate':return gate();
  case 'login':await api(action,data);return start();
@@ -188,8 +193,8 @@ async function act(action,id,data){
  case 'stage':if($('#editor textarea').value.trim()&&!confirm('Discard your draft and change stage?'))return;await api('stage',{id,stage:data.stage});await thread(id);await render();return;
  case 'edit':return openEditor(profileEditor(me.profile));
  case 'create':return openEditor(`<small>${section}</small><h2>Share with members</h2><p>Use only nonconfidential details and public HTTPS links you have permission to share.</p>`+
- form('publish',`${me.company&&section!=='Profile'?`<label>Publish as<select name="company"><option value="no">My profile</option><option value="yes">${esc(me.company.name)}</option></select></label>`:''}<label>Type<select name="kind">${options[section].map(k=>`<option>${k}</option>`).join('')}</select></label>`+field('title','Title',120,4)+field('details','Details (10 characters minimum)',1600,10,'','area')+field('link','Resource or application link (optional)',500,0,'','url'),'Publish'));
- case 'respond':return openEditor('<h2>Private response</h2><p>Only you and the author can read this. Continue the conversation in your inbox.</p>'+form('reply',field('message','Message (10 characters minimum)',1200,10,'','area'),'Send privately',id));
+ form('publish',`${me.company&&section!=='Profile'?`<label>Publish as<select name="company"><option value="no">My profile</option><option value="yes">${esc(me.company.name)}</option></select></label>`:''}<label>Type<select name="kind">${options[section].map(k=>`<option>${k}</option>`).join('')}</select></label>`+field('title','Title',120,4)+field('details','Details (10 characters minimum)',1600,10,'','area')+(tour?'':field('link','Resource or application link (optional)',500,0,'','url')),'Publish'));
+ case 'respond':return openEditor('<h2>Private response</h2><p>'+(tour?'Try a sample response. It stays in this tab.':'Only you and the author can read this. Continue the conversation in your inbox.')+'</p>'+form('reply',field('message','Message (10 characters minimum)',1200,10,'','area'),tour?'Try response':'Send privately',id));
  case 'search':filters={companyId:filters.companyId,search:data.search.trim(),mine:data.mine==='on',category:data.category||''};offset=0;break;
  case 'thread':await thread(id);return render();
  case 'older':case 'newer':case 'refreshThread':
@@ -222,7 +227,9 @@ async function act(action,id,data){
 async function run(task){
  if(busy)return;
  busy=true;notice('');
- try{await task();}catch(e){notice(e.message);}finally{busy=false;}
+ const submitting=document.querySelector('button[type=submit]:focus,form button:not([type]):focus');
+ if(submitting)submitting.disabled=true;
+ try{await task();}catch(e){notice(e.message);}finally{busy=false;if(submitting)submitting.disabled=false;}
 }
 $('#dismiss').onclick=()=>modal.close();
 document.addEventListener('click',e=>{
@@ -234,4 +241,4 @@ document.addEventListener('submit',e=>{
  run(()=>act(f.dataset.action,f.dataset.id,Object.fromEntries(new FormData(f))));
 });
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
-run(async()=>{try{await start();}catch(e){if(!me){gate(location.hash==='#activate'||new URLSearchParams(location.search).get('activate')==='1');if(e.message==='Sign in to continue.')return;}throw e;}});
+run(async()=>{try{await start();}catch(e){if(!me&&!tour){gate(location.hash==='#activate'||new URLSearchParams(location.search).get('activate')==='1');if(e.message==='Sign in to continue.')return;}throw e;}});

@@ -19,3 +19,7 @@ The company directory supports one self-reported page per owner. Companies are n
 ## Private pilot
 
 Approve an email in Member access, then copy the activation link for private delivery. The URL carries no credentials and approval does not send mail. The member must confirm their own address. Configure delivery for external recipients and ensure the preview is accessible before inviting external testers. Keep public intake closed. Removing access blocks subsequent requests and retains profile data. Restore requires a new login. Run tests/members.sql in addition to tests/access.sql.
+
+## External usability tour
+
+Use /tour/ for feedback with fictional records. This route loads the workspace interface with a memory-only simulator and a Content Security Policy blocking network connections and form submission. It never grants a member session. Refresh to reset. Do not enter private data. The preview host remains protected, and a Vercel share link covers the entire deployment, not only this route. For a tour-only handoff, use the standalone offline version. External account confirmation still requires an authorized mail sender.

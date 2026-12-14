@@ -2,7 +2,7 @@
 from playwright.sync_api import sync_playwright
 with sync_playwright() as pw:
     browser=pw.chromium.launch(headless=True)
-    for width in (375,1366):
+    for width in (320,375,768,1366):
         page=browser.new_page(viewport={'width':width,'height':850})
         page.set_default_timeout(3000)
         errors=[]
