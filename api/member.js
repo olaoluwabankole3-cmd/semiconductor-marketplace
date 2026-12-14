@@ -23,8 +23,7 @@ module.exports = async (req,res) => {
       if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||typeof password!=='string'||password.length>256||!password.length)
         return send(400,'Check your email and password.');
       if(!await c.rate(req,cfg,'login',8))return send(429,'Too many attempts. Try again later.');
-      if(b.action==='activate'){
-        if(password.length<12)return send(400,'Use at least 12 characters.');
+      if(password.length<12)return send(400,'Use at least 12 characters.');
         const allowed=await rpc('activation_allowed',{address:email});
         if(!allowed.ok)throw Error();
         if(allowed.data===true){
@@ -32,7 +31,6 @@ module.exports = async (req,res) => {
           if(!result.ok && result.status!==422)return send(503,'Activation unavailable. Try again later.');
         }
         return ok({message:'If invited, check your email to confirm, then return here to sign in.'});
-      }
     }
     if(!await c.access(cfg,t))return send(401,'Sign in to continue.');
     const uid=JSON.parse(Buffer.from(t.split('.')[1],'base64url')).sub;

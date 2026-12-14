@@ -17,7 +17,7 @@ do $$ begin
 end $$;
 set local role authenticated;
 do $$
-declare e uuid; thread_id uuid;
+declare e uuid; thread_id uuid; ticket uuid;
 begin
  for n in 1..4 loop
  perform set_config('request.jwt.claims',json_build_object('sub',md5(n::text)::uuid,'session_id',md5('s'||n)::uuid)::text,true);
@@ -36,6 +36,9 @@ begin
  insert into public.companies(id,name,specialty,website,description) values(auth.uid(),'Test Co','RTL','https://example.invalid','Test profile') on conflict(id) do update set name=excluded.name;
  insert into public.entries(kind,title,details,company) values('Request','Test','Test details',auth.uid()) returning id into e;
  elsif n=2 then
+ insert into public.member_requests(topic,message) values('Feedback','Please help') returning id into ticket;
+ update public.member_requests set status='Resolved' where id=ticket;
+ if found then raise exception 'self response';end if;
  if public.founder_counts() is not null then raise exception 'analytics leak';end if;
  update public.companies set name='Unauthorized' where id=md5('1')::uuid;
  if found then raise exception 'company edit'; end if;
@@ -52,6 +55,7 @@ begin
  update public.proposals set stage='Completed' where id=thread_id;
  if found then raise exception 'self review'; end if;
  elsif n=3 then
+ if exists(select from public.member_requests where id=ticket) then raise exception 'ticket leak'; end if;
  if exists(select from public.tracking where entry=e) then raise exception 'private saves'; end if;
  if exists(select from public.replies where proposal=thread_id) then raise exception 'reply leak'; end if;
  begin
@@ -63,6 +67,9 @@ begin
  end loop;
  perform set_config('request.jwt.claims',json_build_object('sub',md5('1')::uuid,'session_id',md5('s1')::uuid)::text,true);
  if not exists(select from public.proposals where entry=e) then raise exception 'owner';end if;
+ update public.member_requests set status='Reviewing',response='Review in progress' where id=ticket;
+ if not found then raise exception 'founder support';end if;
+ if (select public.case_member(m) from public.member_requests m where m.id=ticket) is distinct from 'Test' then raise exception 'case owner';end if;
  if (public.workspace_counts()->>'unread')::int<>1 then raise exception 'unread';end if;
  insert into public.receipts(member,proposal,seen) values(auth.uid(),thread_id,now()) on conflict(member,proposal) do update set seen=excluded.seen;
  if (public.workspace_counts()->>'unread')::int<>0 then raise exception 'mark read';end if;
@@ -72,6 +79,7 @@ begin
  if (select count(*) from public.replies where proposal=thread_id)<>2 then raise exception 'owner conversation';end if;
  perform set_config('request.jwt.claims',json_build_object('sub',md5('2')::uuid,'session_id',md5('s2')::uuid)::text,true);
  if (select count(*) from public.replies where proposal=thread_id)<>2 then raise exception 'sender conversation';end if;
+ if not exists(select from public.member_requests where id=ticket and response='Review in progress') then raise exception 'reply';end if;
 end $$;
 select 'passed' as access_checks;
 rollback;

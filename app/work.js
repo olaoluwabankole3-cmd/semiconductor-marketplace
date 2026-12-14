@@ -233,7 +233,7 @@ async function render(){
 async function start(){
  me=await api('state');
  account.innerHTML=tour?btn('restart','Reset tour'):(me.admin?'<a href="/founder/">Founder dashboard</a>':'')+btn('help','Help')+btn('logout','Sign out');
- if(!me.profile){view.innerHTML=onboarding();return;}
+ if(!me.profile){view.innerHTML=onboarding();window.scrollTo(0,0);return;}
  await render();
 }
 async function act(action,id,data){
@@ -247,14 +247,14 @@ async function act(action,id,data){
  case 'copyCode':
    try{await navigator.clipboard.writeText($('#recovery').textContent);$('#copied').textContent='Copied. Save it somewhere private.';}
    catch{$('#copied').textContent='Select the code above and copy it manually.';}return;
- case 'continueProfile':view.innerHTML='';return start();
+ case 'continueProfile':return start();
  case 'toLogin':return gate();
  case 'launch':{
    const [,destination,,first]=goals[me.profile.goal]||goals.Explore;
    if(first==='companyEditor'){await act('tab',destination);return act('companyEditor');}
    return act(first,destination);
  }
- case 'gate':return gate();
+ case 'gate':history.replaceState(null,'','/app/');return gate();
  case 'login':await api(action,data);history.replaceState(null,'','/app/');return start();
  case 'activate':{const r=await api(action,data);gate();return notice(r.message);}
  case 'logout':try{await api(action);}finally{gate();}return;

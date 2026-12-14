@@ -1,0 +1,46 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const api=require('../api/member');
+test('signup, handle sign-in, recovery and protected founder separation',async t=>{
+ Object.assign(process.env,{FUSEIN_SUPABASE_URL:'https://example.supabase.co',FUSEIN_PUBLISHABLE_KEY:'example',FUSEIN_RATE_SECRET:'a'.repeat(40)});
+ let edge,identity,rate=true;
+ t.mock.method(global,'fetch',async (url,init)=>{
+   const b=JSON.parse(init.body);
+   if(url.endsWith('/gateway_rate'))return Response.json(rate);
+   if(url.endsWith('/member-accounts')){
+     assert.equal(init.headers['x-fusein-server'].length,40);
+     assert.equal(b.founder,undefined);edge=b;return Response.json({ok:true});
+   }
+   if(url.includes('/token?')){
+     identity=b.email;
+     return Response.json({user:{email_confirmed_at:'2026'},access_token:'x'.repeat(120),expires_in:3600});
+   }
+   if(url.endsWith('member_access'))return Response.json(!b.admin_only);
+   throw Error('unexpected call');
+ });
+ async function call(action,data,expected){
+   const req={method:'POST',headers:{host:'test.example',origin:'https://test.example','content-type':'application/json','x-vercel-forwarded-for':'192.0.2.1'},body:{action,...data}};
+   const res={setHeader(k,v){this[k]=v},status(n){this.statusCode=n;return this},json(x){this.body=x}};
+   await api(req,res);assert.equal(res.statusCode,expected);
+   if(expected===200)assert.match(res['Set-Cookie'],/Secure; HttpOnly; SameSite=Strict/);
+   return res.body;
+ }
+ const b={username:'User_123',password:'random-fixture-password',accepted:true,founder:true};
+ await call('register',{...b,accepted:false},400);
+ await call('register',{...b,username:'founder'},409);
+ await call('register',{...b,username:'u@example.org'},400);
+ await call('register',{...b,password:'too short'},400);
+ const signup=await call('register',b,200);
+ assert.equal(identity,'user_123@members.fusein.invalid');
+ assert.equal(signup.signedIn,true);
+ assert.match(signup.recovery,/^([0-9a-f]{5}-){7}[0-9a-f]{5}$/);
+ const initial=edge.digest;
+ assert.equal(initial.length,64);
+ await call('recover',{...b,code:'oops'},400);
+ const reset=await call('recover',{...b,code:signup.recovery},200);
+ assert.equal(edge.previous,initial);assert.notEqual(edge.digest,initial);
+ assert.notEqual(signup.recovery,reset.recovery);
+ await call('login',{email:'existing@example.org',password:'example'},200);
+ assert.equal(identity,'existing@example.org');
+ rate=false;await call('register',b,429);
+});
