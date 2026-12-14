@@ -126,6 +126,31 @@ async function preparePhoto(data){
  }
  throw Error('Choose a smaller photo.');
 }
+function resourceShelf(){
+ if(tour||!['Home','Industry','Academy'].includes(section))return '';
+ const learn=section!=='Industry',news=section!=='Academy';
+ return '<article class="resources"><small>From the web</small>'+
+ (learn?external('https://hdlbits.01xz.net/wiki/Main_Page','Practice Verilog on HDLBits')+external('https://openroad.readthedocs.io/en/latest/','OpenROAD design guides'):'')+
+ (news?external('https://www.chipsalliance.org/news/','CHIPS Alliance news'):'')+'</article>';
+}
+const stops=[
+ ['Home','Community','Follow a designer or open a discussion on a brief.'],
+ ['Marketplace','Find a brief','Send a sample proposal to the sensor interface team.'],
+ ['Inbox','Manage a proposal','Open the lab review request and shortlist the instructor.'],
+ ['Network','Discover people','Open Ravi’s profile to see his expertise.'],
+ ['Companies','Meet suppliers','Browse Luma Ferry Labs and its listings.'],
+ ['Academy','Track learning','Update the timing workshop to Completed.'],
+ ['Careers','Track applications','Move the FPGA role to Interviewing.'],
+ ['Industry','Evaluate a supplier','Save a packaging service for later.'],
+ ['Profile','Show your work','View the UART testbench or add a sample project.']
+];
+function guide(){
+ const i=stops.findIndex(s=>s[0]===section);
+ if(i===-1)return '';
+ return '<div class="guide"><div><small>Tour '+(i+1)+' / '+stops.length+' · '+stops[i][1]+'</small><p>'+stops[i][2]+'</p></div>'+
+ (i===stops.length-1?'<a href="/app/?join=1">Join FuseIn →</a>':btn('tab','Next · '+stops[i+1][0]+' →',stops[i+1][0]))+'</div>';
+}
+
 function sidebar({people,firms,picks,following}={}){
  const p=me.profile;
  const fields=['name','headline','skills','bio','location','availability','website','photo'];
@@ -138,7 +163,7 @@ function sidebar({people,firms,picks,following}={}){
  (picks||[]).map(e=>line('showPost',e.id,e.title,e.kind)).join('')+'</article>'+
  '<article><small>Network · Following '+(following||0)+'</small>'+
  (people||[]).map(m=>line('person',m.id,m.name,m.headline)).join('')+btn('tab','Browse members →','Network')+'</article>'+
- '<article><small>Companies</small>'+(firms||[]).map(c=>line('companyPosts',c.id,c.name,c.specialty)).join('')+btn('tab','Company directory →','Companies')+'</article></aside>';
+ '<article><small>Companies</small>'+(firms||[]).map(c=>line('companyPosts',c.id,c.name,c.specialty)).join('')+btn('tab','Company directory →','Companies')+'</article>'+resourceShelf()+'</aside>';
 }
 let discussionId;
 async function comments(id,skip=0){
@@ -247,7 +272,7 @@ function overview(counts){
 function empty(){
  if(filters.following&&!filters.search)return '<article><h3>Build your feed</h3><p>Updates from people you follow will appear here.</p>'+btn('tab','Find people →','Network')+'</article>';
  if(filters.entryId)return '<article>Post no longer available.</article>';
- if(filters.search||filters.mine||filters.category||filters.companyId)return '<article><h3>No matching results</h3><p>Clear the filters or try another keyword.</p></article>';
+ if(filters.search||filters.mine||filters.category||filters.companyId||filters.stage)return '<article><h3>No matching results</h3><p>Clear the filters or try another keyword.</p></article>';
  if(section==='Home'&&!offset)return firstSteps()+'<article><small>Community</small><h3>Start a conversation</h3><p>Introduce your work or ask a technical question.</p>'+btn('create','Write a post →')+'</article>';
  const prompts={
  Saved:['Keep track of opportunities','Save a course, job or supplier, then track your progress here.','Academy','Browse courses'],
@@ -287,14 +312,17 @@ async function render(){
  else if(section==='Companies')action=btn('companyEditor',me.company?'Manage company':'Add company +','','primary');
  else if(options[section]&&!profile&&section!=='Home')action=btn('create',({Marketplace:'Create listing',Academy:'Share resource',Careers:'Post role',Industry:'List supplier'})[section]+' +','','primary');
  const home=section==='Home',title=p?p.name:home?'Welcome, '+me.profile.name.split(' ')[0]:section;
- view.innerHTML=`<div class="hero ${home?'home':''} cover-${covers.includes((p||me.profile).cover)?(p||me.profile).cover:'wafer'}"><small>FuseIn / ${home?'Member workspace':section}</small><h1>${esc(title)}</h1><p>${esc(p?p.headline:home?me.profile.headline:sections[section])}</p>${action}
+ view.innerHTML=`${tour?guide():''}<div class="hero ${home?'home':''} cover-${covers.includes((p||me.profile).cover)?(p||me.profile).cover:'wafer'}"><small>FuseIn / ${home?'Member workspace':section}</small><h1>${esc(title)}</h1><p>${esc(p?p.headline:home?me.profile.headline:sections[section])}</p>${action}
  ${home?`<div class="start">${btn('quick','Post a brief +','Marketplace','primary')}${btn('tab','View profile','Profile')}</div>`:''}</div>
  ${home?overview(counts)+'<div class="stream"><div>'+feedTools():''}
  ${p?`<article class="bio">${face(p)}<h3>${esc([p.location,p.availability].filter(Boolean).join(' · ')||'About')}</h3><p>${esc(p.bio)}</p>${chips(p.skills)}${external(p.website,'Personal website')}</article><h2>Technical portfolio</h2>`:''}
+ ${home?'':resourceShelf()}
  ${searchBar()}
  <div class="grid">${rows.map(card).join('')||empty()}</div>
  <div class="row">${offset?btn('prev','← Previous'):''}${more?btn('next','Next →'):''}</div>
  ${home?'</div>'+sidebar(spotlight||{})+'</div>':''}`;
+ const active=nav.querySelector?.('.active');
+ if(active)nav.scrollLeft=Math.max(0,active.offsetLeft-nav.offsetLeft-24);
  window.scrollTo(0,0);
 }
 async function start(){

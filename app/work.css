@@ -212,3 +212,11 @@ button:focus-visible,a:focus-visible{outline:3px solid #37b59b;outline-offset:2p
  .home .start{gap:6px}
  .home .start button{font-size:.82rem;padding:10px}
 }
+.guide,.resources{padding:16px 22px;display:flex;align-items:center;flex-direction:row;gap:12px 24px;flex-wrap:wrap;background:#e0efeb;margin-bottom:16px;border-radius:16px;font-size:.9rem}
+.guide{justify-content:space-between}
+.guide p{color:#224747}
+.guide button{padding:0}
+.rail .resources{background:#0d2c32;color:white;align-items:start;flex-direction:column}
+.rail .resources a{color:#fff}
+.rail .resources small{color:var(--lime)}
+@media(max-width:600px){.guide{padding:12px 14px;gap:6px}.guide p{font-size:.83rem}}

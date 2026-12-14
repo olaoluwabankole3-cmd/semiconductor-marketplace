@@ -32,3 +32,38 @@ test('tour is isolated from live membership and HTTP connections',()=>{
  assert.match(policy,/connect-src 'none'/);
  assert.match(policy,/form-action 'none'/);
 });
+test('community feed, replies, private follows and stage filters reset between tours',async()=>{
+ const api=session(),browse=(view,extra={})=>api('browse',{view,offset:0,...extra});
+ await api('follow',{id:'rio'});
+ const followed=await browse('Home',{following:true});
+ assert.ok(followed.rows.length&&followed.rows.every(r=>r.owner==='rio'));
+ await api('like',{id:'brief'});
+ await api('comment',{id:'brief',message:'Sample comment'});
+ const item=(await browse('Home',{entryId:'brief'})).rows[0];
+ assert.equal(item.appreciations[0].count,1);
+ assert.equal(item.discussion[0].count,1);
+ const comment=(await api('comments',{id:'brief',offset:0})).rows[0];
+ await api('removeComment',{id:comment.id});
+ assert.equal((await api('comments',{id:'brief',offset:0})).rows.length,0);
+ await api('stage',{id:'incoming',stage:'Shortlisted'});
+ assert.equal((await browse('Inbox',{stage:'New'})).rows.length,0);
+ assert.equal((await browse('Inbox',{stage:'Shortlisted'})).rows.length,1);
+ assert.equal((await session()('browse',{view:'Home',offset:0,following:true})).rows.length,0);
+});
+test('investor tour renders all guided sections and escapes comments',async()=>{
+ const nodes={},document={querySelector:s=>nodes[s]??={showModal(){this.open=true},close(){this.open=false}},addEventListener(){}};
+ const src=fs.readFileSync('app/work.js','utf8').split('run(async()=>{try{await start()')[0];
+ await vm.runInNewContext(src+`
+ (async()=>{
+   await start();
+   for(const [key] of stops){
+     await act('tab',key);
+     assert.match(view.innerHTML,/class="guide"/);
+     assert.doesNotMatch(view.innerHTML,/undefined|Invalid Date/);
+   }
+   await act('tab','Home');
+   await act('comments','brief');
+   await act('comment','brief',{message:'<script>unsafe</script>'});
+   assert.match($('#editor').innerHTML,/&lt;script&gt;/);
+ })()`,{document,window:{sampleWorkspace:session(),scrollTo(){},addEventListener(){}},assert});
+});

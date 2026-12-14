@@ -146,7 +146,7 @@ module.exports = async (req,res) => {
       return ok({rows:rows.slice(0,10),more:rows.length>10});
     }
     if(b.action==='comment'){
-      if(!await c.rate(req,cfg,'login',16))return send(429,'Please wait before posting another comment.');
+      if(!await c.rate(req,cfg,'login',16,'discussion'))return send(429,'Please wait before posting another comment.');
       await db('discussion','POST',{entry:b.id,body:c.field(b.message,600,1)});
       return ok();
     }
