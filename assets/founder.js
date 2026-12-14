@@ -28,12 +28,13 @@ async function refreshMembers(){
      const row=document.createElement("article"),contact=document.createElement("div");
      const date=document.createElement("small"),badge=document.createElement("span"),button=document.createElement("button");
      const revoked=!!member.revoked_at;
-     contact.textContent=member.email;
+     const handle=member.email.endsWith("@members.fusein.invalid");
+     contact.textContent=handle?"@"+member.email.split("@")[0]:member.email;
      if(member.granted_at){
        date.textContent=(revoked?"Revoked ":"Approved ")+new Date(member.revoked_at||member.granted_at).toLocaleDateString();
        contact.append(date);
      }
-     badge.textContent=member.status;
+     badge.textContent=handle&&member.status==='Verified'?'Registered':member.status;
      if(revoked)badge.className="off";
      button.textContent=revoked?"Restore":"Revoke";
      button.className=revoked?"restore":"revoke";
@@ -63,7 +64,7 @@ async function changeAccess(operation,address,button){
    if(operation==="invite"){
      $("invite-form").reset();$("lookup-form").reset();memberQuery="";memberOffset=0;
    }
-   memberNote({invite:"Address approved. Copy the activation link to share privately. No email was sent.",
+   memberNote({invite:"Email approved for legacy access. No email was sent.",
     restore:"Access restored. The member must sign in again.",revoke:"Access revoked. Existing records are retained."}[operation]);
    await refreshMembers();
  }catch(error){memberError(error);}
@@ -82,15 +83,46 @@ $("clear-lookup").onclick=()=>{
 $("previous-members").onclick=()=>{memberOffset=Math.max(0,memberOffset-20);refreshMembers();};
 $("next-members").onclick=()=>{memberOffset+=20;refreshMembers();};
 $("copy-activation").onclick=async()=>{
- const url=new URL("/app/?activate=1",location.origin).href;
+ const url=new URL("/app/?join=1",location.origin).href;
  try{
    await navigator.clipboard.writeText(url);
-   memberNote("Activation link copied. Only approved addresses can activate.");
+   memberNote("Signup link copied. Anyone with the link can create a member account.");
  }catch{memberNote("Copy this activation link manually — "+url);}
 };
 window.addEventListener("pageshow",event=>{if(event.persisted)location.reload();});
 
-function setView(auth){dash.hidden=!auth;signin.hidden=auth;if(!auth){resetMembers();$("totals").textContent="";records=[];$("rows").textContent="";$("stats").textContent="";}}function filtered(){let q=$("search").value.trim().toLowerCase();return records.filter(r=>!q||[r.name,r.email,r.company,r.focus,r.pillar,r.message].join(" ").toLowerCase().includes(q));}function cell(tr,t){const td=document.createElement("td");td.textContent=t??"";tr.append(td);return td;}function render(){const body=$("rows");body.textContent="";for(const r of filtered()){let tr=document.createElement("tr");cell(tr,new Date(r.created_at).toLocaleString());cell(tr,r.name+" / "+r.email+(r.company?" / "+r.company:""));cell(tr,labels[r.role]||r.role);cell(tr,r.focus+" / "+r.pillar);cell(tr,r.message);let td=cell(tr,""),sel=document.createElement("select");sel.setAttribute("aria-label","Status for "+r.name);for(const s of statuses){const o=document.createElement("option");o.value=s;o.textContent=s;sel.append(o);}sel.value=r.status;td.append(sel);sel.addEventListener("change",async()=>{sel.disabled=true;try{await api("update",{id:r.id,status:sel.value});await load();}catch(e){status.textContent=e.message;sel.value=r.status;}finally{sel.disabled=false;}});let act=cell(tr,""),del=document.createElement("button");del.textContent="Delete";del.addEventListener("click",async()=>{if(!confirm("Permanently delete this inquiry?"))return;del.disabled=true;try{await api("delete",{id:r.id});await load();}catch(e){status.textContent=e.message;del.disabled=false;}});act.append(del);body.append(tr);}if(!body.children.length){const tr=document.createElement("tr"),td=cell(tr,"No matching inquiries.");td.colSpan=7;body.append(tr);}$("page").textContent="Page "+(Math.floor(offset/100)+1);$("prev").disabled=offset===0;$("next").disabled=!more;const stats=$("stats");stats.textContent="";for(const [key,label] of Object.entries(labels)){const a=document.createElement("article"),n=document.createElement("strong");n.textContent=String(records.filter(r=>r.role===key).length);a.append(n,document.createTextNode(label+" · current page"));stats.append(a);}}async function load(){try{const d=await api("list",{offset,role:$("filter").value,status:$("status-filter").value});$("totals").textContent="";
+let ticketOffset=0;
+async function tickets(){
+ const list=$('ticket-list');
+ try{
+   const {items,more}=await api('tickets',{offset:ticketOffset});
+   if(dash.hidden)return;
+   list.textContent=items.length?'':'No requests in this view.';
+   $('older-tickets').disabled=!more;
+   $('newer-tickets').disabled=!ticketOffset;
+   for(const item of items){
+     const row=document.createElement('article'),head=document.createElement('strong'),body=document.createElement('p');
+     head.textContent=[item.topic,item.case_member,new Date(item.created_at).toLocaleDateString()].join(' · ');
+     body.textContent=item.message;
+     const form=document.createElement('form'),statusInput=document.createElement('select'),answer=document.createElement('textarea'),submit=document.createElement('button');
+     statusInput.setAttribute('aria-label','Request status');
+     for(const s of ['Open','Reviewing','Resolved'])statusInput.add(new Option(s,s));
+     statusInput.value=item.status;
+     answer.setAttribute('aria-label','Reply to member');answer.placeholder='Reply to this member';answer.maxLength=1000;answer.value=item.response||'';
+     submit.textContent='Save response';
+     form.append(answer,statusInput,submit);row.append(head,body,form);list.append(row);
+     form.onsubmit=async event=>{
+       event.preventDefault();submit.disabled=true;
+       try{await api('resolve',{id:item.id,response:answer.value,status:statusInput.value});submit.textContent='Saved ✓';}
+       catch(error){submit.textContent='Retry';memberError(error);}
+       finally{submit.disabled=false;}
+     };
+   }
+ }catch(error){list.textContent='Requests unavailable.';memberError(error);}
+}
+$('older-tickets').onclick=()=>{ticketOffset+=10;tickets();};
+$('newer-tickets').onclick=()=>{ticketOffset=Math.max(0,ticketOffset-10);tickets();};
+function setView(auth){dash.hidden=!auth;signin.hidden=auth;if(!auth){$('ticket-list').textContent='';ticketOffset=0;resetMembers();$("totals").textContent="";records=[];$("rows").textContent="";$("stats").textContent="";}}function filtered(){let q=$("search").value.trim().toLowerCase();return records.filter(r=>!q||[r.name,r.email,r.company,r.focus,r.pillar,r.message].join(" ").toLowerCase().includes(q));}function cell(tr,t){const td=document.createElement("td");td.textContent=t??"";tr.append(td);return td;}function render(){const body=$("rows");body.textContent="";for(const r of filtered()){let tr=document.createElement("tr");cell(tr,new Date(r.created_at).toLocaleString());cell(tr,r.name+" / "+r.email+(r.company?" / "+r.company:""));cell(tr,labels[r.role]||r.role);cell(tr,r.focus+" / "+r.pillar);cell(tr,r.message);let td=cell(tr,""),sel=document.createElement("select");sel.setAttribute("aria-label","Status for "+r.name);for(const s of statuses){const o=document.createElement("option");o.value=s;o.textContent=s;sel.append(o);}sel.value=r.status;td.append(sel);sel.addEventListener("change",async()=>{sel.disabled=true;try{await api("update",{id:r.id,status:sel.value});await load();}catch(e){status.textContent=e.message;sel.value=r.status;}finally{sel.disabled=false;}});let act=cell(tr,""),del=document.createElement("button");del.textContent="Delete";del.addEventListener("click",async()=>{if(!confirm("Permanently delete this inquiry?"))return;del.disabled=true;try{await api("delete",{id:r.id});await load();}catch(e){status.textContent=e.message;del.disabled=false;}});act.append(del);body.append(tr);}if(!body.children.length){const tr=document.createElement("tr"),td=cell(tr,"No matching inquiries.");td.colSpan=7;body.append(tr);}$("page").textContent="Page "+(Math.floor(offset/100)+1);$("prev").disabled=offset===0;$("next").disabled=!more;const stats=$("stats");stats.textContent="";for(const [key,label] of Object.entries(labels)){const a=document.createElement("article"),n=document.createElement("strong");n.textContent=String(records.filter(r=>r.role===key).length);a.append(n,document.createTextNode(label+" · current page"));stats.append(a);}}async function load(){try{const d=await api("list",{offset,role:$("filter").value,status:$("status-filter").value});$("totals").textContent="";
 api("counts",{}).then(counts=>{
  if(dash.hidden)return;
 
@@ -100,4 +132,4 @@ api("counts",{}).then(counts=>{
  number.textContent=value;tile.append(number," "+label);return tile;
  }));
 }).catch(()=>{$("totals").textContent="Totals unavailable. Refresh to retry.";});
-records=d.records;more=d.more;setView(true);refreshMembers();render();status.textContent="Authenticated founder session. Keep this information private.";}catch(e){if(e.code===401||e.code===403)setView(false);status.textContent=e.message;}}$("login").addEventListener("submit",async e=>{e.preventDefault();const button=e.target.querySelector("button");button.disabled=true;try{await api("login",Object.fromEntries(new FormData(e.target)));e.target.reset();await load();}catch(e){status.textContent=e.message;}finally{button.disabled=false;}});$("logout").addEventListener("click",async()=>{try{await api("logout",{});setView(false);status.textContent="Signed out.";}catch(e){status.textContent=e.message;}});$("refresh").addEventListener("click",load);["filter","status-filter"].forEach(id=>$(id).addEventListener("change",()=>{offset=0;load();}));$("search").addEventListener("input",render);$("prev").addEventListener("click",()=>{offset=Math.max(0,offset-100);load();});$("next").addEventListener("click",()=>{if(more){offset+=100;load();}});$("export").addEventListener("click",()=>{const columns=["created_at","name","email","role","focus","company","pillar","message","status"];const safe=v=>{let s=String(v??"");if(/^[\s\u0000-\u001f]*[=+@-]/.test(s)||/^[\t\r\n]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};const csv=[columns.join(","),...filtered().map(r=>columns.map(k=>safe(r[k])).join(","))].join("\r\n");const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");a.href=url;a.download="fusein-inquiries.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});api("state",{}).then(d=>{if(d.authenticated)load();else{setView(false);status.textContent="Sign in with the authorized founder account.";}}).catch(e=>{signin.hidden=true;dash.hidden=true;status.textContent=e.message;});})();
+records=d.records;more=d.more;setView(true);refreshMembers();tickets();render();status.textContent="Authenticated founder session. Keep this information private.";}catch(e){if(e.code===401||e.code===403)setView(false);status.textContent=e.message;}}$("login").addEventListener("submit",async e=>{e.preventDefault();const button=e.target.querySelector("button");button.disabled=true;try{await api("login",Object.fromEntries(new FormData(e.target)));e.target.reset();await load();}catch(e){status.textContent=e.message;}finally{button.disabled=false;}});$("logout").addEventListener("click",async()=>{try{await api("logout",{});setView(false);status.textContent="Signed out.";}catch(e){status.textContent=e.message;}});$("refresh").addEventListener("click",load);["filter","status-filter"].forEach(id=>$(id).addEventListener("change",()=>{offset=0;load();}));$("search").addEventListener("input",render);$("prev").addEventListener("click",()=>{offset=Math.max(0,offset-100);load();});$("next").addEventListener("click",()=>{if(more){offset+=100;load();}});$("export").addEventListener("click",()=>{const columns=["created_at","name","email","role","focus","company","pillar","message","status"];const safe=v=>{let s=String(v??"");if(/^[\s\u0000-\u001f]*[=+@-]/.test(s)||/^[\t\r\n]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};const csv=[columns.join(","),...filtered().map(r=>columns.map(k=>safe(r[k])).join(","))].join("\r\n");const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");a.href=url;a.download="fusein-inquiries.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});api("state",{}).then(d=>{if(d.authenticated)load();else{setView(false);status.textContent="Sign in with the authorized founder account.";}}).catch(e=>{signin.hidden=true;dash.hidden=true;status.textContent=e.message;});})();

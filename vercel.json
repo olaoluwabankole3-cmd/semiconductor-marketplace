@@ -34,5 +34,6 @@
         }
       ]
     }
-  ]
+  ],
+  "buildCommand": "node check-beta.cjs"
 }

@@ -17,7 +17,8 @@ module.exports = async (req,res) => {
       if(t)await c.request(cfg,'/auth/v1/logout?scope=local',{method:'POST',auth:true,token:t});
       return ok();
     }
-    if(['activate','login'].includes(b.action)){
+    if(['register','recover','login'].includes(b.action))return await require('../lib/accounts.cjs').accounts(req,res,cfg,b);
+    if(b.action==='activate'){
       const email=c.field(b.email,254,3).toLowerCase(), password=b.password;
       if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||typeof password!=='string'||password.length>256||!password.length)
         return send(400,'Check your email and password.');
@@ -32,11 +33,6 @@ module.exports = async (req,res) => {
         }
         return ok({message:'If invited, check your email to confirm, then return here to sign in.'});
       }
-      const r=await c.request(cfg,'/auth/v1/token?grant_type=password',{method:'POST',auth:true,data:{email,password}});
-      if(!r.ok||!r.data?.user?.email_confirmed_at||!await c.access(cfg,r.data.access_token))
-        return send(401,'Check your invitation, email confirmation and password.');
-      c.cookie(res,r.data.access_token,Math.min(900,r.data.expires_in||900));
-      return ok();
     }
     if(!await c.access(cfg,t))return send(401,'Sign in to continue.');
     const uid=JSON.parse(Buffer.from(t.split('.')[1],'base64url')).sub;
@@ -52,6 +48,11 @@ module.exports = async (req,res) => {
       if(!link.startsWith('https://')||!URL.canParse(link)||new URL(link).username||new URL(link).password)throw Error('Invalid field');
       return link;
     }
+    if(b.action==='requests')return ok({items:await db('member_requests?owner=eq.'+uid+'&order=created_at.desc&limit=20')});
+    if(b.action==='request'){
+      await db('member_requests','POST',{topic:c.field(b.topic,40,2),message:c.field(b.message,1000,5)});
+      return ok();
+    }
     if(b.action==='company'){
       const company={id:uid,name:c.field(b.name,100,2),specialty:c.field(b.specialty,140,2),website:website(b.website,true),description:c.field(b.description,1200,10)};
       await db('companies','POST',company,'resolution=merge-duplicates');
@@ -62,7 +63,7 @@ module.exports = async (req,res) => {
       return ok({uid,company:company[0],profile:me[0],admin});
     }
     if(b.action==='profile'){
-      const data={id:uid,name:c.field(b.name,80,2),headline:c.field(b.headline,120,3),skills:c.field(b.skills,240,2),bio:c.field(b.bio,800),location:c.field(b.location??"",100),availability:c.field(b.availability??"",80),website:website(b.website)};
+      const data={id:uid,goal:b.goal||'Explore',name:c.field(b.name,80,2),headline:c.field(b.headline,120,3),skills:c.field(b.skills,240,2),bio:c.field(b.bio,800),location:c.field(b.location??"",100),availability:c.field(b.availability??"",80),website:website(b.website)};
       await db('profiles','POST',data,'resolution=merge-duplicates');
       return ok();
     }
@@ -151,7 +152,7 @@ module.exports = async (req,res) => {
     }else return send(400,'Unknown action.');
     return ok();
   }catch(e){
-    if(e.status===409)return send(409,'Already submitted. Check your inbox.');
+    if(e.status===409)return send(409,b.action==='request'?'There is an open request for this topic. Check your recent requests.':'Already submitted. Check your inbox.');
     if(e.status===403)return send(403,'This action is unavailable.');
     if(e.status===400||e.message.startsWith('Invalid field'))return send(400,'Check the required fields and lengths.');
     return send(503,'Service unavailable. Please try again.');

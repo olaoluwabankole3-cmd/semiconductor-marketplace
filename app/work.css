@@ -104,3 +104,20 @@ footer{padding-top:12px}
  nav button:last-child{grid-column:span 3}
  .home .start button{padding:10px 12px}
 }
+.gate{margin:3vh auto;max-width:1120px}
+.gate>div:last-child{padding:clamp(22px,4vw,52px)}
+.gate label,.panel label{margin:12px 0}
+.hint{font-size:.83rem;line-height:1.45}
+p.hint{margin:-5px 0 15px}
+.consent{display:flex;align-items:flex-start;gap:10px;font-weight:400}
+.consent input{flex:0 0 18px;width:18px;height:18px;margin:2px 0;accent-color:var(--green)}
+.alternatives{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0}
+.alternatives button{padding:8px 0}
+.panel .start,.panel form{margin-top:24px}
+.panel p+p{margin-top:10px}
+#recovery{display:block;margin:18px 0 6px;padding:18px;border-radius:10px;background:#e0f5ee;color:#064b40;font:600 1.15rem/1.7 monospace;user-select:all;overflow-wrap:anywhere}
+@media(max-width:600px){.gate .art{min-height:125px}.gate .art h1{font-size:1.8rem}.gate>div:last-child{padding:20px}.gate form button{width:100%}}
+.panel>a.primary{display:inline-block;margin-top:22px}
+#editor article{margin:12px 0}
+#editor form+p{margin:14px 0}
+@media(max-width:480px){header:has(#account a){gap:8px}#account{max-width:100%}}

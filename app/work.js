@@ -33,18 +33,73 @@ async function api(action,data={}){
  }
  return body;
 }
-function gate(activate=false){
+const goals={
+ Explore:['Meet the community','Network','Explore member profiles','tab'],
+ Design:['Show my engineering work','Profile','Add a portfolio project','quick'],
+ Source:['Find a design partner','Marketplace','Post a design brief','quick'],
+ Learn:['Learn chip design','Academy','Browse learning resources','tab'],
+ Teach:['Share a course','Academy','Share a learning resource','quick'],
+ Hire:['Recruit an engineer','Careers','Post an opening','quick'],
+ Careers:['Find a job','Careers','Explore careers','tab'],
+ Supply:['Offer industry services','Companies','Create a company page','companyEditor']
+};
+function gate(mode='login'){
+ if(mode===true)mode='activate';
+ if(!mode)mode='login';
  modal.close();$('#editor').innerHTML='';filters={};me=null;person=null;account.innerHTML=nav.innerHTML='';section='Home';offset=0;
- view.innerHTML=`<div class="gate"><div class="art"><small>FuseIn / Member workspace</small><h1>One industry.<br>Infinite possibilities.</h1><p>Explore design opportunities, share your work and meet the people behind the silicon.</p></div>
- <div><small>Private preview</small><h2>${activate?'Activate invitation':'Welcome back'}</h2>
- <p>${activate?'Use your invited email and a new password of at least 12 characters.':'Sign in with your confirmed member account.'}</p>
- ${form(activate?'activate':'login',field('email','Email',254,3,'','email')+field('password','Password',256,activate?12:1,'','password'),activate?'Confirm by email':'Sign in →')}
- ${activate?btn('gate','Back to sign in'):btn('activateView','Activate an invitation')}</div></div>`;
- $('input[type=password]').autocomplete=activate?'new-password':'current-password';
+ const register=mode==='register',recover=mode==='recover',legacy=mode==='activate',login=mode==='login';
+ const [heading,description,label]={
+   register:['Join FuseIn','Choose a username and a password of at least 12 characters. No email required.','Create account →'],
+   recover:['Recover account','Use your username and saved recovery code to choose a new password. You’ll get a replacement code.','Reset password'],
+   activate:['Activate invitation','Use the email approved by the founder and a password of at least 12 characters.','Confirm by email'],
+   login:['Welcome back','Sign in with your username or existing account email.','Sign in →']
+ }[mode];
+ const identity=login?field('email','Username or email',254,3):legacy?field('email','Email',254,3,'','email'):field('username','Username',24,3);
+ const confirm=register?'<label class="consent"><input type="checkbox" name="accepted" required><span>I understand my profile and listings are visible to members. I’ve read the <a href="/app/privacy.html" target="_blank" rel="noopener">data notice ↗</a>.</span></label>':'';
+ view.innerHTML=`<div class="gate"><div class="art"><small>FuseIn / Member beta</small><h1>One industry.<br>Infinite possibilities.</h1><p>Find a design partner, share your work and meet the people behind the silicon.</p></div>
+ <div><small>${register?'01 / Account':'FuseIn members'}</small><h2>${heading}</h2><p>${description}</p>
+ ${form(mode,identity+(register?'<p class="hint">3–24 letters, numbers or underscores. Start with a letter.</p>':'')+(recover?field('code','Private recovery code',64,40):'')+
+ field('password',login?'Password':'New password',login?256:72,login?1:12,'','password')+confirm,label)}
+ <div class="alternatives">${login?btn('signup','Create an account')+btn('recoverView','Recover account'):btn('gate','Back to sign in')}</div><a class="hint" href="/tour/">Try the sample workspace ↗</a></div></div>`;
+ const user=$('form input');
+ user.autocomplete='username';user.autocapitalize='none';user.spellcheck=false;
+ $('input[type=password]').autocomplete=login?'current-password':'new-password';
+ if(recover)$('input[name=code]').autocomplete='off';
+ window.scrollTo(0,0);
+}
+function saveCode(result,name){
+ view.innerHTML=`<div class="panel"><small>Account security</small><h2>Save your recovery code</h2>
+ <p>Account <strong>@${esc(name.toLowerCase().trim())}</strong></p>
+ <p>Keep this code in a password manager. It appears only once. Anyone who has it and your username can reset your password. There is no email fallback.</p>
+ <code id="recovery"></code>${btn('copyCode','Copy code')}<p role="status" id="copied"></p>
+ ${form(result.signedIn?'continueProfile':'toLogin','<label class="consent"><input type="checkbox" required> I’ve saved my private code.</label>',result.signedIn?'Continue →':'Continue to sign in')}</div>`;
+ $('#recovery').textContent=result.recovery;
+ history.replaceState(null,'','/app/');
+ window.scrollTo(0,0);
+}
+function goalsInput(current){
+ return '<label>What brings you to FuseIn?<select name="goal">'+Object.entries(goals).map(([k,[v]])=>`<option value="${k}" ${k===current?'selected':''}>${v}</option>`).join('')+'</select></label>';
+}
+function onboarding(){
+ return `<div class="panel"><small>02 / Member profile</small><h2>Introduce yourself</h2>
+ <p>Anyone with a FuseIn account can see your profile. A display name is fine. Keep personal contact details and confidential designs out of your profile.</p>`+
+ form('profile',goalsInput('Explore')+field('name','Display name',80,2)+field('headline','Headline',120,3)+'<p class="hint">For example, “Student exploring digital design”</p>'+field('skills','Skills or interests',240,2)+'<p class="hint">Separate topics with commas, such as RTL, FPGA, verification.</p>','Publish my profile →')+'</div>';
+}
+function launch(){
+ const [title,destination,label,action]=goals[me.profile.goal]||goals.Explore;
+ return `<div class="panel"><small>03 / Ready to explore</small><h2>Welcome, ${esc(me.profile.name)}</h2><p>Your profile is live. Start with your goal or explore the workspace.</p><div class="start">${btn('launch',label,destination,'primary')}${btn('tab','Go to dashboard','Home')}</div></div>`;
+}
+async function support(){
+ const {items}=await api('requests');
+ const topics=['Account help','Data access','Delete my account','Report abuse','Feedback'];
+ openEditor('<small>Member support</small><h2>Help & privacy</h2><p>Only you and the founder can view these requests. Return here for replies. Never share passwords or recovery codes.</p>'+
+ form('request','<label>What do you need?<select name="topic">'+topics.map(t=>'<option>'+t+'</option>').join('')+'</select></label>'+field('message','Details (5 characters minimum)',1000,5,'','area'),'Send request')+
+ '<p><a href="/app/privacy.html" target="_blank" rel="noopener">Member data notice ↗</a></p><h3>Recent requests</h3>'+
+ (items.map(i=>`<article><small>${esc(i.topic)} · ${esc(i.status)}</small><p>${esc(i.message)}</p>${i.response?'<strong>Founder reply</strong><p>'+esc(i.response)+'</p>':''}</article>`).join('')||'<p>No requests yet.</p>'));
 }
 function profileEditor(p={}){
- return `<small>Network / Member profile</small><h2>${p.name?'Edit profile':'Introduce yourself'}</h2><p>Other invited members can see these details. Keep confidential project information private.</p>`+
- form('profile',field('name','Display name',80,2,p.name)+field('headline','Professional headline',120,3,p.headline)+field('skills','Skills and tools',240,2,p.skills)+field('location','Location (optional)',100,0,p.location)+field('availability','Availability or interests (optional)',80,0,p.availability)+field('website','Portfolio website (https://, optional)',500,0,p.website,'url')+field('bio','About you (optional)',800,0,p.bio,'area'),'Save profile');
+ return `<small>Network / Member profile</small><h2>${p.name?'Edit profile':'Introduce yourself'}</h2><p>All members can see these details. Keep confidential project information private.</p>`+
+ form('profile',goalsInput(p.goal)+field('name','Display name',80,2,p.name)+field('headline','Professional headline',120,3,p.headline)+field('skills','Skills and tools',240,2,p.skills)+field('location','Location (optional)',100,0,p.location)+field('availability','Availability or interests (optional)',80,0,p.availability)+field('website','Portfolio website (https://, optional)',500,0,p.website,'url')+field('bio','About you (optional)',800,0,p.bio,'area'),'Save profile');
 }
 function openEditor(html){
  if(tour)html='<small>Practice mode · Sample data only</small><br>'+html;
@@ -52,6 +107,10 @@ function openEditor(html){
  $('#editor').innerHTML=html;$('[role=alert]').textContent='';if(!modal.open)modal.showModal();
 }
 function firstSteps(){
+ if(me.profile.goal&&goals[me.profile.goal]){
+   const [title,dest,label]=goals[me.profile.goal];
+   return `<article><small>Your next step</small><h3>${title}</h3><p>${sections[dest]}</p><div class="start">${btn('launch',label,dest,'primary')}${btn('tab','Meet members','Network')}</div></article>`;
+ }
  return `<article><small>Get started</small><h3>Share your first project</h3>
  <p>Add a project to your technical portfolio or post a design brief to find a collaborator.</p>
  <div class="start">${btn('quick','Add project +','Profile','primary')}${btn('quick','Post a design brief','Marketplace')}${btn('tab','Meet members →','Network')}</div></article>`;
@@ -173,16 +232,30 @@ async function render(){
 }
 async function start(){
  me=await api('state');
- account.innerHTML=tour?btn('restart','Reset tour'):(me.admin?'<a href="/founder/">Founder dashboard</a>':'')+btn('logout','Sign out');
- if(!me.profile){view.innerHTML='<div class="panel">'+profileEditor()+'</div>';return;}
+ account.innerHTML=tour?btn('restart','Reset tour'):(me.admin?'<a href="/founder/">Founder dashboard</a>':'')+btn('help','Help')+btn('logout','Sign out');
+ if(!me.profile){view.innerHTML=onboarding();return;}
  await render();
 }
 async function act(action,id,data){
  switch(action){
  case 'restart':return location.reload();
- case 'activateView':return gate(true);
+ case 'help':return support();
+ case 'request':await api('request',data);return support();
+ case 'signup':return gate('register');
+ case 'recoverView':return gate('recover');
+ case 'register':case 'recover':return saveCode(await api(action,{...data,accepted:data.accepted==='on'}),data.username);
+ case 'copyCode':
+   try{await navigator.clipboard.writeText($('#recovery').textContent);$('#copied').textContent='Copied. Save it somewhere private.';}
+   catch{$('#copied').textContent='Select the code above and copy it manually.';}return;
+ case 'continueProfile':view.innerHTML='';return start();
+ case 'toLogin':return gate();
+ case 'launch':{
+   const [,destination,,first]=goals[me.profile.goal]||goals.Explore;
+   if(first==='companyEditor'){await act('tab',destination);return act('companyEditor');}
+   return act(first,destination);
+ }
  case 'gate':return gate();
- case 'login':await api(action,data);return start();
+ case 'login':await api(action,data);history.replaceState(null,'','/app/');return start();
  case 'activate':{const r=await api(action,data);gate();return notice(r.message);}
  case 'logout':try{await api(action);}finally{gate();}return;
  case 'companyEditor':return openEditor(companyForm(me.company));
@@ -219,7 +292,11 @@ async function act(action,id,data){
    if(['remove','withdraw'].includes(action)&&!confirm(action==='remove'?'Delete this entry and all its responses?':'Withdraw this proposal and delete the conversation for both participants?'))return;
    await api(action,{...data,id});modal.close();offset=0;if(action==='publish'||action==='reply')filters={};if(action==='publish')person=null;
    if(action==='company'){filters={};return start();}
-   if(action==='profile')return start();
+   if(action==='profile'){
+     const initial=!me.profile;
+     if(initial){me=await api('state');view.innerHTML=launch();window.scrollTo(0,0);return;}
+     return start();
+   }
    if(action==='reply')section='Inbox';
  }
  await render();
@@ -241,4 +318,4 @@ document.addEventListener('submit',e=>{
  run(()=>act(f.dataset.action,f.dataset.id,Object.fromEntries(new FormData(f))));
 });
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
-run(async()=>{try{await start();}catch(e){if(!me&&!tour){gate(location.hash==='#activate'||new URLSearchParams(location.search).get('activate')==='1');if(e.message==='Sign in to continue.')return;}throw e;}});
+run(async()=>{try{await start();}catch(e){if(!me&&!tour){const params=new URLSearchParams(location.search);gate(params.has('join')?'register':params.has('recover')?'recover':location.hash==='#activate'||params.has('activate')?'activate':'login');if(e.message==='Sign in to continue.')return;}throw e;}});

@@ -6,6 +6,7 @@ const c=require("../lib/intake-server.cjs");module.exports=async(req,res)=>{if(r
     (operation!=="list"&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address.trim()))){
    return c.send(res,400,{message:"Check the email address or page."});
  }
+ if(operation==="invite"&&address.trim().toLowerCase().endsWith("@members.fusein.invalid"))return c.send(res,400,{message:"Use a real email address for legacy invitations."});
  const result=await c.request(cfg,"/rest/v1/rpc/manage_members",{
    method:"POST",data:{operation,address:address.trim().toLowerCase(),skip_rows:offset}
  });
@@ -17,6 +18,19 @@ const c=require("../lib/intake-server.cjs");module.exports=async(req,res)=>{if(r
  if(result.data.changed!==true)return c.send(res,409,{message:operation==="invite"?
    "That address already has a record. Search for it to review access.":
    "Access was unchanged. Refresh the list and check the current status."});
+ return c.send(res,200,{ok:true});
+}
+if(b.action==="tickets"){
+ const n=b.offset||0;
+ if(!Number.isSafeInteger(n)||n<0||n>100000)return c.send(res,400,{message:"Invalid page."});
+ const result=await c.request(cfg,"/rest/v1/member_requests?select=*,case_member&order=created_at.desc&limit=11&offset="+n);
+ if(!result.ok||!Array.isArray(result.data))throw Error();
+ return c.send(res,200,{items:result.data.slice(0,10),more:result.data.length>10});
+}
+if(b.action==="resolve"){
+ if(!c.uuid.test(b.id)||!["Open","Reviewing","Resolved"].includes(b.status))return c.send(res,400,{message:"Check the request."});
+ const result=await c.request(cfg,"/rest/v1/member_requests?id=eq."+b.id,{method:"PATCH",data:{status:b.status,response:c.field(b.response,1000)},prefer:"return=representation"});
+ if(!result.ok||!result.data?.length)throw Error();
  return c.send(res,200,{ok:true});
 }
 if(b.action==="counts"){

@@ -22,3 +22,6 @@
 #members #member-note{font-weight:600;color:var(--teal)}
 #members #member-note.error{color:#98391a}
 @media(max-width:640px){#member-list article{grid-template-columns:minmax(0,1fr) auto}#member-list article div{grid-column:1/-1}.access-row label{min-width:100%}#members button{padding:9px 12px}}
+#ticket-list article{padding:22px;background:white;border:1px solid var(--line);margin:12px 0;border-radius:16px;overflow-wrap:anywhere}
+#ticket-list textarea{display:block;width:100%;min-height:90px;margin-bottom:12px;font-size:16px}
+#ticket-list select{margin-right:14px}
