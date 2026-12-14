@@ -123,3 +123,92 @@ p.hint{margin:-5px 0 15px}
 @media(max-width:480px){header:has(#account a){gap:8px}#account{max-width:100%}}
 
 .identity{overflow-wrap:anywhere}
+
+/* Member home */
+:root{--line:#dae5e3;--ink:#10262a;--green:#00675c;background:#f1f5f4}
+header{background:#0d2227;padding-block:16px}
+header img{width:126px;height:auto}
+main{margin-top:20px}
+nav:not(:empty){background:#fff;border:1px solid var(--line);border-radius:16px;padding:6px;margin-bottom:18px}
+nav button,nav .active{border-radius:11px;padding:10px 12px;font-size:.86rem}
+nav button:not(.active){color:#345156}
+nav button:not(.active):hover,.suggest:hover,.feedtools button:hover{background:#eef6f4;text-decoration:none}
+.hero{background:#0b2327;border-radius:22px}
+.hero:before{background-image:linear-gradient(95deg,#082226 5%,#092429df 36%,#0f2f3320 95%),var(--cover,url(/assets/wafer.webp));background-size:cover}
+.cover-die{--cover:url(/assets/die.webp)}
+.cover-fabrication{--cover:url(/assets/fabrication.webp)}
+.cover-city{--cover:url(/assets/city.webp)}
+.cover-engineering{--cover:url(/assets/engineering.webp)}
+.home{padding:32px 40px 64px;margin:0}
+.home h1{font-size:clamp(2rem,4vw,3.25rem);margin-block:8px}
+.home .start{margin-top:18px}
+.metrics{position:relative;margin:-35px 22px 36px;gap:12px}
+.metrics button{grid-template-columns:1fr auto;align-items:center;gap:8px;padding:18px 20px;box-shadow:0 6px 18px #0e373909}
+.metrics strong{font-size:1.65rem}
+.metrics span{font-size:.86rem;font-weight:600}
+.metrics button:last-child{background:#dcf6ee}
+.feedhead h2{letter-spacing:-.045em;font-size:1.7rem}
+.stream{display:grid;grid-template-columns:minmax(0,1fr) minmax(290px,31%);gap:24px}
+.stream>div,.by div,.rail{min-width:0}
+.stream .grid{grid-template-columns:1fr;margin-top:14px;gap:14px}
+.feedtools{display:flex;gap:6px;margin-bottom:14px}
+.feedtools button{color:#486466;border-radius:10px}
+.feedtools .selected{color:#075c50;background:#d7ede6}
+.rail{display:flex;flex-direction:column;gap:14px}
+.rail article,.entry{padding:22px;box-shadow:0 3px 10px #13353305}
+.rail label,.rail progress{width:100%;margin-bottom:0}
+.rail progress{display:block;height:9px;accent-color:var(--green);margin-top:8px}
+.rail .suggest{width:100%;text-align:left;display:grid;gap:4px;padding:14px 0;border-radius:0;border-bottom:1px solid var(--line);line-height:1.4}
+.suggest b,.by b{color:var(--ink)}
+.suggest span,.by p,time{display:block;color:#566a70;font-size:.83rem;font-weight:400;margin:0}
+.by{display:flex;align-items:center;gap:12px;width:100%}
+.by button{padding:0;min-height:0;text-align:left;color:var(--ink)}
+.by>button{margin-left:auto;flex:none;color:var(--green);font-size:.82rem}
+.by .avatar,.avatar{width:48px;height:48px;min-width:48px;object-fit:cover;padding:0;border-radius:50%;background:#d7f3e9}
+.bio .avatar{width:88px;height:88px;font-size:1.8rem}
+.entry .by{margin-bottom:18px}
+.entry small{font-size:.67rem;letter-spacing:.08em;background:#eef6f2;border-radius:6px;padding:4px 8px}
+.entry h3{margin:10px 0;letter-spacing:-.03em}
+.entry p{font-size:.97rem;line-height:1.65;color:#375158}
+.entry footer{gap:8px;width:100%;border-top:1px solid var(--line);padding-top:6px}
+.entry footer button{font-size:.82rem;padding:5px 6px}
+.entry footer button[data-action=unlike]{background:#d6f3e8;padding-inline:10px}
+.entry footer [data-action=remove]{color:#99442a}
+.entry>a{margin-bottom:12px}
+article .primary{padding-inline:18px}
+button:focus-visible,a:focus-visible{outline:3px solid #37b59b;outline-offset:2px}
+@media(max-width:1120px){
+ nav:not(:empty){display:flex;flex-wrap:nowrap;overflow:auto;justify-content:flex-start;scrollbar-width:thin}
+ nav button{white-space:nowrap;flex:none}
+ .metrics{margin-inline:12px}
+}
+@media(max-width:820px){
+ .stream{grid-template-columns:minmax(0,1fr)}
+ .rail{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+ .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .metrics button{padding:14px}
+ .home{padding:24px 22px 54px}
+}
+@media(max-width:600px){
+ main{width:93%;margin:10px auto 50px}
+ header{padding:10px 4%}header img{width:98px}
+ nav:not(:empty){position:sticky;top:0;z-index:3;margin-bottom:10px;box-shadow:0 3px 10px #1026290d}
+ nav button,nav .active{padding:8px 10px;font-size:.82rem}
+ .hero:before{background-image:linear-gradient(90deg,#082226f5,#09242990),var(--cover,url(/assets/wafer.webp))}
+ .metrics{gap:6px;margin:-30px 6px 22px}
+ .metrics button{padding:12px 10px;gap:3px;border-radius:12px}
+ .metrics span{font-size:.74rem}
+ .metrics strong{font-size:1.3rem}
+ .feedhead h2{font-size:1.2rem}
+ .feedhead .primary{font-size:.79rem;padding:8px 10px}
+ .feedtools button{padding-inline:8px;font-size:.83rem}
+ .rail{grid-template-columns:1fr}
+ .by{gap:8px}
+ .by .avatar{width:38px;min-width:38px;height:38px;font-size:.91rem}
+ .grid article{padding:16px}
+ .filters{padding:10px}
+ .stream .filters input[type=search]{flex:1 1 116px}
+ .filters .primary{padding:12px 14px}
+ .home .start{gap:6px}
+ .home .start button{font-size:.82rem;padding:10px}
+}

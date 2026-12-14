@@ -29,12 +29,23 @@ window.sampleWorkspace=(()=>{
  const profile=id=>people.find(p=>p.id===id);
  const company=id=>companies.find(c=>c.id===id);
  const listing=id=>posts.find(e=>e.id===id);
- const expand=e=>({...e,profiles:profile(e.owner),companies:company(e.company),tracking:tracking.has(e.id)?[{status:tracking.get(e.id)}]:[]});
+ const liked=new Set(),comments=[];
+ posts.forEach((p,i)=>p.created_at=ago(20+i*35));
+ const expand=e=>({...e,appreciations:[{count:Number(liked.has(e.id))}],liked:liked.has(e.id)?[{}]:[],discussion:[{count:comments.filter(c=>c.entry===e.id).length}],profiles:profile(e.owner),companies:company(e.company),tracking:tracking.has(e.id)?[{status:tracking.get(e.id)}]:[]});
  const expandThread=t=>({...t,profiles:profile(t.sender),entries:expand(listing(t.entry)),replies:t.replies.slice(-1)});
  const counts=()=>({published:posts.filter(e=>e.owner===uid&&!e.closed).length,saved:tracking.size,threads:threads.length,unread:threads.filter(t=>t.sender!==uid&&!t.receipts.length).length});
  return async function simulate(action,b={}){
   const e=listing(b.id),t=threads.find(x=>x.id===b.id);
   switch(action){
+   case 'like':liked.add(b.id);break;
+   case 'unlike':liked.delete(b.id);break;
+   case 'follow':case 'unfollow':profile(b.id).follows=action==='follow'?[{}]:[];break;
+   case 'comment':comments.unshift({id:'c'+ ++serial,entry:b.id,author:uid,entries:e,profiles:profile(uid),body:b.message,created_at:ago(0)});break;
+   case 'comments':{
+    const matches=comments.filter(c=>c.entry===b.id);
+    return {rows:matches.slice(b.offset,b.offset+10),more:matches.length>b.offset+10};
+   }
+   case 'removeComment':{const i=comments.findIndex(x=>x.id===b.id);if(i>=0)comments.splice(i,1);break;}
    case 'state':return {uid,profile:profile(uid),company:company(uid)};
    case 'person':return {profile:profile(b.id)};
    case 'profile':Object.assign(profile(uid),b,{id:uid});break;
@@ -45,8 +56,10 @@ window.sampleWorkspace=(()=>{
     let rows;
     if(b.view==='Network')rows=people;
     else if(b.view==='Companies')rows=companies;
-    else if(b.view==='Inbox')rows=threads.slice().sort((a,b)=>b.activity_at.localeCompare(a.activity_at)).map(expandThread);
+    else if(b.view==='Inbox')rows=threads.filter(r=>!b.stage||r.stage===b.stage).sort((a,b)=>b.activity_at.localeCompare(a.activity_at)).map(expandThread);
     else rows=posts.filter(item=>{
+     if(b.entryId&&item.id!==b.entryId)return false;
+     if(b.following&&!profile(item.owner).follows?.length)return false;
      if(b.companyId&&b.companyId!==item.company)return false;
      if(b.mine&&item.owner!==uid)return false;
      if(b.owner&&item.owner!==b.owner)return false;
@@ -56,7 +69,8 @@ window.sampleWorkspace=(()=>{
      return b.view==='Home'||b.view===item.kind;
     }).map(expand);
     if(b.search)rows=rows.filter(row=>Object.values(row).join(' ').toLowerCase().includes(b.search.toLowerCase()));
-    return {rows:rows.slice(b.offset,b.offset+12),more:rows.length>b.offset+12,counts:counts()};
+    return {rows:rows.slice(b.offset,b.offset+12),more:rows.length>b.offset+12,counts:counts(),spotlight:{
+     following:people.filter(p=>p.follows?.length).length,people:people.filter(p=>p.id!==uid&&!p.follows?.length),firms:companies.filter(c=>c.id!==uid),picks:posts.filter(p=>p.owner!==uid&&!p.closed).slice(0,3)}};
    }
    case 'publish':posts.unshift(entry('p'+ ++serial,b.kind,uid,b.title,b.details,b.company==='yes'?uid:null));break;
    case 'track':if(b.status)tracking.set(b.id,b.status);else tracking.delete(b.id);break;

@@ -1,5 +1,5 @@
 const c = require('../lib/intake-server.cjs');
-const kinds = ['Portfolio','Request','Service','IP','Academy','Careers','Industry'];
+const kinds = ['Post','Portfolio','Request','Service','IP','Academy','Careers','Industry'];
 module.exports = async (req,res) => {
   const send=(status,message)=>c.send(res,status,{message});
   const ok=(data={})=>c.send(res,200,data);
@@ -8,7 +8,7 @@ module.exports = async (req,res) => {
   const cfg=c.config();
   if(!cfg)return send(503,'Member access is unavailable.');
   let b;
-  try { b=c.body(req); } catch {return send(400,'Invalid request.');}
+  try { b=c.body(req,42000); } catch {return send(400,'Invalid request.');}
   const t=c.token(req);
   const rpc=(path,data)=>c.request(cfg,'/rest/v1/rpc/'+path,{method:'POST',data});
   try {
@@ -62,6 +62,14 @@ module.exports = async (req,res) => {
     }
     if(b.action==='profile'){
       const data={id:uid,goal:b.goal||'Explore',name:c.field(b.name,80,2),headline:c.field(b.headline,120,3),skills:c.field(b.skills,240,2),bio:c.field(b.bio,800),location:c.field(b.location??"",100),availability:c.field(b.availability??"",80),website:website(b.website)};
+      if(b.cover!==undefined){
+        if(!['wafer','die','engineering','fabrication','city'].includes(b.cover))return send(400,'Unknown cover.');
+        data.cover=b.cover;
+      }
+      if(b.photo!==undefined){
+        if(typeof b.photo!=='string'||b.photo.length>32768||(b.photo&&!/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+=*$/.test(b.photo)))return send(400,'Invalid profile image.');
+        data.photo=b.photo;
+      }
       await db('profiles','POST',data,'resolution=merge-duplicates');
       return ok();
     }
@@ -70,16 +78,29 @@ module.exports = async (req,res) => {
       if(!Number.isSafeInteger(offset)||offset<0||offset>100000||(owner&&!c.uuid.test(owner)))return send(400,'Invalid page.');
       const params=new URLSearchParams({order:'created_at.desc,id.desc',limit:'13',offset});
       let table='entries';
-      if(view==='Network')table='profiles';
+      if(view==='Network'){
+        table='profiles';
+        params.set('select','*,follows!follows_target_fkey(target)');
+      }
       else if(view==='Companies')table='companies';
       else if(view==='Inbox'){
         table='proposals';
         params.set('order','activity_at.desc,id.desc');
         params.set('select','*,profiles!proposals_sender_fkey(name),entries!proposals_entry_fkey(title,owner,profiles!entries_owner_fkey(name)),receipts(seen),replies(body,author,created_at)');
+        if(b.stage){
+          if(!['New','Shortlisted','In progress','Completed','Declined'].includes(b.stage))return send(400,'Unknown stage.');
+          params.set('stage','eq.'+b.stage);
+        }
         params.set('replies.order','created_at.desc,id.desc');
         params.set('replies.limit','1');
       }else{
-        params.set('select','*,profiles!entries_owner_fkey(name),companies!entries_company_fkey(name),tracking'+(view==='Saved'?'!inner':'')+'(status)');
+        if(b.entryId){
+          if(!c.uuid.test(b.entryId))return send(400,'Invalid post.');
+          params.set('id','eq.'+b.entryId);
+        }
+        const following=b.following===true&&view==='Home';
+        params.set('liked.member','eq.'+uid);
+        params.set('select','*,appreciations(count),liked:appreciations(member),discussion(count),profiles!entries_owner_fkey'+(following?'!inner':'')+'(name,photo,follows!follows_target_fkey'+(following?'!inner':'')+'(target)),companies!entries_company_fkey(name),tracking'+(view==='Saved'?'!inner':'')+'(status)');
         if(b.companyId){
           if(!c.uuid.test(b.companyId))return send(400,'Unknown company.');
           params.set('company','eq.'+b.companyId);
@@ -101,8 +122,8 @@ module.exports = async (req,res) => {
         const columns=view==='Network'?['name','skills','headline','bio','location','availability']:view==='Companies'?['name','specialty','description']:['title','details'];
         params.set('or','('+columns.map(k=>k+'.ilike.*'+term+'*').join(',')+')');
       }
-      const [rows,counts]=await Promise.all([db(table+'?'+params),db('rpc/workspace_counts','POST',{})]);
-      return ok({counts,rows:rows.slice(0,12),more:rows.length>12});
+      const [rows,counts,spotlight]=await Promise.all([db(table+'?'+params),db('rpc/workspace_counts','POST',{}),view==='Home'?db('rpc/member_spotlight','POST',{}):null]);
+      return ok({counts,spotlight,rows:rows.slice(0,12),more:rows.length>12});
     }
     if(b.action==='publish'&&kinds.includes(b.kind)){
       const link=c.field(b.link,500);
@@ -111,6 +132,28 @@ module.exports = async (req,res) => {
       return ok();
     }
     if(!c.uuid.test(b.id))return send(400,'Invalid reference.');
+    if(['follow','unfollow','like','unlike'].includes(b.action)){
+      const network=b.action.endsWith('follow');
+      const table=network?'follows':'appreciations',column=network?'target':'entry';
+      if(b.action.startsWith('un'))await db(table+'?member=eq.'+uid+'&'+column+'=eq.'+b.id,'DELETE');
+      else await db(table,'POST',{[column]:b.id});
+      return ok();
+    }
+    if(b.action==='comments'){
+      const skip=b.offset??0;
+      if(!Number.isSafeInteger(skip)||skip<0||skip>100000)return send(400,'Invalid page.');
+      const rows=await db('discussion?select=*,profiles(name),entries(owner,closed)&entry=eq.'+b.id+'&order=created_at.desc,id.desc&limit=11&offset='+skip);
+      return ok({rows:rows.slice(0,10),more:rows.length>10});
+    }
+    if(b.action==='comment'){
+      if(!await c.rate(req,cfg,'login',16))return send(429,'Please wait before posting another comment.');
+      await db('discussion','POST',{entry:b.id,body:c.field(b.message,600,1)});
+      return ok();
+    }
+    if(b.action==='removeComment'){
+      await db('discussion?id=eq.'+b.id,'DELETE');
+      return ok();
+    }
     if(b.action==='track'){
       if(!b.status)await db('tracking?entry=eq.'+b.id+'&member=eq.'+uid,'DELETE');
       else {
@@ -140,7 +183,7 @@ module.exports = async (req,res) => {
       await db('replies','POST',{proposal:b.id,body:c.field(b.message,1200,1)});
       return ok();
     }
-    if(b.action==='person')return ok({profile:(await db('profiles?id=eq.'+b.id))[0]});
+    if(b.action==='person')return ok({profile:(await db('profiles?select=*,follows!follows_target_fkey(target)&id=eq.'+b.id))[0]});
     if(b.action==='reply')await db('proposals','POST',{entry:b.id,message:c.field(b.message,1200,10)});
     else if(['close','reopen','remove','withdraw'].includes(b.action)){
       const target=(b.action==='withdraw'?'proposals':'entries')+'?id=eq.'+b.id;

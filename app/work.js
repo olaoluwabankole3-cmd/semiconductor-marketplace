@@ -12,7 +12,7 @@ const sections={
  Inbox:'Private responses to your listings and proposals you sent.',
  Profile:'Your professional identity and technical portfolio.'
 };
-const options={Marketplace:['Request','Service','IP'],Profile:['Portfolio'],Academy:['Academy'],Industry:['Industry'],Careers:['Careers']};
+const options={Home:['Post'],Marketplace:['Request','Service','IP'],Profile:['Portfolio'],Academy:['Academy'],Industry:['Industry'],Careers:['Careers']};
 const esc=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const btn=(action,label,id='',cls='')=>`<button type="button" class="${cls}" data-action="${action}" data-id="${esc(id)}">${esc(label)}</button>`;
 const field=(name,label,max,min=0,value='',type='text')=> {
@@ -97,9 +97,70 @@ async function support(){
  '<p><a href="/app/privacy.html" target="_blank" rel="noopener">Member data notice ↗</a></p><h3>Recent requests</h3>'+
  (items.map(i=>`<article><small>${esc(i.topic)} · ${esc(i.status)}</small><p>${esc(i.message)}</p>${i.response?'<strong>Founder reply</strong><p>'+esc(i.response)+'</p>':''}</article>`).join('')||'<p>No requests yet.</p>'));
 }
+const covers=['wafer','die','engineering','fabrication','city'];
+const face=p=>p.photo?.startsWith('data:image/jpeg;base64,')?'<img class="avatar" alt="" src="'+esc(p.photo)+'">':avatar(p.name);
+function follow(p){
+ if(!p||p.id===me.uid)return '';
+ return p.follows?.length?btn('unfollow','Unfollow',p.id):btn('follow','+ Follow',p.id);
+}
+function appearance(p){
+ return '<label>Profile photo<input type="file" name="image" accept="image/png,image/jpeg,image/webp"></label><p class="hint">Square crop · JPG, PNG or WebP up to 5 MB</p>'+
+ (p.photo?'<label class="consent"><input type="checkbox" name="clear">Remove photo</label>':'')+
+ '<label>Cover image<select name="cover">'+covers.map(v=>'<option value="'+v+'" '+(p.cover===v?'selected':'')+'>'+v[0].toUpperCase()+v.slice(1)+'</option>').join('')+'</select></label>';
+}
+async function preparePhoto(data){
+ const file=data.image;
+ delete data.image;
+ if(data.clear)data.photo='';
+ if(!file?.size)return;
+ if(file.size>5242880||!['image/jpeg','image/png','image/webp'].includes(file.type))throw Error('Select a JPG, PNG or WebP under 5 MB.');
+ const img=await createImageBitmap(file);
+ const canvas=document.createElement('canvas');
+ canvas.width=canvas.height=192;
+ const edge=Math.min(img.width,img.height);
+ canvas.getContext('2d').drawImage(img,(img.width-edge)/2,(img.height-edge)/2,edge,edge,0,0,192,192);
+ img.close();
+ for(const q of [.83,.66,.42]){
+   data.photo=canvas.toDataURL('image/jpeg',q);
+   if(data.photo.length<=32768)return;
+ }
+ throw Error('Choose a smaller photo.');
+}
+function sidebar({people,firms,picks,following}={}){
+ const p=me.profile;
+ const fields=['name','headline','skills','bio','location','availability','website','photo'];
+ const score=Math.round(100*fields.filter(k=>p[k]).length/fields.length);
+ const line=(action,id,title,note)=>'<button class="suggest" data-action="'+action+'" data-id="'+esc(id)+'"><b>'+esc(title)+'</b><span>'+esc(note)+'</span></button>';
+ const [,dest,label]=goals[p.goal]||goals.Explore;
+ return '<aside class="rail"><article><div class="by">'+face(p)+'<div><b>'+esc(p.name)+'</b><p>'+esc(p.headline)+'</p></div></div>'+
+ '<label>Profile completion · '+score+'%<progress max="100" value="'+score+'"></progress></label>'+btn('edit','Edit profile →')+'</article>'+
+ '<article><small>For you</small>'+line('launch',dest,label,'Based on your goal')+
+ (picks||[]).map(e=>line('showPost',e.id,e.title,e.kind)).join('')+'</article>'+
+ '<article><small>Network · Following '+(following||0)+'</small>'+
+ (people||[]).map(m=>line('person',m.id,m.name,m.headline)).join('')+btn('tab','Browse members →','Network')+'</article>'+
+ '<article><small>Companies</small>'+(firms||[]).map(c=>line('companyPosts',c.id,c.name,c.specialty)).join('')+btn('tab','Company directory →','Companies')+'</article></aside>';
+}
+let discussionId;
+async function comments(id,skip=0){
+ const {rows,more}=await api('comments',{id,offset:skip});
+ discussionId=id;
+ openEditor('<small>Community discussion</small><h2>Comments</h2><p>Visible to all members. Keep confidential details out.</p>'+
+ (rows[0]?.entries.closed?'':form('comment',field('message','Your comment',600,1,'','area'),'Post comment',id))+
+ (rows.map(r=>'<article><b>'+esc(r.profiles.name)+'</b><time>'+esc(stamp(r.created_at))+'</time><p>'+esc(r.body)+'</p>'+
+ (r.author===me.uid||r.entries.owner===me.uid||me.admin?btn('removeComment','Remove comment',r.id):'')+'</article>').join('')||'<p>Start the discussion.</p>')+
+ (skip?btn('commentPage','← Newer',skip-10):'')+(more?btn('commentPage','Older →',skip+10):''));
+}
+function feedTools(){
+ const active=filters.following?'following':filters.mine?'mine':'all';
+ return '<div class="feedtools">'+[['all','Latest'],['following','Following'],['mine','My posts']].map(([key,name])=>btn('feed',name,key,key===active?'selected':'')).join('')+'</div>';
+}
+function stageTools(){
+ return '<form data-action="pipeline" class="filters"><label>Proposal stage</label><select aria-label="Proposal stage" name="stage"><option value="">All conversations</option>'+['New','Shortlisted','In progress','Completed','Declined'].map(s=>'<option '+(filters.stage===s?'selected':'')+'>'+s+'</option>').join('')+'</select><button class="primary">Apply</button>'+btn('tab','Reset','Inbox')+'</form>';
+}
+
 function profileEditor(p={}){
  return `<small>Network / Member profile</small><h2>${p.name?'Edit profile':'Introduce yourself'}</h2><p>All members can see these details. Keep confidential project information private.</p>`+
- form('profile',goalsInput(p.goal)+field('name','Display name',80,2,p.name)+field('headline','Professional headline',120,3,p.headline)+field('skills','Skills and tools',240,2,p.skills)+field('location','Location (optional)',100,0,p.location)+field('availability','Availability or interests (optional)',80,0,p.availability)+field('website','Portfolio website (https://, optional)',500,0,p.website,'url')+field('bio','About you (optional)',800,0,p.bio,'area'),'Save profile');
+ form('profile',appearance(p)+goalsInput(p.goal)+field('name','Display name',80,2,p.name)+field('headline','Professional headline',120,3,p.headline)+field('skills','Skills and tools',240,2,p.skills)+field('location','Location (optional)',100,0,p.location)+field('availability','Availability or interests (optional)',80,0,p.availability)+field('website','Portfolio website (https://, optional)',500,0,p.website,'url')+field('bio','About you (optional)',800,0,p.bio,'area'),'Save profile');
 }
 function openEditor(html){
  if(tour)html='<small>Practice mode · Sample data only</small><br>'+html;
@@ -117,15 +178,15 @@ function firstSteps(){
 }
 let filters={},page=0;
 function searchBar(){
- if(section==='Inbox')return btn('tab','Refresh inbox','Inbox');
+ if(section==='Inbox')return stageTools();
  if(section==='Profile')return '';
  const network=['Network','Companies'].includes(section);
  const market=section==='Marketplace';
  return `<form data-action="search" class="filters" role="search">
  <input name="search" type="search" aria-label="Search ${section}" maxlength="64" value="${esc(filters.search)}" placeholder="${network?'Name, expertise or tool':market?'Search briefs, IP and services':'Search titles and descriptions'}">
  ${market?`<select name="category" aria-label="Listing type"><option value="">All types</option>${['Request','Service','IP'].map((v,i)=>`<option value="${v}" ${filters.category===v?'selected':''}>${['Design briefs','Services','IP'][i]}</option>`).join('')}</select>`:''}
- ${network||section==='Saved'||filters.companyId?'':`<label><input type="checkbox" name="mine" ${filters.mine?'checked':''}>My listings</label>`}
- <button class="primary">Search</button>${filters.search||filters.category||filters.mine||filters.companyId?btn('tab','Clear',section):''}</form>`;
+ ${network||section==='Home'||section==='Saved'||filters.companyId?'':`<label><input type="checkbox" name="mine" ${filters.mine?'checked':''}>My listings</label>`}
+ <button class="primary">Search</button>${filters.search||filters.category||filters.mine||filters.companyId||filters.entryId?btn('tab','Clear',section):''}</form>`;
 }
 const stamp=date=>new Date(date).toLocaleString(undefined,{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
 function conversation(r){
@@ -162,11 +223,11 @@ const avatar=name=>`<span class="avatar" aria-hidden="true">${esc(name.trim().sp
 const chips=txt=>`<div class="chips">${txt.split(',').map(v=>v.trim()).filter(Boolean).map(v=>`<span>${esc(v)}</span>`).join('')}</div>`;
 function directory(r){
  const company=section==='Companies';
- return `<article>${avatar(r.name)}<h3>${esc(r.name)}</h3>
+ return `<article>${face(r)}<h3>${esc(r.name)}</h3>
  <p>${esc(company?r.description:r.headline)}</p>
  ${chips(company?r.specialty:r.skills)}
  ${company?external(r.website,'Company website'):`<p>${esc([r.location,r.availability].filter(Boolean).join(' · '))}</p>`}
- <footer>${company?btn('companyPosts','Company listings',r.id):''}${btn('person',company?'View manager':'View profile →',r.id)}</footer></article>`;
+ <footer>${company?btn('companyPosts','Company listings',r.id):follow(r)}${btn('person',company?'View manager':'View profile →',r.id)}</footer></article>`;
 }
 function progress(r){
  const current=r.tracking?.[0]?.status;
@@ -181,11 +242,13 @@ function review(p){
 function overview(counts){
  const metrics=[['published','Live posts','mine','Home'],['saved','Saved items','tab','Saved'],['threads','Conversations','tab','Inbox'],['unread','Unread threads','tab','Inbox']];
  return `<div class="metrics">${metrics.map(([k,label,action,id])=>`<button data-action="${action}" data-id="${id}"><span>${label} ↗</span><strong>${counts[k]??'–'}</strong></button>`).join('')}</div>
- <div class="row feedhead"><h2>${filters.mine?'Your posts':filters.companyId?'Company listings':'Community activity'}</h2>${btn('quick','Post a brief +','Marketplace','primary')}</div>`;
+ <div class="row feedhead"><h2>${filters.mine?'Your posts':filters.companyId?'Company listings':'Community activity'}</h2>${btn('create','+ Write a post','','primary')}</div>`;
 }
 function empty(){
+ if(filters.following&&!filters.search)return '<article><h3>Build your feed</h3><p>Updates from people you follow will appear here.</p>'+btn('tab','Find people →','Network')+'</article>';
+ if(filters.entryId)return '<article>Post no longer available.</article>';
  if(filters.search||filters.mine||filters.category||filters.companyId)return '<article><h3>No matching results</h3><p>Clear the filters or try another keyword.</p></article>';
- if(section==='Home'&&!offset)return firstSteps();
+ if(section==='Home'&&!offset)return firstSteps()+'<article><small>Community</small><h3>Start a conversation</h3><p>Introduce your work or ask a technical question.</p>'+btn('create','Write a post →')+'</article>';
  const prompts={
  Saved:['Keep track of opportunities','Save a course, job or supplier, then track your progress here.','Academy','Browse courses'],
  Inbox:['No conversations yet','Send a private response to a design brief to start a conversation.','Marketplace','Explore briefs'],
@@ -205,29 +268,33 @@ function card(r){
  const own=r.owner===me.uid;
  const label={Request:'Design brief',Academy:'Learning resource',Industry:'Supplier',Careers:'Job opening'}[r.kind]||r.kind;
  const linkLabel={Academy:'Start learning',Careers:'Apply externally',Industry:'Visit supplier',Portfolio:'Explore project'}[r.kind]||'View details';
- return `<article><small>${esc(label)} ${r.closed?' · Closed':''}</small><h3>${esc(r.title)}</h3>
- ${r.companies?btn('companyPosts',r.companies.name,r.company):btn('person',r.profiles.name,r.owner)}
+ return `<article class="entry"><div class="by">${face(r.profiles)}<div>${r.companies?btn('companyPosts',r.companies.name,r.company):btn('person',r.profiles.name,r.owner)}<time>${r.created_at?esc(stamp(r.created_at)):''}</time></div>${own?'':follow({...r.profiles,id:r.owner})}</div>
+ <small>${esc(label)} ${r.closed?' · Closed':''}</small><h3>${esc(r.title)}</h3>
  <p>${esc(r.details)}</p>${external(r.link,linkLabel)}
- <footer>${own?btn(r.closed?'reopen':'close',r.closed?'Reopen':'Close',r.id)+btn('remove','Delete',r.id):r.kind!=='Portfolio'&&!r.closed?btn('respond',r.kind==='Request'?'Send proposal →':'Contact author →',r.id):''}
+ <footer>${btn(r.liked?.length?'unlike':'like',(r.liked?.length?'Liked':'Like')+' · '+(r.appreciations?.[0]?.count||0),r.id)}
+ ${btn('comments','Comments · '+(r.discussion?.[0]?.count||0),r.id)}
+ ${own?btn(r.closed?'reopen':'close',r.closed?'Reopen':'Close',r.id)+btn('remove','Delete',r.id):!['Portfolio','Post'].includes(r.kind)&&!r.closed?btn('respond',r.kind==='Request'?'Send proposal →':'Contact author →',r.id):''}
  ${progress(r)}</footer></article>`;
 }
 async function render(){
  const profile=section==='Profile',owner=profile?(person||me.uid):null;
  const p=profile?(person?(await api('person',{id:person})).profile:me.profile):null;
- const {rows,more,counts={}}=await api('browse',{view:profile?'Portfolio':section,offset,owner,...filters});
+ const {rows,more,counts={},spotlight}=await api('browse',{view:profile?'Portfolio':section,offset,owner,...filters});
  nav.innerHTML=Object.keys(sections).map(k=>btn('tab',k==='Inbox'&&counts.unread?'Inbox · '+counts.unread:k,k,k===section?'active':'')).join('');
  let action='';
  if(profile&&owner===me.uid)action=btn('edit','Edit profile')+btn('create','Add project +','','primary');
+ else if(profile)action=follow(p);
  else if(section==='Companies')action=btn('companyEditor',me.company?'Manage company':'Add company +','','primary');
- else if(options[section]&&!profile)action=btn('create',({Marketplace:'Create listing',Academy:'Share resource',Careers:'Post role',Industry:'List supplier'})[section]+' +','','primary');
+ else if(options[section]&&!profile&&section!=='Home')action=btn('create',({Marketplace:'Create listing',Academy:'Share resource',Careers:'Post role',Industry:'List supplier'})[section]+' +','','primary');
  const home=section==='Home',title=p?p.name:home?'Welcome, '+me.profile.name.split(' ')[0]:section;
- view.innerHTML=`<div class="hero ${home?'home':''}"><small>FuseIn / ${home?'Workspace':section}</small><h1>${esc(title)}</h1><p>${esc(p?p.headline:home?me.profile.headline:sections[section])}</p>${action}
- ${home?`<div class="start">${btn('tab','Explore marketplace →','Marketplace','primary')}${btn('tab','View profile','Profile')}</div>`:''}</div>
- ${home?overview(counts):''}
- ${p?`<article class="bio">${avatar(p.name)}<h3>${esc([p.location,p.availability].filter(Boolean).join(' · ')||'About')}</h3><p>${esc(p.bio)}</p>${chips(p.skills)}${external(p.website,'Personal website')}</article><h2>Technical portfolio</h2>`:''}
+ view.innerHTML=`<div class="hero ${home?'home':''} cover-${covers.includes((p||me.profile).cover)?(p||me.profile).cover:'wafer'}"><small>FuseIn / ${home?'Member workspace':section}</small><h1>${esc(title)}</h1><p>${esc(p?p.headline:home?me.profile.headline:sections[section])}</p>${action}
+ ${home?`<div class="start">${btn('quick','Post a brief +','Marketplace','primary')}${btn('tab','View profile','Profile')}</div>`:''}</div>
+ ${home?overview(counts)+'<div class="stream"><div>'+feedTools():''}
+ ${p?`<article class="bio">${face(p)}<h3>${esc([p.location,p.availability].filter(Boolean).join(' · ')||'About')}</h3><p>${esc(p.bio)}</p>${chips(p.skills)}${external(p.website,'Personal website')}</article><h2>Technical portfolio</h2>`:''}
  ${searchBar()}
  <div class="grid">${rows.map(card).join('')||empty()}</div>
- <div class="row">${offset?btn('prev','← Previous'):''}${more?btn('next','Next →'):''}</div>`;
+ <div class="row">${offset?btn('prev','← Previous'):''}${more?btn('next','Next →'):''}</div>
+ ${home?'</div>'+sidebar(spotlight||{})+'</div>':''}`;
  window.scrollTo(0,0);
 }
 async function start(){
@@ -238,6 +305,17 @@ async function start(){
 }
 async function act(action,id,data){
  switch(action){
+ case 'feed':filters=id==='following'?{following:true}:id==='mine'?{mine:true}:{};offset=0;break;
+ case 'showPost':filters={entryId:id};section='Home';offset=0;break;
+ case 'pipeline':filters={stage:data.stage};offset=0;break;
+ case 'comments':return comments(id);
+ case 'commentPage':return comments(discussionId,Number(id));
+ case 'comment':case 'removeComment':
+   if(action==='removeComment'&&!confirm('Remove this comment?'))return;
+   await api(action,{...data,id});await comments(discussionId);return render();
+ case 'like':case 'unlike':case 'follow':case 'unfollow':{
+   const y=window.scrollY;await api(action,{id});await render();window.scrollTo(0,y);return;
+ }
  case 'restart':return location.reload();
  case 'help':return support();
  case 'request':await api('request',data);return support();
@@ -268,7 +346,7 @@ async function act(action,id,data){
  case 'create':return openEditor(`<small>${section}</small><h2>Share with members</h2><p>Use only nonconfidential details and public HTTPS links you have permission to share.</p>`+
  form('publish',`${me.company&&section!=='Profile'?`<label>Publish as<select name="company"><option value="no">My profile</option><option value="yes">${esc(me.company.name)}</option></select></label>`:''}<label>Type<select name="kind">${options[section].map(k=>`<option>${k}</option>`).join('')}</select></label>`+field('title','Title',120,4)+field('details','Details (10 characters minimum)',1600,10,'','area')+(tour?'':field('link','Resource or application link (optional)',500,0,'','url')),'Publish'));
  case 'respond':return openEditor('<h2>Private response</h2><p>'+(tour?'Try a sample response. It stays in this tab.':'Only you and the author can read this. Continue the conversation in your inbox.')+'</p>'+form('reply',field('message','Message (10 characters minimum)',1200,10,'','area'),tour?'Try response':'Send privately',id));
- case 'search':filters={companyId:filters.companyId,search:data.search.trim(),mine:data.mine==='on',category:data.category||''};offset=0;break;
+ case 'search':filters={following:filters.following,companyId:filters.companyId,search:data.search.trim(),mine:section==='Home'?filters.mine:data.mine==='on',category:data.category||''};offset=0;break;
  case 'thread':await thread(id);return render();
  case 'older':case 'newer':case 'refreshThread':
    if($('#editor textarea').value.trim()&&!confirm('Discard your unsent reply?'))return;
@@ -290,6 +368,7 @@ async function act(action,id,data){
  case 'prev':offset=Math.max(0,offset-12);break;
  default:
    if(['remove','withdraw'].includes(action)&&!confirm(action==='remove'?'Delete this entry and all its responses?':'Withdraw this proposal and delete the conversation for both participants?'))return;
+   if(action==='profile')await preparePhoto(data);
    await api(action,{...data,id});modal.close();offset=0;if(action==='publish'||action==='reply')filters={};if(action==='publish')person=null;
    if(action==='company'){filters={};return start();}
    if(action==='profile'){

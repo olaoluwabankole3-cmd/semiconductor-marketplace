@@ -12,3 +12,7 @@ if(process.env.VERCEL_ENV==='production'||process.env.VERCEL_GIT_COMMIT_REF==='f
    console.log('FuseIn database connection verified');
  }).catch(()=>{console.error('Database connection unavailable');process.exitCode=1;});
 }
+if(process.env.VERCEL_ENV==='preview'){
+ process.env.RUN_DISPOSABLE_BETA_TEST='yes';
+ require('./tests/hosted-beta.cjs');
+}
