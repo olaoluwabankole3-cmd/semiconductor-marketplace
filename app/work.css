@@ -51,3 +51,16 @@ dialog::backdrop{background:#101c2499}
 section{overflow-wrap:anywhere}
 @media(max-width:760px){.gate{grid-template-columns:1fr;margin:16px auto}.art{min-height:220px}.hero{padding:26px}header img{width:110px;height:auto}main{margin-top:18px}nav button,nav .active{padding:8px;font-size:.81rem}#account{gap:5px;font-size:.84rem}.panel{padding:18px}}
 @media(prefers-reduced-motion:no-preference){article,.hero,.gate{animation:enter .32s ease-out}@keyframes enter{from{opacity:.5;transform:translateY(6px)}}}
+.filters{display:flex;align-items:center;gap:14px;padding:14px;background:white;border:1px solid var(--line);border-radius:16px;flex-wrap:wrap}
+.filters input[type=search]{flex:1 1 240px;min-width:0;margin:0}
+.filters select{width:auto;margin:0}
+.filters label{display:flex;align-items:center;gap:8px;margin:0}
+.filters input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--green)}
+.excerpt{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.messages{display:flex;flex-direction:column;max-height:36dvh;overflow:auto;gap:12px;padding:12px 0;border-block:1px solid var(--line)}
+.bubble{align-self:flex-start;width:fit-content;max-width:86%;padding:12px 16px;border-radius:16px 16px 16px 2px;background:#f5f7f3;overflow-wrap:anywhere}
+.bubble.mine{align-self:flex-end;background:#daf5ed;border-radius:16px 16px 2px 16px}
+.bubble p{color:var(--ink)}
+.bubble strong,.bubble time{font-size:.8rem;color:var(--green)}
+dialog textarea[name=message]{min-height:72px}
+@media(max-width:600px){.filters input[type=search]{flex-basis:100%}.filters{gap:10px}.filters select{max-width:100%}dialog{padding:18px}}

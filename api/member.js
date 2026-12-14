@@ -63,14 +63,28 @@ module.exports = async (req,res) => {
       if(view==='Network')table='profiles';
       else if(view==='Inbox'){
         table='proposals';
-        params.set('select','*,profiles(name),entries(title,owner)');
+        params.set('order','activity_at.desc,id.desc');
+        params.set('select','*,profiles(name),entries(title,owner,profiles(name)),replies(body,author,created_at)');
+        params.set('replies.order','created_at.desc,id.desc');
+        params.set('replies.limit','1');
       }else{
         params.set('select','*,profiles(name)');
-        if(owner)params.set('owner','eq.'+owner);
+        if(b.mine===true)params.set('owner','eq.'+uid);
+        else if(owner)params.set('owner','eq.'+owner);
         else params.set('closed','eq.false');
         if(view==='Marketplace')params.set('kind','in.(Request,Service,IP)');
         else if(kinds.includes(view))params.set('kind','eq.'+view);
         else if(view!=='Home')return send(400,'Invalid section.');
+      }
+      if(view==='Marketplace' && b.category){
+        if(!['Request','IP','Service'].includes(b.category))return send(400,'Unknown listing type.');
+        params.set('kind','eq.'+b.category);
+      }
+      if(b.search && view!=='Inbox'){
+        const term=c.field(b.search,64).replace(/[^\p{L}\p{N} -]/gu,' ').trim();
+        if(!term)return send(400,'Search by keyword or name.');
+        const columns=view==='Network'?['name','skills','headline','bio']:['title','details'];
+        params.set('or','('+columns.map(k=>k+'.ilike.*'+term+'*').join(',')+')');
       }
       const rows=await db(table+'?'+params);
       return ok({rows:rows.slice(0,12),more:rows.length>12});
@@ -82,6 +96,18 @@ module.exports = async (req,res) => {
       return ok();
     }
     if(!c.uuid.test(b.id))return send(400,'Invalid reference.');
+    if(b.action==='thread'){
+      const offset=b.offset??0;
+      if(!Number.isSafeInteger(offset)||offset<0||offset>100000)return send(400,'Invalid page.');
+      const [proposal]=await db('proposals?select=*,profiles(name),entries(title,owner,profiles(name))&id=eq.'+b.id);
+      if(!proposal)return send(404,'Conversation unavailable.');
+      const rows=await db('replies?proposal=eq.'+b.id+'&order=created_at.desc,id.desc&limit=21&offset='+offset);
+      return ok({proposal,rows:rows.slice(0,20).reverse(),more:rows.length>20});
+    }
+    if(b.action==='message'){
+      await db('replies','POST',{proposal:b.id,body:c.field(b.message,1200,1)});
+      return ok();
+    }
     if(b.action==='person')return ok({profile:(await db('profiles?id=eq.'+b.id))[0]});
     if(b.action==='reply')await db('proposals','POST',{entry:b.id,message:c.field(b.message,1200,10)});
     else if(['close','reopen','remove','withdraw'].includes(b.action)){

@@ -17,7 +17,7 @@ do $$ begin
 end $$;
 set local role authenticated;
 do $$
-declare e uuid;
+declare e uuid; thread_id uuid;
 begin
  for n in 1..4 loop
  perform set_config('request.jwt.claims',json_build_object('sub',md5(n::text)::uuid,'session_id',md5('s'||n)::uuid)::text,true);
@@ -36,13 +36,23 @@ begin
  elsif n=2 then
  update public.entries set closed=true where id=e;
  if found then raise exception 'cross write'; end if;
- insert into public.proposals(entry,message) values(e,'A private proposal');
+ insert into public.proposals(entry,message) values(e,'A private proposal') returning id into thread_id;
+ insert into public.replies(proposal,body) values(thread_id,'When is the review?');
  elsif n=3 then
+ if exists(select from public.replies where proposal=thread_id) then raise exception 'reply leak'; end if;
+ begin
+ insert into public.replies(proposal,body) values(thread_id,'Unauthorized');
+ raise exception 'unauthorized reply';
+ exception when insufficient_privilege then null; end;
  if exists(select from public.proposals where entry=e) then raise exception 'leak';end if;
  end if;
  end loop;
  perform set_config('request.jwt.claims',json_build_object('sub',md5('1')::uuid,'session_id',md5('s1')::uuid)::text,true);
  if not exists(select from public.proposals where entry=e) then raise exception 'owner';end if;
+ insert into public.replies(proposal,body) values(thread_id,'Next week');
+ if (select count(*) from public.replies where proposal=thread_id)<>2 then raise exception 'owner conversation';end if;
+ perform set_config('request.jwt.claims',json_build_object('sub',md5('2')::uuid,'session_id',md5('s2')::uuid)::text,true);
+ if (select count(*) from public.replies where proposal=thread_id)<>2 then raise exception 'sender conversation';end if;
 end $$;
 select 'passed' as access_checks;
 rollback;
