@@ -234,4 +234,4 @@ document.addEventListener('submit',e=>{
  run(()=>act(f.dataset.action,f.dataset.id,Object.fromEntries(new FormData(f))));
 });
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
-run(async()=>{try{await start();}catch(e){if(!me){gate(location.hash==='#activate');if(e.message==='Sign in to continue.')return;}throw e;}});
+run(async()=>{try{await start();}catch(e){if(!me){gate(location.hash==='#activate'||new URLSearchParams(location.search).get('activate')==='1');if(e.message==='Sign in to continue.')return;}throw e;}});

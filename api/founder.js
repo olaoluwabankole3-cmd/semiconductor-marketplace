@@ -1,4 +1,25 @@
-const c=require("../lib/intake-server.cjs");module.exports=async(req,res)=>{if(req.method!=="POST")return c.send(res,405,{message:"Method not allowed."});if(!c.sameOrigin(req))return c.send(res,403,{message:"Request origin denied."});const cfg=c.config();if(!cfg)return c.send(res,503,{message:"Founder workspace is not configured yet."});let b;try{b=c.body(req);}catch{return c.send(res,400,{message:"Invalid request."});}try{if(b.action==="logout"){const t=c.token(req);if(t)await c.request(cfg,"/auth/v1/logout?scope=local",{method:"POST",auth:true,token:t}).catch(()=>{});c.cookie(res,"",0);return c.send(res,200,{ok:true});}if(b.action==="login"){let email,password;try{email=c.field(b.email,254,3);password=b.password;if(typeof password!=="string"||!password||password.length>256)throw Error();}catch{return c.send(res,400,{message:"Invalid credentials."});}if(!await c.rate(req,cfg,"login",8))return c.send(res,429,{message:"Too many attempts. Try again later."});const r=await c.request(cfg,"/auth/v1/token?grant_type=password",{method:"POST",auth:true,data:{email,password}});if(!r.ok||!r.data?.user?.email_confirmed_at||!await c.access(cfg,r.data.access_token,true)||!/^[A-Za-z0-9_.-]{20,4096}$/.test(r.data?.access_token||""))return c.send(res,401,{message:"Sign-in unsuccessful."});c.cookie(res,r.data.access_token,Math.min(900,Number(r.data.expires_in)||900));return c.send(res,200,{ok:true});}const authenticated=await c.founder(req,cfg);if(b.action==="state")return authenticated?c.send(res,200,{authenticated:true}):c.send(res,200,{authenticated:false});if(!authenticated)return c.send(res,401,{message:"Founder sign-in required."});if(b.action==="counts"){
+const c=require("../lib/intake-server.cjs");module.exports=async(req,res)=>{if(req.method!=="POST")return c.send(res,405,{message:"Method not allowed."});if(!c.sameOrigin(req))return c.send(res,403,{message:"Request origin denied."});const cfg=c.config();if(!cfg)return c.send(res,503,{message:"Founder workspace is not configured yet."});let b;try{b=c.body(req);}catch{return c.send(res,400,{message:"Invalid request."});}try{if(b.action==="logout"){const t=c.token(req);if(t)await c.request(cfg,"/auth/v1/logout?scope=local",{method:"POST",auth:true,token:t}).catch(()=>{});c.cookie(res,"",0);return c.send(res,200,{ok:true});}if(b.action==="login"){let email,password;try{email=c.field(b.email,254,3);password=b.password;if(typeof password!=="string"||!password||password.length>256)throw Error();}catch{return c.send(res,400,{message:"Invalid credentials."});}if(!await c.rate(req,cfg,"login",8))return c.send(res,429,{message:"Too many attempts. Try again later."});const r=await c.request(cfg,"/auth/v1/token?grant_type=password",{method:"POST",auth:true,data:{email,password}});if(!r.ok||!r.data?.user?.email_confirmed_at||!await c.access(cfg,r.data.access_token,true)||!/^[A-Za-z0-9_.-]{20,4096}$/.test(r.data?.access_token||""))return c.send(res,401,{message:"Sign-in unsuccessful."});c.cookie(res,r.data.access_token,Math.min(900,Number(r.data.expires_in)||900));return c.send(res,200,{ok:true});}const authenticated=await c.founder(req,cfg);if(b.action==="state")return authenticated?c.send(res,200,{authenticated:true}):c.send(res,200,{authenticated:false});if(!authenticated)return c.send(res,401,{message:"Founder sign-in required."});if(b.action==="members"){
+ const {operation,address="",offset=0}=b;
+ if(!["invite","list","revoke","restore"].includes(operation)||
+    !Number.isSafeInteger(offset)||offset<0||offset>100000||
+    typeof address!=="string"||address.length>254||
+    (operation!=="list"&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address.trim()))){
+   return c.send(res,400,{message:"Check the email address or page."});
+ }
+ const result=await c.request(cfg,"/rest/v1/rpc/manage_members",{
+   method:"POST",data:{operation,address:address.trim().toLowerCase(),skip_rows:offset}
+ });
+ if(!result.ok||!result.data)throw Error("Member access unavailable");
+ if(operation==="list"){
+   if(!Array.isArray(result.data))throw Error("Invalid result");
+   return c.send(res,200,{members:result.data.slice(0,20),more:result.data.length>20});
+ }
+ if(result.data.changed!==true)return c.send(res,409,{message:operation==="invite"?
+   "That address already has a record. Search for it to review access.":
+   "Access was unchanged. Refresh the list and check the current status."});
+ return c.send(res,200,{ok:true});
+}
+if(b.action==="counts"){
  const totals=await c.request(cfg,"/rest/v1/rpc/founder_counts",{method:"POST",data:{}});
  if(!totals.ok||!totals.data)throw Error("Counts unavailable");
  return c.send(res,200,totals.data);
