@@ -1,0 +1,115 @@
+'use strict';
+const $=s=>document.querySelector(s), view=$('#view'), nav=$('nav'), account=$('#account'), modal=$('dialog');
+const sections={
+ Home:'Recent activity across the semiconductor community.',
+ Network:'Find engineers, educators and potential collaborators.',
+ Marketplace:'Explore design briefs, reusable IP and engineering services.',
+ Academy:'Browse learning resources and courses shared by members.',
+ Careers:'Discover roles in chip design, verification and manufacturing.',
+ Industry:'Find fabrication, packaging, testing and supply partners.',
+ Inbox:'Private responses to your listings and proposals you sent.',
+ Profile:'Your professional identity and technical portfolio.'
+};
+const options={Marketplace:['Request','Service','IP'],Profile:['Portfolio'],Academy:['Academy'],Industry:['Industry'],Careers:['Careers']};
+const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const btn=(action,label,id='',cls='')=>`<button type="button" class="${cls}" data-action="${action}" data-id="${esc(id)}">${esc(label)}</button>`;
+const field=(name,label,max,min=0,value='',type='text')=> {
+ const attrs=`name="${name}" maxlength="${max}" minlength="${min}" ${min?'required':''}`;
+ return `<label>${label}${type==='area'?`<textarea ${attrs}>${esc(value)}</textarea>`:`<input ${attrs} type="${type}" value="${esc(value)}">`}</label>`;
+};
+const form=(action,body,label,id='')=>`<form data-action="${action}" data-id="${esc(id)}">${body}<button class="primary">${label}</button></form>`;
+let me,section='Home',offset=0,person,busy=false;
+const notice=s=>$(modal.open?'[role=alert]':'#status').textContent=s;
+async function api(action,data={}){
+ const r=await fetch('/api/member',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...data}),cache:'no-store'});
+ const body=await r.json();
+ if(!r.ok){
+   if(r.status===401&&action!=='login')gate();
+   throw Error(body.message||'Please try again.');
+ }
+ return body;
+}
+function gate(activate=false){
+ modal.close();me=null;person=null;account.innerHTML=nav.innerHTML='';section='Home';offset=0;
+ view.innerHTML=`<div class="gate"><div class="art"><small>FuseIn / Member workspace</small><h1>One industry.<br>Infinite possibilities.</h1><p>Explore design opportunities, share your work and meet the people behind the silicon.</p></div>
+ <div><small>Private preview</small><h2>${activate?'Activate invitation':'Welcome back'}</h2>
+ <p>${activate?'Use your invited email and a new password of at least 12 characters.':'Sign in with your confirmed member account.'}</p>
+ ${form(activate?'activate':'login',field('email','Email',254,3,'','email')+field('password','Password',256,activate?12:1,'','password'),activate?'Confirm by email':'Sign in →')}
+ ${activate?btn('gate','Back to sign in'):btn('activateView','Activate an invitation')}</div></div>`;
+ $('input[type=password]').autocomplete=activate?'new-password':'current-password';
+}
+function profileEditor(p={}){
+ return `<small>Network / Member profile</small><h2>${p.name?'Edit profile':'Introduce yourself'}</h2><p>Other invited members can see these details. Keep confidential project information private.</p>`+
+ form('profile',field('name','Display name',80,2,p.name)+field('headline','Professional headline',120,3,p.headline)+field('skills','Skills and tools',240,2,p.skills)+field('bio','About you (optional)',800,0,p.bio,'area'),'Save profile');
+}
+function openEditor(html){
+ $('#editor').innerHTML=html;$('[role=alert]').textContent='';modal.showModal();
+}
+function card(r){
+ if(section==='Network')return `<article><small>${esc(r.skills)}</small><h3>${esc(r.name)}</h3><p>${esc(r.headline)}</p><footer>${btn('person','View profile →',r.id)}</footer></article>`;
+ if(section==='Inbox'){
+   const sent=r.sender===me.uid;
+   return `<article><small>${sent?'Sent':'Received'}</small><h3>${esc(r.entries.title)}</h3><p>${esc(r.message)}</p><footer>${btn('person',sent?'View author':r.profiles.name,sent?r.entries.owner:r.sender)}${sent?btn('withdraw','Withdraw',r.id):''}</footer></article>`;
+ }
+ const own=r.owner===me.uid;
+ const link=r.link.startsWith('https://')?`<a target="_blank" rel="noopener noreferrer" href="${esc(r.link)}">Open resource ↗</a>`:'';
+ return `<article><small>${esc(r.kind)} ${r.closed?' · Closed':''}</small><h3>${esc(r.title)}</h3>${btn('person',r.profiles.name,r.owner)}<p>${esc(r.details)}</p>${link}<footer>${own?btn(r.closed?'reopen':'close',r.closed?'Reopen':'Close',r.id)+btn('remove','Delete',r.id):r.kind!=='Portfolio'&&!r.closed?btn('respond',r.kind==='Request'?'Send proposal →':'Contact author →',r.id):''}</footer></article>`;
+}
+async function render(){
+ const profile=section==='Profile', owner=profile?(person||me.uid):null;
+ const p=profile?(person?(await api('person',{id:person})).profile:me.profile):null;
+ const {rows,more}=await api('browse',{view:profile?'Portfolio':section,offset,owner});
+ nav.innerHTML=Object.keys(sections).map(k=>btn('tab',k,k,k===section?'active':'')).join('');
+ const action=profile?(owner===me.uid?btn('edit','Edit profile')+btn('create','Add project +','','primary'):''):options[section]?btn('create',({Marketplace:'Create listing',Academy:'Share resource',Careers:'Post role',Industry:'List supplier'})[section]+' +','','primary'):'';
+ const title=p?p.name:section==='Home'?'Hello, '+me.profile.name:section;
+ view.innerHTML=`<div class="hero"><small>FuseIn / ${section}</small><h1>${esc(title)}</h1><p>${esc(p?p.headline:sections[section])}</p>${action}</div>
+ ${p?`<article><small>Skills & tools</small><h3>${esc(p.skills)}</h3><p>${esc(p.bio)}</p></article><h2>Technical portfolio</h2>`:''}
+ <div class="grid">${rows.map(card).join('')||`<article><h3>${section==='Inbox'?'No messages yet':section==='Network'?'No more profiles':'Nothing published here yet'}</h3><p>${section==='Home'?'Start by adding a project to your profile.':section==='Inbox'?'Your proposals and replies will appear here.':'Check back as members share their work.'}</p></article>`}</div>
+ <div class="row">${offset?btn('prev','← Previous'):''}${more?btn('next','Next →'):''}</div>`;
+ window.scrollTo(0,0);
+}
+async function start(){
+ me=await api('state');
+ account.innerHTML=(me.admin?'<a href="/founder/">Founder dashboard</a>':'')+btn('logout','Sign out');
+ if(!me.profile){view.innerHTML='<div class="panel">'+profileEditor()+'</div>';return;}
+ await render();
+}
+async function act(action,id,data){
+ switch(action){
+ case 'activateView':return gate(true);
+ case 'gate':return gate();
+ case 'login':await api(action,data);return start();
+ case 'activate':{const r=await api(action,data);gate();return notice(r.message);}
+ case 'logout':try{await api(action);}finally{gate();}return;
+ case 'edit':return openEditor(profileEditor(me.profile));
+ case 'create':return openEditor(`<small>${section}</small><h2>Share with members</h2><p>Use only nonconfidential details and public HTTPS links you have permission to share.</p>`+
+ form('publish',`<label>Type<select name="kind">${options[section].map(k=>`<option>${k}</option>`).join('')}</select></label>`+field('title','Title',120,4)+field('details','Details (10 characters minimum)',1600,10,'','area')+field('link','Resource or application link (optional)',500,0,'','url'),'Publish'));
+ case 'respond':return openEditor('<h2>Private response</h2><p>Only you and the author can read this. Include a preferred contact method if you want a reply.</p>'+form('reply',field('message','Message (10 characters minimum)',1200,10,'','area'),'Send privately',id));
+ case 'tab':section=id;offset=0;person=null;break;
+ case 'person':section='Profile';offset=0;person=id;break;
+ case 'next':offset+=12;break;
+ case 'prev':offset=Math.max(0,offset-12);break;
+ default:
+   if(['remove','withdraw'].includes(action)&&!confirm(action==='remove'?'Delete this entry and all its responses?':'Withdraw this response?'))return;
+   await api(action,{...data,id});modal.close();offset=0;
+   if(action==='profile')return start();
+   if(action==='reply')section='Inbox';
+ }
+ await render();
+}
+async function run(task){
+ if(busy)return;
+ busy=true;notice('');
+ try{await task();}catch(e){notice(e.message);}finally{busy=false;}
+}
+$('#dismiss').onclick=()=>modal.close();
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button[data-action]');
+ if(b)run(()=>act(b.dataset.action,b.dataset.id));
+});
+document.addEventListener('submit',e=>{
+ e.preventDefault();const f=e.target;
+ run(()=>act(f.dataset.action,f.dataset.id,Object.fromEntries(new FormData(f))));
+});
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
+run(async()=>{try{await start();}catch(e){if(!me){gate(location.hash==='#activate');if(e.message==='Sign in to continue.')return;}throw e;}});

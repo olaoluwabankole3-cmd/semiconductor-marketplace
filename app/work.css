@@ -1,0 +1,48 @@
+*{box-sizing:border-box}
+:root{--ink:#101c24;--green:#09665c;--line:#d8e3de;--lime:#94ef19;color:var(--ink);background:#f5f7f3;font:16px/1.55 Inter,system-ui,sans-serif}
+body,h1,h2,h3,p{margin:0}
+header,nav,#account,.row,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row{justify-content:space-between}
+header{padding:21px max(5%,(100vw - 1140px)/2);border-bottom:1px solid var(--line);background:white}
+header img{display:block}
+main{width:min(90%,1140px);margin:32px auto 80px}
+button,a{color:var(--green);font:inherit;font-weight:600;cursor:pointer;text-decoration:none}
+button{background:none;border:0;padding:9px 12px;font-size:.9rem;border-radius:100px}
+button:hover,a:hover{text-decoration:underline}
+button:disabled{opacity:.55;cursor:progress}
+.primary,nav .active{background:var(--green);color:white;padding:12px 22px}
+nav{gap:3px;margin-bottom:24px}
+nav:empty,#status:empty{display:none}
+#status,[role=alert]{color:#94371c;margin:12px 0}
+.gate{display:grid;grid-template-columns:1.12fr 1fr;border-radius:26px;overflow:hidden;margin:7vh auto;max-width:1040px;background:white;border:1px solid var(--line)}
+.gate>div{padding:clamp(26px,5vw,74px)}
+.hero,.art{position:relative;isolation:isolate;color:white;background:#101c24;overflow:hidden}
+.art:before,.hero:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(10deg,#101c24 5%,#101c24cc 38%,#101c241c),url(/assets/wafer.webp) center/cover}
+.art{display:flex;flex-direction:column;justify-content:end;min-height:480px}
+.hero{padding:40px;border-radius:20px;margin-bottom:28px}
+.hero:before{background:linear-gradient(90deg,#101c24 8%,#101c24dc 46%,#101c2430),url(/assets/engineering.webp) center/cover}
+.hero p,.art p{color:#eef7f4;max-width:54ch}
+.hero .primary{background:var(--lime);color:var(--ink);margin-top:20px}
+small{font:600 .74rem/1.5 "IBM Plex Mono",monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--green)}
+.hero small,.art small{color:var(--lime)}
+h1,h2,h3{line-height:1.12;letter-spacing:-.045em;margin:12px 0}
+h1{font-size:clamp(2.1rem,4vw,3.6rem)}
+h2{font-size:2rem}
+h3{font-size:1.38rem}
+p{color:#52676b;white-space:pre-line}
+label{display:block;margin:16px 0;font-weight:600;font-size:.87rem}
+input,textarea,select{display:block;margin-top:6px;padding:12px;border-radius:10px;border:1px solid #92aaa4;color:var(--ink);font:400 1rem/1.4 inherit;font-family:inherit;font-size:16px;width:100%;background:white}
+textarea{min-height:114px;resize:vertical}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));gap:18px;margin:22px 0}
+article,.panel,dialog{border:1px solid var(--line);background:white;padding:26px;border-radius:18px;color:inherit;overflow-wrap:anywhere;min-width:0}
+article{display:flex;flex-direction:column;align-items:start}
+article p{margin-bottom:15px}
+article button,footer button{padding-left:0}
+footer{margin-top:auto}
+.panel{max-width:660px;margin:32px auto}
+dialog{width:min(92%,580px);max-height:90dvh}
+dialog::backdrop{background:#101c2499}
+#dismiss{float:right;font-size:24px}
+section{overflow-wrap:anywhere}
+@media(max-width:760px){.gate{grid-template-columns:1fr;margin:16px auto}.art{min-height:220px}.hero{padding:26px}header img{width:110px;height:auto}main{margin-top:18px}nav button,nav .active{padding:8px;font-size:.81rem}#account{gap:5px;font-size:.84rem}.panel{padding:18px}}
+@media(prefers-reduced-motion:no-preference){article,.hero,.gate{animation:enter .32s ease-out}@keyframes enter{from{opacity:.5;transform:translateY(6px)}}}

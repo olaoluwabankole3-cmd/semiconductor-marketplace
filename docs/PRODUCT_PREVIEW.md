@@ -1,0 +1,13 @@
+# FuseIn member preview
+
+This branch extends V7. Keep production separate. The animation assets are unchanged. The landing footer links to /app/. The API uses Vercel functions with no additional runtime packages.
+
+## Deployment
+
+Apply database/early-access.sql, product.sql, activation.sql and author.sql in order on a new dedicated Supabase project. Use only a publishable key. The preview replaces V7 service-role and founder-ID requirements. Set branch-scoped sensitive FUSEIN_SUPABASE_URL, FUSEIN_PUBLISHABLE_KEY and FUSEIN_RATE_SECRET (random 32 bytes encoded as hex). Store only the SHA-256 digest of the UTF-8 secret in fusein_private.gateway.digest. Rotate both together. Keep FUSEIN_INTAKE_OPEN and FUSEIN_PRIVACY_APPROVED false until approved. A closed form does not disable member sign-in.
+
+Provision lowercase emails in fusein_private.invites through trusted database administration. Only the designated founder gets founder=true. Never put personal addresses in this repository. Require email confirmation in Supabase Auth. Configure the Auth Site URL to the preview /app/ before activation. Users activate via /app/#activate and return to sign in. Sessions last at most 15 minutes in the browser. Revoking the invitation denies future data access. Before wider access, configure reliable mail delivery, recovery, abuse protection and founder MFA. Do not collect confidential files. The current inbox accepts one private response per listing per member. External links support courses, roles and suppliers. Payments, licensing, course delivery and recruiting workflows are outside this preview.
+
+## Verification
+
+Run node --test tests/*.cjs and run tests/access.sql only on a disposable or prelaunch database. It rolls back all fixtures. For the mock UI test install Python Playwright plus Chromium and run python tests/workspace.py against a static server at 127.0.0.1 port 8090. Also verify email delivery, real sessions and redirects on the intended deployment. Confirm closed registration at /api/intake.
