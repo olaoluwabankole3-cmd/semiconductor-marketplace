@@ -64,3 +64,30 @@ section{overflow-wrap:anywhere}
 .bubble strong,.bubble time{font-size:.8rem;color:var(--green)}
 dialog textarea[name=message]{min-height:72px}
 @media(max-width:600px){.filters input[type=search]{flex-basis:100%}.filters{gap:10px}.filters select{max-width:100%}dialog{padding:18px}}
+
+/* Member workspace */
+nav{justify-content:space-between;gap:4px}
+nav button,nav .active{padding:10px 14px}
+.home{padding:clamp(26px,4vw,54px);margin-bottom:16px}
+.home:before{background:linear-gradient(90deg,#101c24 8%,#101c24df 41%,#101c2420),url(/assets/wafer.webp) center 44%/cover}
+.home .start{margin-top:24px}
+.home .start button{margin:0}
+.home .start button:not(.primary){border-color:#ffffff66;background:#101c2480}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:0 0 34px}
+.metrics button{display:grid;gap:12px;text-align:left;border-radius:16px;padding:20px 24px;background:white;color:var(--ink);border:1px solid var(--line)}
+.metrics span{color:#52676b;font-weight:500}
+.metrics strong{font-size:2rem;letter-spacing:-.045em;line-height:1.1}
+.metrics button:hover{border-color:var(--green);text-decoration:none;background:#eef9f3}
+.metrics button:last-child{background:#d9f5ed}
+.feedhead{margin-bottom:12px}
+.feedhead h2{font-size:clamp(1.55rem,3vw,2rem)}
+.avatar{display:grid;place-items:center;min-width:50px;height:50px;padding:8px;border-radius:50%;font-size:1.1rem;background:#d9f5ed;color:var(--green);font-weight:700}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;max-width:100%}
+.chips span{padding:5px 12px;background:#f1f5f2;border-radius:10px;font-size:.85rem;max-width:100%}
+.bio{margin-bottom:28px}
+.progress{display:flex;align-items:center;flex-wrap:wrap;gap:10px;max-width:100%;margin-top:8px}
+.progress select{width:auto;max-width:100%;font-size:.9rem;margin:0;padding:8px}
+footer{padding-top:12px}
+.grid article>button{max-width:100%;text-align:left;overflow-wrap:anywhere}
+@media(max-width:900px){nav{justify-content:flex-start}nav button,nav .active{padding:8px 10px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.metrics button{padding:15px}.metrics span{font-size:.8rem}}
+@media(max-width:560px){.home:before{background:linear-gradient(90deg,#101c24f7,#101c2499),url(/assets/wafer.webp) center/cover}.grid article{padding:20px}.feedhead{gap:4px}.metrics{margin-bottom:18px}nav button,nav .active{padding:7px 9px}#account button{padding:8px 4px}}

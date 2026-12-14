@@ -32,13 +32,27 @@ begin
  update public.fusein_inquiries set status='reviewing' where email='test@example.invalid';
  delete from public.fusein_inquiries where email='test@example.invalid' and status='reviewing';
  if not found then raise exception 'review';end if;
- insert into public.entries(kind,title,details) values('Request','Test','Test details') returning id into e;
+ if public.founder_counts() is null then raise exception 'founder counts';end if;
+ insert into public.companies(id,name,specialty,website,description) values(auth.uid(),'Test Co','RTL','https://example.invalid','Test profile') on conflict(id) do update set name=excluded.name;
+ insert into public.entries(kind,title,details,company) values('Request','Test','Test details',auth.uid()) returning id into e;
  elsif n=2 then
+ if public.founder_counts() is not null then raise exception 'analytics leak';end if;
+ update public.companies set name='Unauthorized' where id=md5('1')::uuid;
+ if found then raise exception 'company edit'; end if;
+ begin
+ insert into public.entries(kind,title,details,company) values('Request','Test','Test details',md5('1')::uuid);
+ raise exception 'false attribution';
+ exception when check_violation then null;end;
+ insert into public.tracking(member,entry,status) values(auth.uid(),e,'Saved') on conflict(member,entry) do update set status=excluded.status;
+ if (public.workspace_counts()->>'saved')::int<>1 then raise exception 'saved';end if;
  update public.entries set closed=true where id=e;
  if found then raise exception 'cross write'; end if;
  insert into public.proposals(entry,message) values(e,'A private proposal') returning id into thread_id;
  insert into public.replies(proposal,body) values(thread_id,'When is the review?');
+ update public.proposals set stage='Completed' where id=thread_id;
+ if found then raise exception 'self review'; end if;
  elsif n=3 then
+ if exists(select from public.tracking where entry=e) then raise exception 'private saves'; end if;
  if exists(select from public.replies where proposal=thread_id) then raise exception 'reply leak'; end if;
  begin
  insert into public.replies(proposal,body) values(thread_id,'Unauthorized');
@@ -49,6 +63,11 @@ begin
  end loop;
  perform set_config('request.jwt.claims',json_build_object('sub',md5('1')::uuid,'session_id',md5('s1')::uuid)::text,true);
  if not exists(select from public.proposals where entry=e) then raise exception 'owner';end if;
+ if (public.workspace_counts()->>'unread')::int<>1 then raise exception 'unread';end if;
+ insert into public.receipts(member,proposal,seen) values(auth.uid(),thread_id,now()) on conflict(member,proposal) do update set seen=excluded.seen;
+ if (public.workspace_counts()->>'unread')::int<>0 then raise exception 'mark read';end if;
+ update public.proposals set stage='Shortlisted' where id=thread_id;
+ if not found then raise exception 'owner review'; end if;
  insert into public.replies(proposal,body) values(thread_id,'Next week');
  if (select count(*) from public.replies where proposal=thread_id)<>2 then raise exception 'owner conversation';end if;
  perform set_config('request.jwt.claims',json_build_object('sub',md5('2')::uuid,'session_id',md5('s2')::uuid)::text,true);

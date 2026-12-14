@@ -46,12 +46,23 @@ module.exports = async (req,res) => {
       if(!r.ok)throw Object.assign(Error(),{status:r.status});
       return r.data;
     };
+    function website(v,required=false){
+      const link=c.field(v??'',500,required?8:0);
+      if(!link)return '';
+      if(!link.startsWith('https://')||!URL.canParse(link)||new URL(link).username||new URL(link).password)throw Error('Invalid field');
+      return link;
+    }
+    if(b.action==='company'){
+      const company={id:uid,name:c.field(b.name,100,2),specialty:c.field(b.specialty,140,2),website:website(b.website,true),description:c.field(b.description,1200,10)};
+      await db('companies','POST',company,'resolution=merge-duplicates');
+      return ok();
+    }
     if(b.action==='state'){
-      const [me,admin]=await Promise.all([db('profiles?id=eq.'+uid),c.access(cfg,t,true)]);
-      return ok({uid,profile:me[0],admin});
+      const [company,me,admin]=await Promise.all([db("companies?id=eq."+uid),db('profiles?id=eq.'+uid),c.access(cfg,t,true)]);
+      return ok({uid,company:company[0],profile:me[0],admin});
     }
     if(b.action==='profile'){
-      const data={id:uid,name:c.field(b.name,80,2),headline:c.field(b.headline,120,3),skills:c.field(b.skills,240,2),bio:c.field(b.bio,800)};
+      const data={id:uid,name:c.field(b.name,80,2),headline:c.field(b.headline,120,3),skills:c.field(b.skills,240,2),bio:c.field(b.bio,800),location:c.field(b.location??"",100),availability:c.field(b.availability??"",80),website:website(b.website)};
       await db('profiles','POST',data,'resolution=merge-duplicates');
       return ok();
     }
@@ -61,20 +72,25 @@ module.exports = async (req,res) => {
       const params=new URLSearchParams({order:'created_at.desc,id.desc',limit:'13',offset});
       let table='entries';
       if(view==='Network')table='profiles';
+      else if(view==='Companies')table='companies';
       else if(view==='Inbox'){
         table='proposals';
         params.set('order','activity_at.desc,id.desc');
-        params.set('select','*,profiles(name),entries(title,owner,profiles(name)),replies(body,author,created_at)');
+        params.set('select','*,profiles!proposals_sender_fkey(name),entries!proposals_entry_fkey(title,owner,profiles!entries_owner_fkey(name)),receipts(seen),replies(body,author,created_at)');
         params.set('replies.order','created_at.desc,id.desc');
         params.set('replies.limit','1');
       }else{
-        params.set('select','*,profiles(name)');
+        params.set('select','*,profiles!entries_owner_fkey(name),companies!entries_company_fkey(name),tracking'+(view==='Saved'?'!inner':'')+'(status)');
+        if(b.companyId){
+          if(!c.uuid.test(b.companyId))return send(400,'Unknown company.');
+          params.set('company','eq.'+b.companyId);
+        }
         if(b.mine===true)params.set('owner','eq.'+uid);
         else if(owner)params.set('owner','eq.'+owner);
-        else params.set('closed','eq.false');
+        else if(view!=='Saved')params.set('closed','eq.false');
         if(view==='Marketplace')params.set('kind','in.(Request,Service,IP)');
         else if(kinds.includes(view))params.set('kind','eq.'+view);
-        else if(view!=='Home')return send(400,'Invalid section.');
+        else if(!['Home','Saved'].includes(view))return send(400,'Invalid section.');
       }
       if(view==='Marketplace' && b.category){
         if(!['Request','IP','Service'].includes(b.category))return send(400,'Unknown listing type.');
@@ -83,25 +99,42 @@ module.exports = async (req,res) => {
       if(b.search && view!=='Inbox'){
         const term=c.field(b.search,64).replace(/[^\p{L}\p{N} -]/gu,' ').trim();
         if(!term)return send(400,'Search by keyword or name.');
-        const columns=view==='Network'?['name','skills','headline','bio']:['title','details'];
+        const columns=view==='Network'?['name','skills','headline','bio','location','availability']:view==='Companies'?['name','specialty','description']:['title','details'];
         params.set('or','('+columns.map(k=>k+'.ilike.*'+term+'*').join(',')+')');
       }
-      const rows=await db(table+'?'+params);
-      return ok({rows:rows.slice(0,12),more:rows.length>12});
+      const [rows,counts]=await Promise.all([db(table+'?'+params),db('rpc/workspace_counts','POST',{})]);
+      return ok({counts,rows:rows.slice(0,12),more:rows.length>12});
     }
     if(b.action==='publish'&&kinds.includes(b.kind)){
       const link=c.field(b.link,500);
       if(link && (!/^https:\/\//.test(link)||!URL.canParse(link)||new URL(link).username||new URL(link).password))return send(400,'Provide an HTTPS link without credentials.');
-      await db('entries','POST',{kind:b.kind,title:c.field(b.title,120,4),details:c.field(b.details,1600,10),link});
+      await db('entries','POST',{kind:b.kind,company:b.company==='yes'?uid:null,title:c.field(b.title,120,4),details:c.field(b.details,1600,10),link});
       return ok();
     }
     if(!c.uuid.test(b.id))return send(400,'Invalid reference.');
+    if(b.action==='track'){
+      if(!b.status)await db('tracking?entry=eq.'+b.id+'&member=eq.'+uid,'DELETE');
+      else {
+        const [item]=await db('entries?select=kind&id=eq.'+b.id);
+        const extra={Academy:['Learning','Completed'],Careers:['Applied','Interviewing'],Industry:['Contacted','Evaluating']};
+        if(!item||!['Saved',...(extra[item.kind]||[])].includes(b.status))return send(400,'Invalid progress.');
+        await db('tracking','POST',{member:uid,entry:b.id,status:b.status},'resolution=merge-duplicates');
+      }
+      return ok();
+    }
+    if(b.action==='stage'){
+      if(!['New','Shortlisted','In progress','Completed','Declined'].includes(b.stage))return send(400,'Invalid stage.');
+      const rows=await db('proposals?id=eq.'+b.id,'PATCH',{stage:b.stage},'return=representation');
+      if(!rows.length)return send(403,'Only the listing owner can update progress.');
+      return ok();
+    }
     if(b.action==='thread'){
       const offset=b.offset??0;
       if(!Number.isSafeInteger(offset)||offset<0||offset>100000)return send(400,'Invalid page.');
-      const [proposal]=await db('proposals?select=*,profiles(name),entries(title,owner,profiles(name))&id=eq.'+b.id);
+      const [proposal]=await db('proposals?select=*,profiles!proposals_sender_fkey(name),entries!proposals_entry_fkey(title,owner,profiles!entries_owner_fkey(name))&id=eq.'+b.id);
       if(!proposal)return send(404,'Conversation unavailable.');
       const rows=await db('replies?proposal=eq.'+b.id+'&order=created_at.desc,id.desc&limit=21&offset='+offset);
+      if(offset===0)await db('receipts','POST',{member:uid,proposal:b.id,seen:proposal.activity_at},'resolution=merge-duplicates');
       return ok({proposal,rows:rows.slice(0,20).reverse(),more:rows.length>20});
     }
     if(b.action==='message'){

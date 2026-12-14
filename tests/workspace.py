@@ -35,7 +35,7 @@ with sync_playwright() as pw:
         fill('headline','Verification engineer')
         fill('skills','UVM, RTL')
         page.click('form button')
-        for name in ['Home','Network','Profile','Academy','Industry','Careers','Inbox','Marketplace']:
+        for name in ['Home','Network','Companies','Saved','Profile','Academy','Industry','Careers','Inbox','Marketplace']:
             page.click('nav [data-id='+name+']')
             page.wait_for_selector('nav .active[data-id='+name+']')
             check()
