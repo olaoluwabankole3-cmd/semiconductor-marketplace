@@ -45,6 +45,11 @@ function profileEditor(p={}){
 function openEditor(html){
  $('#editor').innerHTML=html;$('[role=alert]').textContent='';modal.showModal();
 }
+function firstSteps(){
+ return `<article><small>Get started</small><h3>Share your first project</h3>
+ <p>Add a project to your technical portfolio or post a design brief to find a collaborator.</p>
+ <div class="start">${btn('quick','Add project +','Profile','primary')}${btn('quick','Post a design brief','Marketplace')}${btn('tab','Meet members →','Network')}</div></article>`;
+}
 function card(r){
  if(section==='Network')return `<article><small>${esc(r.skills)}</small><h3>${esc(r.name)}</h3><p>${esc(r.headline)}</p><footer>${btn('person','View profile →',r.id)}</footer></article>`;
  if(section==='Inbox'){
@@ -64,7 +69,7 @@ async function render(){
  const title=p?p.name:section==='Home'?'Hello, '+me.profile.name:section;
  view.innerHTML=`<div class="hero"><small>FuseIn / ${section}</small><h1>${esc(title)}</h1><p>${esc(p?p.headline:sections[section])}</p>${action}</div>
  ${p?`<article><small>Skills & tools</small><h3>${esc(p.skills)}</h3><p>${esc(p.bio)}</p></article><h2>Technical portfolio</h2>`:''}
- <div class="grid">${rows.map(card).join('')||`<article><h3>${section==='Inbox'?'No messages yet':section==='Network'?'No more profiles':'Nothing published here yet'}</h3><p>${section==='Home'?'Start by adding a project to your profile.':section==='Inbox'?'Your proposals and replies will appear here.':'Check back as members share their work.'}</p></article>`}</div>
+ <div class="grid">${rows.map(card).join('')||(section==='Home'&&!offset?firstSteps():'')||`<article><h3>${section==='Inbox'?'No messages yet':section==='Network'?'No more profiles':'Nothing published here yet'}</h3><p>${section==='Inbox'?'Your proposals and replies will appear here.':'Check back as members share their work.'}</p></article>`}</div>
  <div class="row">${offset?btn('prev','← Previous'):''}${more?btn('next','Next →'):''}</div>`;
  window.scrollTo(0,0);
 }
@@ -85,6 +90,10 @@ async function act(action,id,data){
  case 'create':return openEditor(`<small>${section}</small><h2>Share with members</h2><p>Use only nonconfidential details and public HTTPS links you have permission to share.</p>`+
  form('publish',`<label>Type<select name="kind">${options[section].map(k=>`<option>${k}</option>`).join('')}</select></label>`+field('title','Title',120,4)+field('details','Details (10 characters minimum)',1600,10,'','area')+field('link','Resource or application link (optional)',500,0,'','url'),'Publish'));
  case 'respond':return openEditor('<h2>Private response</h2><p>Only you and the author can read this. Include a preferred contact method if you want a reply.</p>'+form('reply',field('message','Message (10 characters minimum)',1200,10,'','area'),'Send privately',id));
+ case 'quick':
+   section=id;offset=0;person=null;
+   await render();
+   return act('create');
  case 'tab':section=id;offset=0;person=null;break;
  case 'person':section='Profile';offset=0;person=id;break;
  case 'next':offset+=12;break;

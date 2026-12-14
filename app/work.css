@@ -3,7 +3,12 @@
 body,h1,h2,h3,p{margin:0}
 header,nav,#account,.row,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 header,.row{justify-content:space-between}
-header{padding:21px max(5%,(100vw - 1140px)/2);border-bottom:1px solid var(--line);background:white}
+header{padding:21px max(5%,(100vw - 1140px)/2);background:var(--ink)}
+#account a{color:var(--lime)}
+#account button,.hero button:not(.primary){color:white}
+.start{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.start button{padding:11px 18px}
+.start button:not(.primary){border:1px solid var(--line)}
 header img{display:block}
 main{width:min(90%,1140px);margin:32px auto 80px}
 button,a{color:var(--green);font:inherit;font-weight:600;cursor:pointer;text-decoration:none}
