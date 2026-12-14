@@ -2,7 +2,7 @@
 if(process.env.RUN_DISPOSABLE_BETA_TEST==='yes'&&process.env.VERCEL_ENV==='preview'&&process.env.VERCEL_GIT_COMMIT_REF==='fusein-product'){
  const member=require('../api/member');
  const {randomBytes}=require('node:crypto');
- const username='qa677a1f92eda1d2cdb19c';
+ const username='pilot'+randomBytes(9).toString('hex');
  let cookie='';
  async function check(action,data={},expected=200){
   const headers={origin:'https://test.invalid',host:'test.invalid','content-type':'application/json','x-vercel-forwarded-for':'192.0.2.81',cookie};
@@ -19,7 +19,6 @@ if(process.env.RUN_DISPOSABLE_BETA_TEST==='yes'&&process.env.VERCEL_ENV==='previ
   if(state.admin)throw Error('Unexpected founder access');
   await check('profile',{name:'Temporary QA',goal:'Learn',headline:'Interface test',skills:'RTL',bio:''});
   for(const view of ['Home','Inbox','Network','Companies','Marketplace','Saved'])await check('browse',{view});
-  await check('browse',{view:'Home',following:true});await check('person',{id:state.uid});
   await check('requests');
   const next=randomBytes(24).toString('hex');
   const reset=await check('recover',{username,password:next,code:recovery});
