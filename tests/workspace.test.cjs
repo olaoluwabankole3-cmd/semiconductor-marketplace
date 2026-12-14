@@ -24,3 +24,17 @@ test('workspace overview, private tracking, companies and profile links',async()
  await act('tab','Careers');await act('create');assert.match($('#editor').innerHTML,/Publish as/);
  })()`,{document,window:{scrollTo(){},addEventListener(){}},assert});
 });
+test('email signup and recovery show the correct private identifier',async()=>{
+ const nodes={},document={querySelector:s=>nodes[s]??={close(){}},addEventListener(){}};
+ await vm.runInNewContext(src+`
+ (async()=>{
+ for(const action of ['register','recover']){
+  gate(action);
+  assert.match(view.innerHTML,/Email or username/);
+  api=async(a,b)=>{assert.equal(a,action);assert.equal(b.username,'Ada@example.org');return {signedIn:true,recovery:'sample'}};
+  await act(action,'',{username:'Ada@example.org',accepted:'on'});
+  assert.ok(view.innerHTML.includes('>ada@example.org</strong>'));
+  assert.equal($('#recovery').textContent,'sample');
+ }
+ })()`,{document,window:{scrollTo(){},addEventListener(){}},history:{replaceState(){}},assert});
+});

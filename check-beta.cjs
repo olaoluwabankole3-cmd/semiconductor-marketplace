@@ -6,6 +6,9 @@ if(process.env.VERCEL_ENV==='production'||process.env.VERCEL_GIT_COMMIT_REF==='f
  c.request(cfg,'/rest/v1/rpc/fusein_gateway_ok',{method:'POST',data:{}})
  .then(r=>{
    if(!r.ok||r.data!==true)throw Error();
+   return c.request(cfg,'/rest/v1/rpc/activation_allowed',{method:'POST',data:{address:'deployment-check@example.invalid'}});
+ }).then(r=>{
+   if(!r.ok||r.data!==false)throw Error();
    console.log('FuseIn database connection verified');
  }).catch(()=>{console.error('Database connection unavailable');process.exitCode=1;});
 }

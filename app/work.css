@@ -121,3 +121,5 @@ p.hint{margin:-5px 0 15px}
 #editor article{margin:12px 0}
 #editor form+p{margin:14px 0}
 @media(max-width:480px){header:has(#account a){gap:8px}#account{max-width:100%}}
+
+.identity{overflow-wrap:anywhere}

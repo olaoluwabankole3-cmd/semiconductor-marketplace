@@ -49,16 +49,16 @@ function gate(mode='login'){
  modal.close();$('#editor').innerHTML='';filters={};me=null;person=null;account.innerHTML=nav.innerHTML='';section='Home';offset=0;
  const register=mode==='register',recover=mode==='recover',legacy=mode==='activate',login=mode==='login';
  const [heading,description,label]={
-   register:['Join FuseIn','Choose a username and a password of at least 12 characters. No email required.','Create account →'],
-   recover:['Recover account','Use your username and saved recovery code to choose a new password. You’ll get a replacement code.','Reset password'],
+   register:['Join FuseIn','Choose an email or username and a password of at least 12 characters.','Create account →'],
+   recover:['Recover account','Use your email or username and saved recovery code to choose a new password. You’ll get a replacement code.','Reset password'],
    activate:['Activate invitation','Use the email approved by the founder and a password of at least 12 characters.','Confirm by email'],
-   login:['Welcome back','Sign in with your username or existing account email.','Sign in →']
+   login:['Welcome back','Sign in with your email or username.','Sign in →']
  }[mode];
- const identity=login?field('email','Username or email',254,3):legacy?field('email','Email',254,3,'','email'):field('username','Username',24,3);
+ const identity=login?field('email','Username or email',254,3):legacy?field('email','Email',254,3,'','email'):field('username','Email or username',254,3);
  const confirm=register?'<label class="consent"><input type="checkbox" name="accepted" required><span>I understand my profile and listings are visible to members. I’ve read the <a href="/app/privacy.html" target="_blank" rel="noopener">data notice ↗</a>.</span></label>':'';
  view.innerHTML=`<div class="gate"><div class="art"><small>FuseIn / Member beta</small><h1>One industry.<br>Infinite possibilities.</h1><p>Find a design partner, share your work and meet the people behind the silicon.</p></div>
  <div><small>${register?'01 / Account':'FuseIn members'}</small><h2>${heading}</h2><p>${description}</p>
- ${form(mode,identity+(register?'<p class="hint">3–24 letters, numbers or underscores. Start with a letter.</p>':'')+(recover?field('code','Private recovery code',64,40):'')+
+ ${form(mode,identity+(register?'<p class="hint">Your email stays private. We don’t verify it or send reset emails. Save the recovery code on the next screen.</p>':'')+(recover?field('code','Private recovery code',64,40):'')+
  field('password',login?'Password':'New password',login?256:72,login?1:12,'','password')+confirm,label)}
  <div class="alternatives">${login?btn('signup','Create an account')+btn('recoverView','Recover account'):btn('gate','Back to sign in')}</div><a class="hint" href="/tour/">Try the sample workspace ↗</a></div></div>`;
  const user=$('form input');
@@ -69,8 +69,8 @@ function gate(mode='login'){
 }
 function saveCode(result,name){
  view.innerHTML=`<div class="panel"><small>Account security</small><h2>Save your recovery code</h2>
- <p>Account <strong>@${esc(name.toLowerCase().trim())}</strong></p>
- <p>Keep this code in a password manager. It appears only once. Anyone who has it and your username can reset your password. There is no email fallback.</p>
+ <p>Account <strong class="identity">${name.includes('@')?'':'@'}${esc(name.toLowerCase().trim())}</strong></p>
+ <p>Keep this code in a password manager. It appears only once. Anyone who has it and your email or username can reset your password. There is no email fallback.</p>
  <code id="recovery"></code>${btn('copyCode','Copy code')}<p role="status" id="copied"></p>
  ${form(result.signedIn?'continueProfile':'toLogin','<label class="consent"><input type="checkbox" required> I’ve saved my private code.</label>',result.signedIn?'Continue →':'Continue to sign in')}</div>`;
  $('#recovery').textContent=result.recovery;
