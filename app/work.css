@@ -298,3 +298,4 @@ header :focus-visible,.hero :focus-visible{outline-color:#dde5d7}
  .metrics strong{font-size:1.25rem}
  .panel{padding:20px}
 }
+.crop[hidden]{display:none}

@@ -130,3 +130,24 @@ test('notification refresh counts unread activity without replacing a draft or c
  })()`,{document,window:{addEventListener(){}},fetch,assert});
  assert.equal(calls,1);
 });
+test('email verification controls are opt-in and preserve the private recovery option',()=>{
+ const nodes={},document={querySelector:s=>nodes[s]??={value:"",close(){}},addEventListener(){}};
+ vm.runInNewContext(src+`
+ gate('register');
+ assert.doesNotMatch(view.innerHTML,/Email me a code/);
+ assert.match(view.innerHTML,/We don’t verify/);
+ emailCodes=true;
+ $('input[name=username]').value='test@example.org';
+ gate('register');
+ assert.match(view.innerHTML,/Email me a code/);
+ assert.equal($('input[name=emailCode]').disabled,false);
+ $('input[name=emailCode]').value='12345678';
+ toggleEmailFields();assert.equal($('input[name=code]').required,false);
+ $('input[name=username]').value='handle';
+ toggleEmailFields();assert.ok($('#mail-check').hidden);
+ assert.equal($('input[name=emailCode]').disabled,true);
+ assert.equal($('input[name=code]').required,true);
+ saveCode({signedIn:true,mailboxVerified:false,recovery:'test'},'test@example.org');
+ assert.match(view.innerHTML,/could not be enabled/);
+ `,{assert,document,window:{addEventListener(){},scrollTo(){}},history:{replaceState(){}}});
+});

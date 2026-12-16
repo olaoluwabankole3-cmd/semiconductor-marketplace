@@ -17,7 +17,7 @@ module.exports = async (req,res) => {
       if(t)await c.request(cfg,'/auth/v1/logout?scope=local',{method:'POST',auth:true,token:t});
       return ok();
     }
-    if(['register','recover','login'].includes(b.action))return await require('../lib/accounts.cjs').accounts(req,res,cfg,b);
+    if(['register','recover','login','sendCode'].includes(b.action))return await require('../lib/accounts.cjs').accounts(req,res,cfg,b);
     if(b.action==='activate'){
       const email=c.field(b.email,254,3).toLowerCase(), password=b.password;
       if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||typeof password!=='string'||password.length>256||!password.length)
@@ -32,7 +32,7 @@ module.exports = async (req,res) => {
         }
         return ok({message:'If invited, check your email to confirm, then return here to sign in.'});
     }
-    if(!await c.access(cfg,t))return send(401,'Sign in to continue.');
+    if(!await c.access(cfg,t))return c.send(res,401,{message:'Sign in to continue.',emailCodes:require('../lib/mailbox.cjs').enabled()});
     const uid=JSON.parse(Buffer.from(t.split('.')[1],'base64url')).sub;
     if(!c.uuid.test(uid))throw Error();
     const db=async(path,method='GET',data,prefer)=>{

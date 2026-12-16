@@ -22,4 +22,13 @@ Run node --test tests/*.test.cjs tests/intake.test.cjs. Test SQL files use tempo
 
 Member signups, profiles, company pages, posts, private proposals and support tickets are live. External resources, applications, and course progress are self-reported. Contracts, payments, proprietary file hosting and native course delivery remain outside the beta.
 
-Email logins use an unverified, normalized identifier hashed into the reserved em_ namespace. Keep the mapping stable. Never use it as proof of mailbox ownership, for contact, or for automatic account linking. Existing invited emails route to the original login. Before issuing new invitations check for an existing email alias to avoid shadowing a self-service account.
+Email logins use a normalized identifier hashed into the reserved em_ namespace. Keep the mapping stable. Never use it as proof of mailbox ownership, for contact, or for automatic account linking. Existing invited emails route to the original login. Before issuing new invitations check for an existing email alias to avoid shadowing a self-service account.
+
+
+## Optional email codes
+
+Apply database/email_codes.sql after the handle migration. Delivery stays off unless both SAGE_EMAIL_CODES=true and a server-only SAGE_RESEND_KEY are configured. Before activation, confirm the sender domain and the approved provider, use a restricted sending key, and test with a controlled mailbox. Never log codes, addresses or keys. The sender caps requests at four per UTC hour globally and three per address. Codes expire after ten minutes and are bound to the account and purpose.
+
+Only accounts created through the verification flow can use email resets. Existing aliases, usernames, invitations and founder access keep their existing rules. Private recovery codes continue to work. To pause delivery set SAGE_EMAIL_CODES=false and redeploy. Keep the account mapping and private recovery data intact.
+
+Run node --test tests/*.test.cjs for the mock provider and workspace tests. Browser layout tests in tests/phase-one.cjs require playwright-core and @sparticuz/chromium in an isolated development environment. They intercept network requests and use sample profiles.
