@@ -54,7 +54,7 @@ module.exports = async (req,res) => {
       else return send(400,'Invalid progress.');
       return ok();
     }
-    if(b.action==='updates')return ok(await db('rpc/member_center','POST',{}));
+    if(b.action==='updates')return ok(await db(b.summary===true?'rpc/member_center':'rpc/sage_activity','POST',{}));
     if(b.action==='seen'){
       if(typeof b.asof!=='string'||!Number.isFinite(Date.parse(b.asof)))return send(400,'Invalid time.');
       await db('rpc/see_activity','POST',{until_at:b.asof});return ok();

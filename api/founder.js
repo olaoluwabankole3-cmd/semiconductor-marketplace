@@ -34,7 +34,7 @@ if(b.action==="resolve"){
  return c.send(res,200,{ok:true});
 }
 if(b.action==="counts"){
- const totals=await c.request(cfg,"/rest/v1/rpc/founder_counts",{method:"POST",data:{}});
+ const totals=await c.request(cfg,"/rest/v1/rpc/sage_founder_overview",{method:"POST",data:{}});
  if(!totals.ok||!totals.data)throw Error("Counts unavailable");
  return c.send(res,200,totals.data);
 }

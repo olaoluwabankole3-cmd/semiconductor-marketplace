@@ -54,6 +54,12 @@ window.sampleWorkspace=(()=>{
     return {rows:matches.slice(b.offset,b.offset+10),more:matches.length>b.offset+10};
    }
    case 'removeComment':{const i=comments.findIndex(x=>x.id===b.id);if(i>=0)comments.splice(i,1);break;}
+   case 'updates':return {...counts(),events:[],conversations:threads.map(t=>{
+    const e=listing(t.entry),sent=t.sender===uid;
+    return {id:t.id,title:e.title,kind:e.kind,sent,name:profile(sent?e.owner:t.sender).name,
+     checkpoint:t.checkpoint,chosen:t.chosen,pending_review:t.pending_review,stage:t.stage,activity_at:t.activity_at,
+     fresh:!sent&&!t.receipts.length,event:t.replies.length?'reply':'new'};
+   })};
    case 'state':return {uid,profile:profile(uid),company:company(uid)};
    case 'person':return {profile:profile(b.id)};
    case 'profile':Object.assign(profile(uid),b,{id:uid});break;

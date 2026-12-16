@@ -203,7 +203,7 @@ async function checkActivity(){
  const user=me;
  checking=true;checkedAt=Date.now();
  try{
-  const res=await fetch('/api/member',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"action":"updates"}',cache:'no-store'});
+  const res=await fetch('/api/member',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"action":"updates","summary":true}',cache:'no-store'});
   if(res.status===401&&me===user&&!busy&&!modal.open){gate();notice('Session expired. Sign in again.');return;}
   if(!res.ok)return;
   const info=await res.json();
@@ -214,14 +214,34 @@ async function checkActivity(){
 document.addEventListener('visibilitychange',checkActivity);
 window.addEventListener('focus',checkActivity);
 if(!tour&&typeof setInterval==='function')setInterval(checkActivity,90000);
+function activityLabel(t){
+ if(t.chosen){
+  if(t.stage==='Completed')return 'Project complete';
+  if(t.pending_review)return t.sent?'Awaiting review':'Review milestone '+(t.checkpoint+1);
+  return t.sent?'Delivery due · milestone '+(t.checkpoint+1):'Awaiting delivery';
+ }
+ if(t.event==='new')return ({Request:'Project bid',Careers:'Job application',Industry:'Quote request'})[t.kind]||'Enquiry';
+ if(t.stage!=='New')return stageLabel({...t,entries:{kind:t.kind}});
+ return 'Conversation';
+}
+function activityPanel(unreadOnly=false){
+ const events=center.events||[],threads=center.conversations||[];
+ const show=item=>!unreadOnly||item.fresh;
+ const line=(item,action,label,date)=>'<article class="activity-item '+(item.fresh?'unread':'')+'"><small>'+
+  (item.fresh?'New · ':'')+esc(stamp(date))+'</small><strong>'+esc(label)+'</strong><span>'+esc(item.name)+'</span>'+
+  btn(action,item.title+' →',item.id)+'</article>';
+ const incoming=threads.filter(show).map(t=>line(t,'thread',activityLabel(t),t.activity_at)).join('');
+ const social=events.filter(show).map(e=>line(e,'openDiscussion',e.kind==='Like'?'Liked your post':'Commented on your post',e.at_time)).join('');
+ openEditor('<small>Member activity</small><h2>Notifications</h2><div class="feedtools">'+
+ btn('activityFilter','Recent','all',unreadOnly?'':'selected')+btn('activityFilter','Unread','unread',unreadOnly?'selected':'')+
+ btn('updates','Refresh')+'</div><h3>Private conversations</h3>'+
+ (incoming||'<p>No '+(unreadOnly?'unread ':'')+'conversations to show.</p>')+
+ btn('openInbox',center.unread?center.unread+' unread · Open inbox →':'Open inbox →')+
+ '<h3>Likes and comments</h3>'+(events.some(e=>e.fresh)?btn('seen','Mark reactions as read'):'')+
+ (social||'<p>No '+(unreadOnly?'unread ':'')+'reactions to show.</p>'));
+}
 async function updates(){
- center=await api('updates');showTools();
- const events=center.events||[];
- openEditor('<small>Member activity</small><h2>Notifications</h2>'+
- btn('openInbox',center.unread?center.unread+' unread conversations →':'Open inbox →')+
- '<p>Latest likes and comments on your posts. Opening a conversation marks that thread as read.</p>'+
- (events.some(e=>e.fresh)?btn('seen','Mark reactions as read'):'')+
- (events.map(e=>'<article><small>'+(e.fresh?'New · ':'')+esc(stamp(e.at_time))+'</small><b>'+esc(e.name)+(e.kind==='Like'?' liked':' commented on')+'</b>'+btn('openDiscussion',e.title,e.id)+'</article>').join('')||'<p>New activity will appear here.</p>')+btn('updates','Refresh'));
+ center=await api('updates');showTools();activityPanel();
 }
 const roleNotes={
  Explore:'Tell the community what you want to explore and find people with similar interests.',
@@ -505,7 +525,7 @@ async function render(){
 }
 async function start(){
  me=await api('state');
- account.innerHTML=tour?btn('restart','Reset tour'):(me.admin?'<a href="/founder/">Founder dashboard</a>':'')+btn('help','Help')+btn('logout','Sign out');
+ account.innerHTML=tour?btn('updates','Activity')+btn('restart','Reset tour'):(me.admin?'<a href="/founder/">Founder dashboard</a>':'')+btn('help','Help')+btn('logout','Sign out');
  if(!me.profile){view.innerHTML=onboarding();window.scrollTo(0,0);return;}
  await render();
 }
@@ -521,6 +541,7 @@ async function act(action,id,data){
  case 'menu':return openEditor('<h2>Workspace</h2><div class="all-sections">'+Object.keys(sections).map(k=>btn('navigate',k,k,k===section?'active':'')).join('')+'</div>');
  case 'navigate':modal.close();return act('tab',id);
  case 'updates':return updates();
+ case 'activityFilter':return activityPanel(id==='unread');
  case 'seen':await api('seen',{asof:center.asof});return updates();
  case 'openInbox':modal.close();return act('tab','Inbox');
  case 'openDiscussion':return comments(id);

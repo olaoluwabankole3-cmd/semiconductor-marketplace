@@ -151,3 +151,36 @@ test('email verification controls are opt-in and preserve the private recovery o
  assert.match(view.innerHTML,/could not be enabled/);
  `,{assert,document,window:{addEventListener(){},scrollTo(){}},history:{replaceState(){}}});
 });
+test('notifications filter unread threads, preserve IDs and escape titles and peer names',()=>{
+ const nodes={},document={querySelector:s=>nodes[s]??={showModal(){this.open=true}},addEventListener(){}};
+ vm.runInNewContext(src+`
+ me={uid:'buyer',profile:{}};
+ center={unread:1,conversations:[
+ {id:'bid',fresh:true,chosen:true,pending_review:true,checkpoint:1,title:'<script>',name:'<svg>',activity_at:new Date()},
+ {id:'job',fresh:false,event:'new',kind:'Careers',title:'FPGA',name:'Example',activity_at:new Date()}]};
+ activityPanel();
+ assert.match($('#editor').innerHTML,/Job application/);
+ activityPanel(true);
+ const html=$('#editor').innerHTML;
+ assert.match(html,/Review milestone 2/);
+ assert.match(html,/data-action="thread" data-id="bid"/);
+ assert.doesNotMatch(html,/FPGA|<script>|<svg>/);
+ `,{document,window:{addEventListener(){}},assert});
+});
+test('founder calculator uses hypothetical values only, rejects invalid data and clears on reset',()=>{
+ const js=require('node:fs').readFileSync('assets/founder.js','utf8');
+ const nodes={},$=id=>nodes[id]??={validity:{valid:true}};
+ const context={$};
+ vm.runInNewContext(js.slice(js.indexOf('function estimate()'),js.indexOf("$('model-clear').onclick")),context);
+ $('model-currency').value='NGN';
+ $('model-count').valueAsNumber=4;
+ $('model-price').valueAsNumber=12500;
+ $('model-rate').valueAsNumber=5;
+ context.estimate();
+ assert.match($('model-result').textContent,/50,000.00.*2,500.00/);
+ $('model-rate').validity.valid=false;
+ context.estimate();
+ assert.doesNotMatch($('model-result').textContent,/2,500/);
+ context.resetEstimate();
+ assert.equal($('model-count').value,'');
+});

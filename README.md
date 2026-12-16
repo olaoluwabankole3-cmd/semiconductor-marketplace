@@ -32,3 +32,6 @@ Apply database/email_codes.sql after the handle migration. Delivery stays off un
 Only accounts created through the verification flow can use email resets. Existing aliases, usernames, invitations and founder access keep their existing rules. Private recovery codes continue to work. To pause delivery set SAGE_EMAIL_CODES=false and redeploy. Keep the account mapping and private recovery data intact.
 
 Run node --test tests/*.test.cjs for the mock provider and workspace tests. Browser layout tests in tests/phase-one.cjs require playwright-core and @sparticuz/chromium in an isolated development environment. They intercept network requests and use sample profiles.
+
+Apply database/activity.sql after phase_two.sql. Activity uses participant permissions and existing read receipts. The founder overview includes current record counts, so withdrawals and deletions may lower totals. The marketplace calculator is local to the browser. It does not use real quotes, store forecasts or create charges.
+Run tests/member-flow.sql as one transaction in an isolated test project to exercise the three-member workflow. It uses randomized temporary fixtures and ends with rollback.

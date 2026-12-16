@@ -28,3 +28,12 @@
 #pilot-message,#pilot-role{display:block;width:100%;font:inherit;line-height:1.5;padding:12px 14px;margin:8px 0 12px;border:1px solid #abafa9;border-radius:10px;background:#fff;color:#262a27}
 #pilot-message{resize:vertical;min-height:210px}
 #pilot-note{color:#4a4e48}
+
+#scenario{margin-top:24px;padding:clamp(16px,3vw,30px);background:#202321;color:white;border-radius:18px}
+#scenario summary{color:#dce9ce;font-size:1.12rem;font-weight:650;cursor:pointer}
+#scenario p{color:#d8dfd6;max-width:70ch}
+.assumptions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:16px}
+#scenario label{color:white;display:grid;align-content:end;gap:8px;font-size:.9rem;min-width:0}
+#scenario input,#scenario select{font:inherit;color:#202321;background:#fff;padding:12px;border-radius:10px;min-width:0;width:100%;box-sizing:border-box;border:0}
+#scenario output{display:block;color:#dce9ce;font-size:1.15rem;padding:20px 0;overflow-wrap:anywhere}
+#scenario button{font:inherit;background:transparent;border:1px solid #a3b18a;color:white;border-radius:24px;padding:9px 16px;cursor:pointer}
