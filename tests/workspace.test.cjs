@@ -78,3 +78,55 @@ test('external library, saved progress and safe activity preview',async()=>{
   await act('updates');assert.doesNotMatch($('#editor').innerHTML,/<svg>|<script>/);
  })()`,{document,window:{scrollTo(){},addEventListener(){}},assert});
 });
+test('goal and skills rank relevant resources, skip completed items and keep saved order intact',()=>{
+ vm.runInNewContext(src+`
+ const list=homePicks(resources,{goal:'Learn',skills:'verification, Python'},{nand:'Done'});
+ assert.equal(list[0][0],'cocotb');assert.equal(list.length,2);
+ assert.equal(resources[0][0],'nand');
+ assert.equal(homePicks(resources,{goal:'Careers'},{} )[0][1],'Careers');
+ assert.ok(!homePicks(resources,{goal:'Explore'},{nand:'Done'}).some(r=>r[0]==='nand'));
+ `,{document:{querySelector:()=>({}),addEventListener(){}},window:{addEventListener(){}},assert});
+});
+test('mobile menu routes, skill chips deduplicate, profile preview escapes member data',async()=>{
+ const nodes={},document={querySelector:s=>nodes[s]??={focus(){},showModal(){this.open=true},close(){this.open=false}},addEventListener(){}};
+ await vm.runInNewContext(src+`
+ (async()=>{
+  me={uid:'u',profile:{name:'<script>',headline:'<img>',skills:'RTL',goal:'Learn'}};
+  api=async()=>({rows:[],counts:{}});
+  await act('menu');assert.equal(modal.open,true);
+  assert.match($('#editor').innerHTML,/Marketplace/);
+  await act('navigate','Profile');assert.equal(modal.open,false);
+  await act('edit');assert.doesNotMatch($('#editor').innerHTML,/<script>|<img>/);
+  const input=$('input[name=skills]');input.value='rtl';
+  await act('skill','RTL');await act('skill','FPGA');assert.equal(input.value,'rtl, FPGA');
+ })()`,{document,window:{addEventListener(){},scrollTo(){}},assert});
+});
+test('reply drafts survive refreshing a thread, escape HTML and clear on logout',async()=>{
+ const nodes={},document={querySelector:s=>nodes[s]??={showModal(){this.open=true},close(){this.open=false}},addEventListener(){}};
+ await vm.runInNewContext(src+`
+ (async()=>{
+  me={uid:'u',profile:{name:'Member'}};
+  const proposal={id:'p',sender:'u',entries:{owner:'v',title:'RTL'},message:'Initial'};
+  api=async()=>({proposal,rows:[]});
+  drafts.set('p','</textarea><img>');
+  await act('refreshThread','p');
+  assert.match($('#editor').innerHTML,/&lt;img&gt;/);assert.doesNotMatch($('#editor').innerHTML,/<img>/);
+  await act('logout');assert.equal(drafts.size,0);
+ })()`,{document,window:{addEventListener(){},scrollTo(){}},assert});
+});
+test('notification refresh counts unread activity without replacing a draft or changing pages',async()=>{
+ const nodes={},document={title:'Workspace',querySelector:s=>nodes[s]??={},addEventListener(){}};
+ let calls=0;
+ const fetch=async()=>{calls++;return {ok:true,json:async()=>({events:[{fresh:true}],unread:3})}};
+ await vm.runInNewContext(src+`
+ (async()=>{
+  me={uid:'u',profile:{name:'Ada'}};
+  modal.open=true;
+  await checkActivity();assert.equal(document.title,'Workspace');
+  modal.open=false;await checkActivity();await checkActivity();
+  assert.equal(document.title,'(4) Workspace');
+  assert.match(account.innerHTML,/Activity · 4/);
+  assert.equal(section,'Home');
+ })()`,{document,window:{addEventListener(){}},fetch,assert});
+ assert.equal(calls,1);
+});

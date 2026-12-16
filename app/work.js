@@ -46,7 +46,7 @@ const goals={
 function gate(mode='login'){
  if(mode===true)mode='activate';
  if(!mode)mode='login';
- center={};discussionId=null;
+ center={};discussionId=null;drafts.clear();document.title=baseTitle;
  modal.close();$('#editor').innerHTML='';filters={};me=null;person=null;account.innerHTML=nav.innerHTML='';section='Home';offset=0;
  const register=mode==='register',recover=mode==='recover',legacy=mode==='activate',login=mode==='login';
  const [heading,description,label]={
@@ -84,7 +84,7 @@ function goalsInput(current){
 function onboarding(){
  return `<div class="panel"><small>02 / Member profile</small><h2>Introduce yourself</h2>
  <p>Anyone with a SAGE account can see your profile. A display name is fine. Keep personal contact details and confidential designs out of your profile.</p>`+
- form('profile',goalsInput(invitedGoal)+'<p id="goal-note" class="hint" aria-live="polite">'+roleNotes[invitedGoal]+'</p>'+field('name','Display name',80,2)+field('headline','Headline',120,3)+'<p class="hint">For example, “Student exploring digital design”</p>'+field('skills','Skills or interests',240,2)+'<p class="hint">Separate topics with commas, such as RTL, FPGA, verification.</p>','Publish my profile →')+'</div>';
+ form('profile',goalsInput(invitedGoal)+'<p id="goal-note" class="hint" aria-live="polite">'+roleNotes[invitedGoal]+'</p>'+field('name','Display name',80,2)+field('headline','Headline',120,3)+'<p class="hint">For example, “Student exploring digital design”</p>'+field('skills','Skills or interests',240,2)+skillOptions()+'<p class="hint">Separate topics with commas, such as RTL, FPGA, verification.</p>','Publish my profile →')+'</div>';
 }
 function launch(){
  const [title,destination,label,action]=goals[me.profile.goal]||goals.Explore;
@@ -104,13 +104,18 @@ function follow(p){
  if(!p||p.id===me.uid)return '';
  return p.follows?.length?btn('unfollow','Unfollow',p.id):btn('follow','+ Follow',p.id);
 }
+function profilePreview(p){
+ const cover=covers.includes(p.cover)?p.cover:'wafer';
+ return '<div class="profile-preview cover-'+cover+'"><div id="portrait">'+face(p)+'</div><div><strong id="preview-name">'+esc(p.name)+'</strong><div id="preview-headline">'+esc(p.headline)+'</div></div></div>';
+}
 function appearance(p){
- return '<label>Profile photo<input type="file" name="image" accept="image/png,image/jpeg,image/webp"></label><p class="hint">Square crop · JPG, PNG or WebP up to 5 MB</p>'+
+ return profilePreview(p)+'<label>Profile photo<input type="file" name="image" accept="image/png,image/jpeg,image/webp"></label><p class="hint">Square crop · JPG, PNG or WebP up to 5 MB</p>'+
  (p.photo?'<label class="consent"><input type="checkbox" name="clear">Remove photo</label>':'')+
+ '<label class="crop" hidden>Photo zoom<input type="range" name="zoom" min="100" max="220" value="100"></label>'+
  '<label>Cover image<select name="cover">'+covers.map(v=>'<option value="'+v+'" '+(p.cover===v?'selected':'')+'>'+v[0].toUpperCase()+v.slice(1)+'</option>').join('')+'</select></label>';
 }
 async function preparePhoto(data){
- const file=data.image;
+ const file=data.image,zoom=Math.max(1,Math.min(Number(data.zoom||100)/100,2.2));delete data.zoom;
  delete data.image;
  if(data.clear)data.photo='';
  if(!file?.size)return;
@@ -118,7 +123,7 @@ async function preparePhoto(data){
  const img=await createImageBitmap(file);
  const canvas=document.createElement('canvas');
  canvas.width=canvas.height=192;
- const edge=Math.min(img.width,img.height);
+ const edge=Math.min(img.width,img.height)/zoom;
  canvas.getContext('2d').drawImage(img,(img.width-edge)/2,(img.height-edge)/2,edge,edge,0,0,192,192);
  img.close();
  for(const q of [.83,.66,.42]){
@@ -139,25 +144,58 @@ const resources=[
  ['synopsys','Careers','Employer directory','Explore roles at Synopsys','Synopsys','Look for EDA or IP roles and compare required tools with your portfolio.','https://careers.synopsys.com/']
 ];
 let center={};
+const drafts=new Map(),baseTitle=document.title;
+function suggestionRank(item,profile,library){
+ const [key,area,...info]=item;
+ const text=info.join(' ').toLowerCase();
+ const tags=(profile.skills||'').toLowerCase().split(/[,;]+/).map(t=>t.trim()).filter(t=>t.length>1);
+ const matches=tags.filter(t=>text.includes(t)).length;
+ const preferred=({Careers:'Careers',Supply:'Industry',Source:'Industry',Hire:'Careers'})[profile.goal]||'Academy';
+ return (area===preferred?4:0)+Math.min(matches,3)*3+(library?.[key]==='In progress'?7:0);
+}
+function homePicks(items,p,library){
+ return items.filter(x=>library?.[x[0]]!=='Done').sort((a,b)=>suggestionRank(b,p,library)-suggestionRank(a,p,library)).slice(0,2);
+}
+
 function resourceShelf(){
  if(tour||offset||filters.mine||filters.companyId||filters.entryId||filters.following)return '';
  const home=section==='Home',saved=section==='Saved';
- const goal=({Careers:'Careers',Supply:'Industry',Source:'Industry',Hire:'Careers'})[me.profile.goal]||'Academy';
+
  const query=(filters.search||'').trim().toLowerCase();
- const items=resources.filter(([key,area,...text])=>(saved?center.library?.[key]:area===(home?goal:section))&&text.join(' ').toLowerCase().includes(query));
+ const items=home?homePicks(resources,me.profile,center.library):resources.filter(([key,area,...text])=>(saved?center.library?.[key]:area===section)&&text.join(' ').toLowerCase().includes(query));
  if(!items.length||home&&query)return '';
- return '<section class="library"><div class="row"><h3>'+(saved?'Saved resources':home?'Explore '+goal:'Editor’s picks')+'</h3>'+
- (home?btn('tab','See all →',goal):'<small>External resources</small>')+'</div><div class="shelf">'+items.slice(0,home?2:items.length).map(([key,area,topic,title,source,note,url])=>{
+ return '<section class="library"><div class="row"><h3>'+(saved?'Saved resources':home?'Picked for you':'Editor’s picks')+'</h3>'+
+ (home?'<small>Based on your goal and skills</small>':'<small>External resources</small>')+'</div><div class="shelf">'+items.slice(0,home?2:items.length).map(([key,area,topic,title,source,note,url])=>{
    const status=center.library?.[key];
-   return '<article><small>'+topic+'</small><h3>'+title+'</h3><p>'+note+'</p>'+external(url,source)+
+   return '<article><small>'+(home?area+' · ':'')+topic+'</small><h3>'+title+'</h3><p>'+note+'</p>'+external(url,source)+
    (status?'<form class="progress" data-action="library" data-id="'+key+'"><select name="status" aria-label="Progress for '+title+'">'+['Saved','In progress','Done','Remove'].map(s=>'<option '+(s===status?'selected':'')+'>'+s+'</option>').join('')+'</select><button>Update</button></form>':btn('bookmark','Save resource +',key))+'</article>';
  }).join('')+'</div></section>';
 }
 function showTools(){
  if(tour||!me?.profile)return;
  const newCount=(center.events||[]).filter(e=>e.fresh).length+(center.unread||0);
+ document.title=(newCount?'('+newCount+') ':'')+baseTitle;
+ const inbox=nav.querySelector?.('[data-id="Inbox"]');
+ if(inbox)inbox.textContent=center.unread?'Inbox · '+center.unread:'Inbox';
  account.innerHTML=(me.admin?'<a href="/founder/">Founder dashboard</a>':'')+btn('updates','Activity'+(newCount?' · '+newCount:''))+btn('help','Help')+btn('logout','Sign out');
 }
+let checking=false,checkedAt=0;
+async function checkActivity(){
+ if(tour||document.hidden||modal.open||!me?.profile||busy||checking||Date.now()-checkedAt<30000)return;
+ const user=me;
+ checking=true;checkedAt=Date.now();
+ try{
+  const res=await fetch('/api/member',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"action":"updates"}',cache:'no-store'});
+  if(res.status===401&&me===user&&!busy&&!modal.open){gate();notice('Session expired. Sign in again.');return;}
+  if(!res.ok)return;
+  const info=await res.json();
+  if(me!==user||busy||modal.open||document.hidden)return;
+  center=info;showTools();
+ }catch{}finally{checking=false;}
+}
+document.addEventListener('visibilitychange',checkActivity);
+window.addEventListener('focus',checkActivity);
+if(!tour&&typeof setInterval==='function')setInterval(checkActivity,90000);
 async function updates(){
  center=await api('updates');showTools();
  const events=center.events||[];
@@ -232,23 +270,17 @@ function stageTools(){
  return '<form data-action="pipeline" class="filters"><label>Proposal stage</label><select aria-label="Proposal stage" name="stage"><option value="">All conversations</option>'+['New','Shortlisted','In progress','Completed','Declined'].map(s=>'<option '+(filters.stage===s?'selected':'')+'>'+s+'</option>').join('')+'</select><button class="primary">Apply</button>'+btn('tab','Reset','Inbox')+'</form>';
 }
 
+function skillOptions(){
+ return '<div class="skill-options">'+['RTL','Verilog','UVM','FPGA','Python','RISC-V','Physical design','Analog design'].map(s=>btn('skill','+ '+s,s)).join('')+'</div>';
+}
 function profileEditor(p={}){
  return `<small>Network / Member profile</small><h2>${p.name?'Edit profile':'Introduce yourself'}</h2><p>All members can see these details. Keep confidential project information private.</p>`+
- form('profile',appearance(p)+goalsInput(p.goal)+field('name','Display name',80,2,p.name)+field('headline','Professional headline',120,3,p.headline)+field('skills','Skills and tools',240,2,p.skills)+field('location','Location (optional)',100,0,p.location)+field('availability','Availability or interests (optional)',80,0,p.availability)+field('website','Portfolio website (https://, optional)',500,0,p.website,'url')+field('bio','About you (optional)',800,0,p.bio,'area'),'Save profile');
+ form('profile',appearance(p)+goalsInput(p.goal)+field('name','Display name',80,2,p.name)+field('headline','Professional headline',120,3,p.headline)+field('skills','Skills and tools',240,2,p.skills)+skillOptions()+field('location','Location (optional)',100,0,p.location)+field('availability','Availability or interests (optional)',80,0,p.availability)+field('website','Portfolio website (https://, optional)',500,0,p.website,'url')+field('bio','About you (optional)',800,0,p.bio,'area'),'Save profile');
 }
 function openEditor(html){
  if(tour)html='<small>Practice mode · Sample data only</small><br>'+html;
  modal.scrollTop=0;
  $('#editor').innerHTML=html;$('[role=alert]').textContent='';if(!modal.open)modal.showModal();
-}
-function firstSteps(){
- if(me.profile.goal&&goals[me.profile.goal]){
-   const [title,dest,label]=goals[me.profile.goal];
-   return `<article><small>Your next step</small><h3>${title}</h3><p>${sections[dest]}</p><div class="start">${btn('launch',label,dest,'primary')}${btn('tab','Meet members','Network')}</div></article>`;
- }
- return `<article><small>Get started</small><h3>Share your first project</h3>
- <p>Add a project to your technical portfolio or post a design brief to find a collaborator.</p>
- <div class="start">${btn('quick','Add project +','Profile','primary')}${btn('quick','Post a design brief','Marketplace')}${btn('tab','Meet members →','Network')}</div></article>`;
 }
 let filters={},page=0;
 function searchBar(){
@@ -268,7 +300,7 @@ function conversation(r){
  const name=sent?r.entries.profiles.name:r.profiles.name;
  const lastAuthor=latest?.created_at===r.activity_at?latest?.author:r.created_at===r.activity_at?r.sender:r.entries.owner;
  const unread=lastAuthor!==me.uid&&(!r.receipts?.length||Date.parse(r.receipts[0].seen)<Date.parse(r.activity_at));
- return `<article><small>${unread?"● Unread · ":""}${esc(stamp(r.activity_at))} · ${esc(r.stage)}</small><h3>${esc(r.entries.title)}</h3>
+ return `<article class="conversation ${unread?'unread':''}"><small>${drafts.has(r.id)?'Draft · ':''}${unread?"● Unread · ":""}${esc(stamp(r.activity_at))} · ${esc(r.stage)}</small><h3>${esc(r.entries.title)}</h3>
  ${btn('person',name,sent?r.entries.owner:r.sender)}
  <p class="excerpt">${(latest?.author||r.sender)===me.uid?'You · ':''}${esc(latest?.body||r.message)}</p>
  <footer>${btn('thread','Open conversation →',r.id)}${sent?btn('withdraw','Withdraw',r.id):''}</footer></article>`;
@@ -279,9 +311,9 @@ async function thread(id,offset=0){
  const bubble=(author,text,date)=>`<div class="bubble ${author===me.uid?'mine':''}"><strong>${esc(author===me.uid?'You':author===p.sender?p.profiles.name:p.entries.profiles.name)}</strong>
  <p>${esc(text)}</p><time>${esc(stamp(date))}</time></div>`;
  openEditor(`<small>Private conversation</small><h3>${esc(p.entries.title)}</h3>${review(p)}
- <div class="row">${more?btn('older','← Older',id):''}${offset?btn('newer','Newer →',id):btn('refreshThread','Refresh',id)}</div>
+ <div class="row">${more?btn('older','← Older',id):''}${offset?btn('newer','Newer →',id):'<button type="button" id="new-activity" data-action="refreshThread" data-id="'+esc(id)+'">Refresh</button>'}</div>
  <div class="messages">${more?'':bubble(p.sender,p.message,p.created_at)}${rows.map(r=>bubble(r.author,r.body,r.created_at)).join('')}</div>
- ${form('message',field('message','Reply',1200,1,'','area'),'Send reply',id)}`);
+ ${form('message',field('message','Reply',1200,1,drafts.get(id)||'','area')+'<div class="row"><span class="hint">Draft kept in this tab until reload</span><output id="remaining">'+(1200-(drafts.get(id)||'').length)+' left</output></div>','Send reply',id)}`);
  const list=$('.messages');
  list.scrollTop=list.scrollHeight;
 }
@@ -322,7 +354,7 @@ function empty(){
  if(filters.following&&!filters.search)return '<article><h3>Build your feed</h3><p>Updates from people you follow will appear here.</p>'+btn('tab','Find people →','Network')+'</article>';
  if(filters.entryId)return '<article>Post no longer available.</article>';
  if(filters.search||filters.mine||filters.category||filters.companyId||filters.stage)return '<article><h3>No matching results</h3><p>Clear the filters or try another keyword.</p></article>';
- if(section==='Home'&&!offset)return firstSteps()+'<article><small>Community</small><h3>Start a conversation</h3><p>Introduce your work or ask a technical question.</p>'+btn('create','Write a post →')+'</article>';
+ if(section==='Home'&&!offset)return '<article><small>Community</small><h3>Start a conversation</h3><p>Introduce your work or ask a technical question.</p>'+btn('create','Write a post →')+'</article>';
  if(section==='Marketplace'||section==='Companies'||section==='Profile'&&(!person||person===me.uid)){
    const company=section==='Companies',market=section==='Marketplace';
    return '<article class="starter"><small>Get started</small><h3>'+(company?'Put your company on the map':market?'What do you need built?':'Document your first project')+'</h3><p>'+
@@ -361,7 +393,7 @@ async function render(){
  const p=profile?(person?(await api('person',{id:person})).profile:me.profile):null;
  const {rows,more,counts={},spotlight}=await api('browse',{view:profile?'Portfolio':section,offset,owner,...filters});
  center=counts;showTools();
- nav.innerHTML=Object.keys(sections).map(k=>btn('tab',k==='Inbox'&&counts.unread?'Inbox · '+counts.unread:k,k,k===section?'active':'')).join('');
+ nav.innerHTML=Object.keys(sections).map(k=>btn('tab',k==='Inbox'&&counts.unread?'Inbox · '+counts.unread:k,k,k===section?'active':'')).join('')+btn('menu','More','','all-menu');
  let action='';
  if(profile&&owner===me.uid)action=btn('edit','Edit profile')+btn('create','Add project +','','primary');
  else if(profile)action=follow(p);
@@ -369,7 +401,7 @@ async function render(){
  else if(options[section]&&!profile&&section!=='Home')action=btn('create',({Marketplace:'Create listing',Academy:'Share resource',Careers:'Post role',Industry:'List supplier'})[section]+' +','','primary');
  const home=section==='Home',title=p?p.name:home?'Welcome, '+me.profile.name.split(' ')[0]:section;
  view.innerHTML=`${tour?guide():''}<div class="hero ${home?'home':''} cover-${covers.includes((p||me.profile).cover)?(p||me.profile).cover:'wafer'}"><small>SAGE / ${home?'Member workspace':section}</small><h1>${esc(title)}</h1><p>${esc(p?p.headline:home?me.profile.headline:sections[section])}</p>${action}
- ${home?`<div class="start">${btn('quick','Post a brief +','Marketplace','primary')}${btn('tab','View profile','Profile')}</div>`:''}</div>
+ ${home?`<div class="start">${btn('launch',(goals[me.profile.goal]||goals.Explore)[2],'','primary')}${btn('tab','My profile','Profile')}</div>`:''}</div>
  ${home?overview(counts)+'<div class="stream"><div>'+feedTools():''}
  ${p?`<article class="bio">${face(p)}<h3>${esc([p.location,p.availability].filter(Boolean).join(' · ')||'About')}</h3><p>${esc(p.bio)}</p>${chips(p.skills)}${external(p.website,'Personal website')}</article><h2>Technical portfolio</h2>`:''}
  ${searchBar()}
@@ -379,7 +411,12 @@ async function render(){
  ${home?'</div>'+sidebar(spotlight||{})+'</div>':''}
  ${home&&rows.length?resourceShelf():''}`;
  const active=nav.querySelector?.('.active');
+ active?.setAttribute('aria-current','page');
  if(active)nav.scrollLeft=Math.max(0,active.offsetLeft-nav.offsetLeft-24);
+ const menu=nav.querySelector?.('.all-menu');
+ if(menu&&!['Home','Network','Inbox','Profile'].includes(section)){
+  menu.classList.add('active');menu.setAttribute('aria-label','More sections, viewing '+section);
+ }
  window.scrollTo(0,0);
 }
 async function start(){
@@ -390,6 +427,15 @@ async function start(){
 }
 async function act(action,id,data){
  switch(action){
+ case 'skill':{
+   const input=$('input[name=skills]');
+   const tags=input.value.split(',').map(s=>s.trim()).filter(Boolean);
+   if(!tags.some(t=>t.toLowerCase()===id.toLowerCase()))tags.push(id);
+   if(tags.join(', ').length<=240)input.value=tags.join(', ');
+   input.focus();return;
+ }
+ case 'menu':return openEditor('<h2>Workspace</h2><div class="all-sections">'+Object.keys(sections).map(k=>btn('navigate',k,k,k===section?'active':'')).join('')+'</div>');
+ case 'navigate':modal.close();return act('tab',id);
  case 'updates':return updates();
  case 'seen':await api('seen',{asof:center.asof});return updates();
  case 'openInbox':modal.close();return act('tab','Inbox');
@@ -435,7 +481,7 @@ async function act(action,id,data){
  case 'companyPosts':filters={companyId:id};section='Home';offset=0;break;
  case 'save':await api('track',{id,status:'Saved'});break;
  case 'track':await api('track',{id,status:data.status});offset=0;break;
- case 'stage':if($('#editor textarea').value.trim()&&!confirm('Discard your draft and change stage?'))return;await api('stage',{id,stage:data.stage});await thread(id);await render();return;
+ case 'stage':await api('stage',{id,stage:data.stage});await thread(id);await render();return;
  case 'edit':return openEditor(profileEditor(me.profile));
  case 'create':return openEditor(`<small>${section}</small><h2>Share with members</h2><p>${({Home:'Ask a question or share a milestone.',Marketplace:'Outline scope, deliverables, timeline and how success will be measured.',Profile:'Describe the challenge, your contribution, tools and outcome.',Academy:'Include prerequisites, learning outcomes and a link to the lesson.',Careers:'Include location, requirements and an application link.',Industry:'Describe capabilities, location and service constraints.'})[section]} Only share nonconfidential information.</p>`+
  form('publish',`${me.company&&section!=='Profile'?`<label>Publish as<select name="company"><option value="no">My profile</option><option value="yes">${esc(me.company.name)}</option></select></label>`:''}<label>Type<select name="kind">${options[section].map(k=>`<option>${k}</option>`).join('')}</select></label>`+field('title','Title',120,4)+field('details','Details (10 characters minimum)',1600,10,'','area')+(tour?'':field('link','Resource or application link (optional)',500,0,'','url')),'Publish'));
@@ -443,11 +489,11 @@ async function act(action,id,data){
  case 'search':filters={following:filters.following,companyId:filters.companyId,search:data.search.trim(),mine:section==='Home'?filters.mine:data.mine==='on',category:data.category||''};offset=0;break;
  case 'thread':await thread(id);return render();
  case 'older':case 'newer':case 'refreshThread':
-   if($('#editor textarea').value.trim()&&!confirm('Discard your unsent reply?'))return;
+
    return thread(id,action==='older'?page+20:action==='newer'?Math.max(0,page-20):0);
  case 'message':
    await api('message',{id,message:data.message});
-   $('#editor textarea').value='';
+   drafts.delete(id);$('#editor textarea').value='';
    offset=0;
    await Promise.all([thread(id),render()]);
    return;
@@ -463,7 +509,7 @@ async function act(action,id,data){
  default:
    if(['remove','withdraw'].includes(action)&&!confirm(action==='remove'?'Delete this entry and all its responses?':'Withdraw this proposal and delete the conversation for both participants?'))return;
    if(action==='profile')await preparePhoto(data);
-   await api(action,{...data,id});modal.close();offset=0;if(action==='publish'||action==='reply')filters={};if(action==='publish')person=null;
+   await api(action,{...data,id});if(action==='withdraw')drafts.delete(id);modal.close();offset=0;if(action==='publish'||action==='reply')filters={};if(action==='publish')person=null;
    if(action==='company'){filters={};return start();}
    if(action==='profile'){
      const initial=!me.profile;
@@ -486,7 +532,42 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('button[data-action]');
  if(b)run(()=>act(b.dataset.action,b.dataset.id));
 });
+document.addEventListener('input',e=>{
+ const el=e.target;
+ if(el.form?.dataset.action==='message'){
+   const id=el.form.dataset.id;
+   if(el.value)drafts.set(id,el.value);else drafts.delete(id);
+   $('#remaining').textContent=(1200-el.value.length)+' left';
+ }
+ if(el.form?.dataset.action==='profile'&&$('.profile-preview')){
+   if(['name','headline'].includes(el.name))$('#preview-'+el.name).textContent=el.value;
+   if(el.name==='cover'&&covers.includes(el.value))$('.profile-preview').className='profile-preview cover-'+el.value;
+   if(el.name==='zoom'&&$('#portrait img'))$('#portrait img').style.transform='scale('+Number(el.value)/100+')';
+ }
+});
 document.addEventListener('change',e=>{
+ const el=e.target;
+ if(el.name==='clear'&&el.checked){
+   $('input[name=image]').value='';$('.crop').hidden=true;
+   $('#portrait').innerHTML=avatar(me.profile.name);
+ }
+ if(el.name==='image'){
+   const file=el.files[0];
+   $('#portrait').innerHTML=face(me.profile);$('.crop').hidden=true;
+   if($('input[name=clear]'))$('input[name=clear]').checked=false;
+   if(!file)return;
+   if(file.size>5242880||!['image/jpeg','image/png','image/webp'].includes(file.type)){
+    el.value='';return notice('Select a JPG, PNG or WebP under 5 MB.');
+   }
+   notice('');const reader=new FileReader();
+   reader.onload=()=>{
+    if(el.isConnected&&el.files[0]===file){
+     const img=document.createElement('img');img.alt='Photo preview';img.className='avatar';img.src=reader.result;
+     $('#portrait').replaceChildren(img);$('.crop').hidden=false;$('input[name=zoom]').value=100;
+    }
+   };reader.readAsDataURL(file);
+ }
+
  if(e.target.id==='show-pass')$('input[name=password]').type=e.target.checked?'text':'password';
  if(e.target.name==='goal'&&$('#goal-note'))$('#goal-note').textContent=roleNotes[e.target.value]||roleNotes.Explore;
 });

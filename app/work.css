@@ -237,3 +237,64 @@ button:focus-visible,a:focus-visible{outline:3px solid #a3b18a;outline-offset:2p
 .starter{background:linear-gradient(118deg,#fff,#eff3ed)}
 #account button[data-action=updates]{background:#363a37;color:#dde5d7;padding-inline:13px}
 @media(max-width:640px){#account{flex-wrap:wrap;gap:4px 10px}#account a{width:100%}#account button{font-size:.82rem}.library .row{gap:6px}.rail .library{grid-column:1/-1}}
+
+/* Member navigation and workspace */
+.all-menu{display:none}
+.all-sections{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.all-sections button,.skill-options button{background:#eef2ea;border-radius:10px;min-height:44px}
+.all-sections .active{background:var(--green);color:white}
+nav:not(:empty){position:sticky;top:8px;z-index:4;box-shadow:0 5px 20px #20232109}
+.hero .start{align-items:center}
+.hero>button:not(.primary){margin:12px 12px 0 0;border:1px solid #ffffff66;color:white}
+.hero:before{background-position:center 45%}
+.hero.home:before{background-image:linear-gradient(95deg,#181e1b 3%,#202321e8 33%,#20232133),var(--cover,url(/assets/wafer.webp))}
+.hero.home h1{max-width:20ch}
+.hero.home p{max-width:44ch}
+.metrics button{border-radius:14px}
+.metrics strong{font-variant-numeric:tabular-nums}
+.stream .entry{border-radius:16px}
+.stream .entry h3{font-size:1.5rem}
+.rail progress{accent-color:var(--green)}
+.profile-preview{display:flex;align-items:center;gap:16px;padding:22px 16px;min-height:138px;border-radius:16px;overflow-wrap:anywhere;background:linear-gradient(90deg,#161c18fa,#20232191),var(--cover,url(/assets/wafer.webp)) center/cover;color:white;margin-top:18px}
+.profile-preview>div{min-width:0}
+#portrait{flex:0 0 72px;border-radius:50%;overflow:hidden;outline:2px solid #dde5d7}
+#portrait .avatar{width:72px;height:72px;display:grid;place-items:center;color:var(--ink);font-size:1.4rem}
+#preview-name{font:700 1.3rem/1.15 "Space Grotesk",sans-serif}
+#preview-headline{margin-top:5px;font-size:.9rem}
+.skill-options{display:flex;flex-wrap:wrap;gap:6px;margin:-6px 0 18px}
+.skill-options button{font-size:.8rem;padding:6px 10px;min-height:36px}
+.crop input{accent-color:var(--green);padding:0}
+.conversation.unread{border-left:4px solid var(--green);background:linear-gradient(100deg,#f1f6ee,white)}
+#remaining{font-size:.78rem;color:var(--green)}
+#editor form[data-action=message] .row{margin-bottom:14px}
+#editor form[data-action=message] .hint{margin:0}
+:focus-visible{outline:3px solid #52634f;outline-offset:3px}
+header :focus-visible,.hero :focus-visible{outline-color:#dde5d7}
+@media(max-width:1120px){
+ nav:not(:empty){display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+ nav button,nav .active{padding:8px 4px}
+}
+@media(max-width:700px){
+ main:has(nav:not(:empty)){padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+ nav:not(:empty){position:fixed;inset:auto 0 0;z-index:8;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-radius:16px 16px 0 0;gap:2px;margin:0;overflow:visible;padding:6px 5px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px #20232112}
+ nav button{display:none}
+ nav button:is([data-id=Home],[data-id=Network],[data-id=Inbox],[data-id=Profile],.all-menu){display:block;grid-column:auto;padding:4px 1px;white-space:normal;overflow-wrap:anywhere;font-size:clamp(.685rem,3vw,.9rem);min-height:48px}
+ nav .all-menu{background:#eef2ea}
+ nav .all-menu:before{content:'•••';display:block;line-height:1}
+ .profile-preview{padding:15px 12px;gap:12px}
+ .hero.home{padding:24px 18px 52px}
+ .hero.home:before{background-image:linear-gradient(90deg,#181e1bf5,#2023219c),var(--cover,url(/assets/wafer.webp))}
+ .hero .start button,.all-sections button,.skill-options button{min-height:44px}
+ .hero.home .start{margin-top:14px}
+ .metrics button{grid-template-columns:minmax(0,1fr) auto}
+ .metrics span{overflow-wrap:anywhere}
+ .filters,dialog,.gate>div,.messages,.progress,.start{min-width:0;max-width:100%}
+ .filters select,.progress select,.progress input{max-width:100%;min-width:0}
+ .gate h1,.gate h2{overflow-wrap:anywhere}
+ .by{flex-wrap:wrap}
+ .by>div{flex:1 1 120px}
+ .guide button,.feedtools button{min-height:44px}
+ .feedtools{flex-wrap:wrap}
+ .metrics strong{font-size:1.25rem}
+ .panel{padding:20px}
+}

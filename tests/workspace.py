@@ -18,7 +18,7 @@ with sync_playwright() as pw:
                 if not state:return route.fulfill(status=401,json={'message':'Sign in to continue.'})
                 result=state
             if a=='profile':state['profile']=b
-            if a=='publish':rows.append(dict(b,profiles=state['profile'],owner='u'))
+            if a=='publish':rows.append(dict(b,profiles=state['profile'],id='p',owner='u',created_at='2026-12-01'))
             if a=='browse':result={'rows':rows if b['view']=='Marketplace' else []}
             route.fulfill(json=result)
         page.route('**/api/member',handle)
@@ -30,20 +30,24 @@ with sync_playwright() as pw:
         fill('email','test@example.invalid')
         fill('password','mocktestonly')
         check()
-        page.click('form button')
+        page.click('form button:not([type])')
         fill('name','Test Member')
         fill('headline','Verification engineer')
         fill('skills','UVM, RTL')
-        page.click('form button')
-        page.click('button[data-id=Home]')
+        page.click('form button:not([type])')
+        page.click('#view button[data-id=Home]')
         for name in ['Home','Network','Companies','Saved','Profile','Academy','Industry','Careers','Inbox','Marketplace']:
-            page.click('nav [data-id='+name+']')
-            page.wait_for_selector('nav .active[data-id='+name+']')
+            if width<=700 and name not in ('Home','Network','Inbox','Profile'):
+                page.click('nav .all-menu')
+                page.click('dialog [data-id='+name+']')
+            else:
+                page.click('nav [data-id='+name+']')
+            page.wait_for_selector('nav .active[data-id='+name+']',state='attached')
             check()
-        page.click('[data-action=create]')
+        page.click('.hero [data-action=create]')
         fill('title','Verification project')
         fill('details','<img onerror=alert(1)> synthetic')
-        page.click('dialog form button')
+        page.click('dialog form button.primary')
         page.wait_for_selector('article h3:text("Verification project")')
         assert not page.locator('article img').count()
         check()
