@@ -36,6 +36,10 @@ begin
  insert into public.companies(id,name,specialty,website,description) values(auth.uid(),'Test Co','RTL','https://example.invalid','Test profile') on conflict(id) do update set name=excluded.name;
  insert into public.entries(kind,title,details,company) values('Request','Test','Test details',auth.uid()) returning id into e;
  elsif n=2 then
+ insert into public.reading_list(resource,status) values('hdl','Saved');
+ insert into public.discussion(entry,body) values(e,'Would a model help?');
+ insert into public.appreciations(entry) values(e);
+ if public.member_center()->'library'->>'hdl' is distinct from 'Saved' then raise exception 'resource save';end if;
  insert into public.member_requests(topic,message) values('Feedback','Please help') returning id into ticket;
  update public.member_requests set status='Resolved' where id=ticket;
  if found then raise exception 'self response';end if;
@@ -55,6 +59,9 @@ begin
  update public.proposals set stage='Completed' where id=thread_id;
  if found then raise exception 'self review'; end if;
  elsif n=3 then
+ if exists(select from public.reading_list) or public.member_center()->'events' is distinct from '[]'::jsonb then raise exception 'activity leak';end if;
+ insert into public.entries(kind,title,details) values('Academy','RTL course','An introduction to RTL');
+ insert into public.entries(kind,title,details) values('Portfolio','UART verification','Coverage and test cases');
  if exists(select from public.member_requests where id=ticket) then raise exception 'ticket leak'; end if;
  if exists(select from public.tracking where entry=e) then raise exception 'private saves'; end if;
  if exists(select from public.replies where proposal=thread_id) then raise exception 'reply leak'; end if;
@@ -66,6 +73,9 @@ begin
  end if;
  end loop;
  perform set_config('request.jwt.claims',json_build_object('sub',md5('1')::uuid,'session_id',md5('s1')::uuid)::text,true);
+ if jsonb_array_length(public.member_center()->'events')<>2 then raise exception 'activity missing';end if;
+ perform public.see_activity((public.member_center()->>'asof')::timestamptz);
+ if (public.member_center()->'events'->0->>'fresh')::boolean then raise exception 'mark seen';end if;
  if not exists(select from public.proposals where entry=e) then raise exception 'owner';end if;
  update public.member_requests set status='Reviewing',response='Review in progress' where id=ticket;
  if not found then raise exception 'founder support';end if;

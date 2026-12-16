@@ -38,3 +38,43 @@ test('email signup and recovery show the correct private identifier',async()=>{
  }
  })()`,{document,window:{scrollTo(){},addEventListener(){}},history:{replaceState(){}},assert});
 });
+for(const [role,target,kind] of [['Source','Marketplace','Request'],['Design','Profile','Portfolio'],['Teach','Academy','Academy'],['Supply','Companies','company']]){
+ test('role signup, onboarding and first action for '+role,async()=>{
+  const nodes={},document={querySelector:s=>nodes[s]??={showModal(){this.open=true},close(){this.open=false}},addEventListener(){}};
+  await vm.runInNewContext(src+`
+  (async()=>{
+   const state={uid:'test'};
+   api=async(a,b)=>{
+    if(a==='state')return {...state};
+    if(a==='profile'){state.profile=b;return {}}
+    if(a==='browse')return {rows:[],counts:{}};
+    throw Error('unexpected call '+a);
+   };
+   await start();
+   assert.ok(view.innerHTML.includes('value="'+role+'" selected'));
+   await act('profile','',{name:'Member',headline:'Design team',skills:'RTL',goal:role});
+   assert.match(view.innerHTML,/Welcome, Member/);
+   await act('launch');
+   assert.equal(section,target);
+   assert.ok(modal.open);
+   assert.ok($('#editor').innerHTML.includes(kind==='company'?'data-action="company"':'<option>'+kind+'</option>'));
+  })()`,{role,target,kind,document,location:{pathname:'/app/',search:'?join=1&role='+role},URLSearchParams,window:{scrollTo(){},addEventListener(){}},assert});
+ });
+}
+test('external library, saved progress and safe activity preview',async()=>{
+ const nodes={},document={querySelector:s=>nodes[s]??={showModal(){this.open=true},close(){this.open=false}},addEventListener(){}};
+ await vm.runInNewContext(src+`
+ (async()=>{
+  me={profile:{goal:'Learn',name:'Member',headline:'Engineering'}};
+  const info={library:{hdl:'Done'},unread:1,events:[{name:'<svg>',title:'<script>',fresh:true,kind:'Comment',id:'1',at_time:new Date()}]};
+  api=async a=>a==='updates'?info:{rows:[],counts:info};
+  for(const [area,n] of [['Academy',4],['Careers',2],['Industry',3],['Saved',1]]){
+    await act('tab',area);
+    assert.equal((view.innerHTML.match(/rel="noopener noreferrer"/g)||[]).length,n);
+    assert.doesNotMatch(view.innerHTML,/No resources yet|No open roles|No suppliers listed/);
+  }
+  assert.match(view.innerHTML,/selected>Done/);
+  assert.match(account.innerHTML,/Activity · 2/);
+  await act('updates');assert.doesNotMatch($('#editor').innerHTML,/<svg>|<script>/);
+ })()`,{document,window:{scrollTo(){},addEventListener(){}},assert});
+});

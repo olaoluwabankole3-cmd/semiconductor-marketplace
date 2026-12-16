@@ -46,10 +46,11 @@ const goals={
 function gate(mode='login'){
  if(mode===true)mode='activate';
  if(!mode)mode='login';
+ center={};discussionId=null;
  modal.close();$('#editor').innerHTML='';filters={};me=null;person=null;account.innerHTML=nav.innerHTML='';section='Home';offset=0;
  const register=mode==='register',recover=mode==='recover',legacy=mode==='activate',login=mode==='login';
  const [heading,description,label]={
-   register:['Join FuseIn','Choose an email or username and a password of at least 12 characters.','Create account →'],
+   register:['Join FuseIn',(invitedGoal==='Explore'?'':roleNotes[invitedGoal]+' ' )+'Choose an email or username and a password of at least 12 characters.','Create account →'],
    recover:['Recover account','Use your email or username and saved recovery code to choose a new password. You’ll get a replacement code.','Reset password'],
    activate:['Activate invitation','Use the email approved by the founder and a password of at least 12 characters.','Confirm by email'],
    login:['Welcome back','Sign in with your email or username.','Sign in →']
@@ -59,7 +60,7 @@ function gate(mode='login'){
  view.innerHTML=`<div class="gate"><div class="art"><small>FuseIn / Member beta</small><h1>One industry.<br>Infinite possibilities.</h1><p>Find a design partner, share your work and meet the people behind the silicon.</p></div>
  <div><small>${register?'01 / Account':'FuseIn members'}</small><h2>${heading}</h2><p>${description}</p>
  ${form(mode,identity+(register?'<p class="hint">Your email stays private. We don’t verify it or send reset emails. Save the recovery code on the next screen.</p>':'')+(recover?field('code','Private recovery code',64,40):'')+
- field('password',login?'Password':'New password',login?256:72,login?1:12,'','password')+confirm,label)}
+ field('password',login?'Password':'New password',login?256:72,login?1:12,'','password')+(login?'':'<label class="consent"><input type="checkbox" id="show-pass"> Show password</label>')+confirm,label)}
  <div class="alternatives">${login?btn('signup','Create an account')+btn('recoverView','Recover account'):btn('gate','Back to sign in')}</div><a class="hint" href="/tour/">Try the sample workspace ↗</a></div></div>`;
  const user=$('form input');
  user.autocomplete='username';user.autocapitalize='none';user.spellcheck=false;
@@ -83,11 +84,11 @@ function goalsInput(current){
 function onboarding(){
  return `<div class="panel"><small>02 / Member profile</small><h2>Introduce yourself</h2>
  <p>Anyone with a FuseIn account can see your profile. A display name is fine. Keep personal contact details and confidential designs out of your profile.</p>`+
- form('profile',goalsInput('Explore')+field('name','Display name',80,2)+field('headline','Headline',120,3)+'<p class="hint">For example, “Student exploring digital design”</p>'+field('skills','Skills or interests',240,2)+'<p class="hint">Separate topics with commas, such as RTL, FPGA, verification.</p>','Publish my profile →')+'</div>';
+ form('profile',goalsInput(invitedGoal)+'<p id="goal-note" class="hint" aria-live="polite">'+roleNotes[invitedGoal]+'</p>'+field('name','Display name',80,2)+field('headline','Headline',120,3)+'<p class="hint">For example, “Student exploring digital design”</p>'+field('skills','Skills or interests',240,2)+'<p class="hint">Separate topics with commas, such as RTL, FPGA, verification.</p>','Publish my profile →')+'</div>';
 }
 function launch(){
  const [title,destination,label,action]=goals[me.profile.goal]||goals.Explore;
- return `<div class="panel"><small>03 / Ready to explore</small><h2>Welcome, ${esc(me.profile.name)}</h2><p>Your profile is live. Start with your goal or explore the workspace.</p><div class="start">${btn('launch',label,destination,'primary')}${btn('tab','Go to dashboard','Home')}</div></div>`;
+ return `<div class="panel"><small>03 / Ready to explore</small><h2>Welcome, ${esc(me.profile.name)}</h2><p>Your profile is live. ${roleNotes[me.profile.goal]||roleNotes.Explore}</p><div class="start">${btn('launch',label,destination,'primary')}${btn('tab','Go to dashboard','Home')}</div></div>`;
 }
 async function support(){
  const {items}=await api('requests');
@@ -126,13 +127,61 @@ async function preparePhoto(data){
  }
  throw Error('Choose a smaller photo.');
 }
+const resources=[
+ ['nand','Academy','Start here','Build a computer from logic gates','Nand2Tetris','Start with Boolean logic and build a small circuit. Record which inputs you used to check its output.','https://www.nand2tetris.org/course'],
+ ['hdl','Academy','Digital design','Practice Verilog','HDLBits','Try a combinational logic exercise. Explain one failing test case in your portfolio.','https://hdlbits.01xz.net/wiki/Main_Page'],
+ ['cocotb','Academy','Verification','Write a Python testbench','cocotb','Follow the quickstart and adapt a test to check a boundary condition.','https://docs.cocotb.org/en/stable/'],
+ ['openroad','Academy','Physical design','Explore the route from RTL to layout','OpenROAD','Use the design documentation to trace synthesis, floorplanning, placement and routing.','https://openroad.readthedocs.io/en/latest/'],
+ ['chips','Industry','Engineering news','Open hardware updates','CHIPS Alliance','Read project announcements and find an open hardware effort to follow.','https://www.chipsalliance.org/news/'],
+ ['semi','Industry','Events','Find a semiconductor event','SEMI','Browse upcoming industry events and check dates, location and registration terms with the organizer.','https://www.semi.org/en/events'],
+ ['riscv','Industry','Standards','Look up a RISC-V specification','RISC-V International','Check the relevant ISA or extension before writing a design brief.','https://riscv.org/specifications/'],
+ ['arm','Careers','Employer directory','Explore roles at Arm','Arm','Search for a role in CPU design, verification or software and review the location requirements.','https://careers.arm.com/'],
+ ['synopsys','Careers','Employer directory','Explore roles at Synopsys','Synopsys','Look for EDA or IP roles and compare required tools with your portfolio.','https://careers.synopsys.com/']
+];
+let center={};
 function resourceShelf(){
- if(tour||!['Home','Industry','Academy'].includes(section))return '';
- const learn=section!=='Industry',news=section!=='Academy';
- return '<article class="resources"><small>From the web</small>'+
- (learn?external('https://hdlbits.01xz.net/wiki/Main_Page','Practice Verilog on HDLBits')+external('https://openroad.readthedocs.io/en/latest/','OpenROAD design guides'):'')+
- (news?external('https://www.chipsalliance.org/news/','CHIPS Alliance news'):'')+'</article>';
+ if(tour||offset||filters.mine||filters.companyId||filters.entryId||filters.following)return '';
+ const home=section==='Home',saved=section==='Saved';
+ const goal=({Careers:'Careers',Supply:'Industry',Source:'Industry',Hire:'Careers'})[me.profile.goal]||'Academy';
+ const query=(filters.search||'').trim().toLowerCase();
+ const items=resources.filter(([key,area,...text])=>(saved?center.library?.[key]:area===(home?goal:section))&&text.join(' ').toLowerCase().includes(query));
+ if(!items.length||home&&query)return '';
+ return '<section class="library"><div class="row"><h3>'+(saved?'Saved resources':home?'Explore '+goal:'Editor’s picks')+'</h3>'+
+ (home?btn('tab','See all →',goal):'<small>External resources</small>')+'</div><div class="shelf">'+items.slice(0,home?2:items.length).map(([key,area,topic,title,source,note,url])=>{
+   const status=center.library?.[key];
+   return '<article><small>'+topic+'</small><h3>'+title+'</h3><p>'+note+'</p>'+external(url,source)+
+   (status?'<form class="progress" data-action="library" data-id="'+key+'"><select name="status" aria-label="Progress for '+title+'">'+['Saved','In progress','Done','Remove'].map(s=>'<option '+(s===status?'selected':'')+'>'+s+'</option>').join('')+'</select><button>Update</button></form>':btn('bookmark','Save resource +',key))+'</article>';
+ }).join('')+'</div></section>';
 }
+function showTools(){
+ if(tour||!me?.profile)return;
+ const newCount=(center.events||[]).filter(e=>e.fresh).length+(center.unread||0);
+ account.innerHTML=(me.admin?'<a href="/founder/">Founder dashboard</a>':'')+btn('updates','Activity'+(newCount?' · '+newCount:''))+btn('help','Help')+btn('logout','Sign out');
+}
+async function updates(){
+ center=await api('updates');showTools();
+ const events=center.events||[];
+ openEditor('<small>Member activity</small><h2>Notifications</h2>'+
+ btn('openInbox',center.unread?center.unread+' unread conversations →':'Open inbox →')+
+ '<p>Latest likes and comments on your posts. Opening a conversation marks that thread as read.</p>'+
+ (events.some(e=>e.fresh)?btn('seen','Mark reactions as read'):'')+
+ (events.map(e=>'<article><small>'+(e.fresh?'New · ':'')+esc(stamp(e.at_time))+'</small><b>'+esc(e.name)+(e.kind==='Like'?' liked':' commented on')+'</b>'+btn('openDiscussion',e.title,e.id)+'</article>').join('')||'<p>New activity will appear here.</p>')+btn('updates','Refresh'));
+}
+const roleNotes={
+ Explore:'Tell the community what you want to explore and find people with similar interests.',
+ Source:'Describe the result you need, then compare private proposals in your inbox.',
+ Design:'Share one project, your contribution and the evidence behind your results.',
+ Learn:'Save an exercise in Academy and update your progress in Saved.',
+ Teach:'Link a public lesson and describe the skill a learner will practice.',
+ Supply:'Add a company page, then publish a service or supplier listing under its name.',
+ Hire:'Create a job listing with a public application link and role requirements.',
+ Careers:'Browse external career pages or track member opportunities in Saved.'
+};
+function initialGoal(){
+ const role=typeof location==='undefined'?'':new URLSearchParams(location.search).get('role');
+ return Object.hasOwn(goals,role)?role:'Explore';
+}
+let invitedGoal=initialGoal();
 const stops=[
  ['Home','Community','Follow a designer or open a discussion on a brief.'],
  ['Marketplace','Find a brief','Send a sample proposal to the sensor interface team.'],
@@ -163,7 +212,7 @@ function sidebar({people,firms,picks,following}={}){
  (picks||[]).map(e=>line('showPost',e.id,e.title,e.kind)).join('')+'</article>'+
  '<article><small>Network · Following '+(following||0)+'</small>'+
  (people||[]).map(m=>line('person',m.id,m.name,m.headline)).join('')+btn('tab','Browse members →','Network')+'</article>'+
- '<article><small>Companies</small>'+(firms||[]).map(c=>line('companyPosts',c.id,c.name,c.specialty)).join('')+btn('tab','Company directory →','Companies')+'</article>'+resourceShelf()+'</aside>';
+ '<article><small>Companies</small>'+(firms||[]).map(c=>line('companyPosts',c.id,c.name,c.specialty)).join('')+btn('tab','Company directory →','Companies')+'</article></aside>';
 }
 let discussionId;
 async function comments(id,skip=0){
@@ -274,6 +323,12 @@ function empty(){
  if(filters.entryId)return '<article>Post no longer available.</article>';
  if(filters.search||filters.mine||filters.category||filters.companyId||filters.stage)return '<article><h3>No matching results</h3><p>Clear the filters or try another keyword.</p></article>';
  if(section==='Home'&&!offset)return firstSteps()+'<article><small>Community</small><h3>Start a conversation</h3><p>Introduce your work or ask a technical question.</p>'+btn('create','Write a post →')+'</article>';
+ if(section==='Marketplace'||section==='Companies'||section==='Profile'&&(!person||person===me.uid)){
+   const company=section==='Companies',market=section==='Marketplace';
+   return '<article class="starter"><small>Get started</small><h3>'+(company?'Put your company on the map':market?'What do you need built?':'Document your first project')+'</h3><p>'+
+    (company?'Describe your specialty, capabilities and public website. Your page can appear on your listings.':market?'Start a design brief with a deliverable, constraints, timeline and acceptance criteria. You can also list a service or IP.':'Describe the problem, your contribution, tools and measurable result. Link a public repository or demo.')+'</p>'+
+    btn(company?'companyEditor':'create',company?'Create company page':market?'Create listing':'Add project','','primary')+'</article>';
+ }
  const prompts={
  Saved:['Keep track of opportunities','Save a course, job or supplier, then track your progress here.','Academy','Browse courses'],
  Inbox:['No conversations yet','Send a private response to a design brief to start a conversation.','Marketplace','Explore briefs'],
@@ -305,6 +360,7 @@ async function render(){
  const profile=section==='Profile',owner=profile?(person||me.uid):null;
  const p=profile?(person?(await api('person',{id:person})).profile:me.profile):null;
  const {rows,more,counts={},spotlight}=await api('browse',{view:profile?'Portfolio':section,offset,owner,...filters});
+ center=counts;showTools();
  nav.innerHTML=Object.keys(sections).map(k=>btn('tab',k==='Inbox'&&counts.unread?'Inbox · '+counts.unread:k,k,k===section?'active':'')).join('');
  let action='';
  if(profile&&owner===me.uid)action=btn('edit','Edit profile')+btn('create','Add project +','','primary');
@@ -316,11 +372,12 @@ async function render(){
  ${home?`<div class="start">${btn('quick','Post a brief +','Marketplace','primary')}${btn('tab','View profile','Profile')}</div>`:''}</div>
  ${home?overview(counts)+'<div class="stream"><div>'+feedTools():''}
  ${p?`<article class="bio">${face(p)}<h3>${esc([p.location,p.availability].filter(Boolean).join(' · ')||'About')}</h3><p>${esc(p.bio)}</p>${chips(p.skills)}${external(p.website,'Personal website')}</article><h2>Technical portfolio</h2>`:''}
- ${home?'':resourceShelf()}
  ${searchBar()}
- <div class="grid">${rows.map(card).join('')||empty()}</div>
+ ${home&&rows.length?'':resourceShelf()}
+ <div class="grid">${rows.map(card).join('')||(!home&&resourceShelf()?'':empty())}</div>
  <div class="row">${offset?btn('prev','← Previous'):''}${more?btn('next','Next →'):''}</div>
- ${home?'</div>'+sidebar(spotlight||{})+'</div>':''}`;
+ ${home?'</div>'+sidebar(spotlight||{})+'</div>':''}
+ ${home&&rows.length?resourceShelf():''}`;
  const active=nav.querySelector?.('.active');
  if(active)nav.scrollLeft=Math.max(0,active.offsetLeft-nav.offsetLeft-24);
  window.scrollTo(0,0);
@@ -333,6 +390,15 @@ async function start(){
 }
 async function act(action,id,data){
  switch(action){
+ case 'updates':return updates();
+ case 'seen':await api('seen',{asof:center.asof});return updates();
+ case 'openInbox':modal.close();return act('tab','Inbox');
+ case 'openDiscussion':return comments(id);
+ case 'bookmark':case 'library':{
+   const y=window.scrollY;
+   await api('library',{id,status:action==='bookmark'?'Saved':data.status});
+   await render();window.scrollTo(0,y);return;
+ }
  case 'feed':filters=id==='following'?{following:true}:id==='mine'?{mine:true}:{};offset=0;break;
  case 'showPost':filters={entryId:id};section='Home';offset=0;break;
  case 'pipeline':filters={stage:data.stage};offset=0;break;
@@ -363,7 +429,7 @@ async function act(action,id,data){
  case 'gate':history.replaceState(null,'','/app/');return gate();
  case 'login':await api(action,data);history.replaceState(null,'','/app/');return start();
  case 'activate':{const r=await api(action,data);gate();return notice(r.message);}
- case 'logout':try{await api(action);}finally{gate();}return;
+ case 'logout':invitedGoal='Explore';try{await api(action);}finally{gate();}return;
  case 'companyEditor':return openEditor(companyForm(me.company));
  case 'mine':filters={mine:true};section='Home';offset=0;break;
  case 'companyPosts':filters={companyId:id};section='Home';offset=0;break;
@@ -371,7 +437,7 @@ async function act(action,id,data){
  case 'track':await api('track',{id,status:data.status});offset=0;break;
  case 'stage':if($('#editor textarea').value.trim()&&!confirm('Discard your draft and change stage?'))return;await api('stage',{id,stage:data.stage});await thread(id);await render();return;
  case 'edit':return openEditor(profileEditor(me.profile));
- case 'create':return openEditor(`<small>${section}</small><h2>Share with members</h2><p>Use only nonconfidential details and public HTTPS links you have permission to share.</p>`+
+ case 'create':return openEditor(`<small>${section}</small><h2>Share with members</h2><p>${({Home:'Ask a question or share a milestone.',Marketplace:'Outline scope, deliverables, timeline and how success will be measured.',Profile:'Describe the challenge, your contribution, tools and outcome.',Academy:'Include prerequisites, learning outcomes and a link to the lesson.',Careers:'Include location, requirements and an application link.',Industry:'Describe capabilities, location and service constraints.'})[section]} Only share nonconfidential information.</p>`+
  form('publish',`${me.company&&section!=='Profile'?`<label>Publish as<select name="company"><option value="no">My profile</option><option value="yes">${esc(me.company.name)}</option></select></label>`:''}<label>Type<select name="kind">${options[section].map(k=>`<option>${k}</option>`).join('')}</select></label>`+field('title','Title',120,4)+field('details','Details (10 characters minimum)',1600,10,'','area')+(tour?'':field('link','Resource or application link (optional)',500,0,'','url')),'Publish'));
  case 'respond':return openEditor('<h2>Private response</h2><p>'+(tour?'Try a sample response. It stays in this tab.':'Only you and the author can read this. Continue the conversation in your inbox.')+'</p>'+form('reply',field('message','Message (10 characters minimum)',1200,10,'','area'),tour?'Try response':'Send privately',id));
  case 'search':filters={following:filters.following,companyId:filters.companyId,search:data.search.trim(),mine:section==='Home'?filters.mine:data.mine==='on',category:data.category||''};offset=0;break;
@@ -401,7 +467,7 @@ async function act(action,id,data){
    if(action==='company'){filters={};return start();}
    if(action==='profile'){
      const initial=!me.profile;
-     if(initial){me=await api('state');view.innerHTML=launch();window.scrollTo(0,0);return;}
+     if(initial){me=await api('state');showTools();view.innerHTML=launch();window.scrollTo(0,0);return;}
      return start();
    }
    if(action==='reply')section='Inbox';
@@ -419,6 +485,10 @@ $('#dismiss').onclick=()=>modal.close();
 document.addEventListener('click',e=>{
  const b=e.target.closest('button[data-action]');
  if(b)run(()=>act(b.dataset.action,b.dataset.id));
+});
+document.addEventListener('change',e=>{
+ if(e.target.id==='show-pass')$('input[name=password]').type=e.target.checked?'text':'password';
+ if(e.target.name==='goal'&&$('#goal-note'))$('#goal-note').textContent=roleNotes[e.target.value]||roleNotes.Explore;
 });
 document.addEventListener('submit',e=>{
  e.preventDefault();const f=e.target;

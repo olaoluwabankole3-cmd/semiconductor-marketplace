@@ -46,6 +46,19 @@ module.exports = async (req,res) => {
       if(!link.startsWith('https://')||!URL.canParse(link)||new URL(link).username||new URL(link).password)throw Error('Invalid field');
       return link;
     }
+    if(b.action==='library'){
+      if(!['nand','hdl','cocotb','openroad','chips','semi','riscv','arm','synopsys'].includes(b.id))return send(400,'Unknown resource.');
+      if(b.status==='Remove')await db('reading_list?member=eq.'+uid+'&resource=eq.'+b.id,'DELETE');
+      else if(['Saved','In progress','Done'].includes(b.status))
+        await db('reading_list','POST',{resource:b.id,member:uid,status:b.status},'resolution=merge-duplicates');
+      else return send(400,'Invalid progress.');
+      return ok();
+    }
+    if(b.action==='updates')return ok(await db('rpc/member_center','POST',{}));
+    if(b.action==='seen'){
+      if(typeof b.asof!=='string'||!Number.isFinite(Date.parse(b.asof)))return send(400,'Invalid time.');
+      await db('rpc/see_activity','POST',{until_at:b.asof});return ok();
+    }
     if(b.action==='requests')return ok({items:await db('member_requests?owner=eq.'+uid+'&order=created_at.desc&limit=20')});
     if(b.action==='request'){
       await db('member_requests','POST',{topic:c.field(b.topic,40,2),message:c.field(b.message,1000,5)});
@@ -122,7 +135,7 @@ module.exports = async (req,res) => {
         const columns=view==='Network'?['name','skills','headline','bio','location','availability']:view==='Companies'?['name','specialty','description']:['title','details'];
         params.set('or','('+columns.map(k=>k+'.ilike.*'+term+'*').join(',')+')');
       }
-      const [rows,counts,spotlight]=await Promise.all([db(table+'?'+params),db('rpc/workspace_counts','POST',{}),view==='Home'?db('rpc/member_spotlight','POST',{}):null]);
+      const [rows,counts,spotlight]=await Promise.all([db(table+'?'+params),db('rpc/member_center','POST',{}),view==='Home'?db('rpc/member_spotlight','POST',{}):null]);
       return ok({counts,spotlight,rows:rows.slice(0,12),more:rows.length>12});
     }
     if(b.action==='publish'&&kinds.includes(b.kind)){

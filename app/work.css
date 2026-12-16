@@ -220,3 +220,20 @@ button:focus-visible,a:focus-visible{outline:3px solid #37b59b;outline-offset:2p
 .rail .resources a{color:#fff}
 .rail .resources small{color:var(--lime)}
 @media(max-width:600px){.guide{padding:12px 14px;gap:6px}.guide p{font-size:.83rem}}
+.library{width:100%;margin:20px 0}
+.library .row{margin-bottom:8px}
+.shelf{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr));gap:14px}
+.shelf article{padding:20px;border-top:3px solid #08a38e}
+.shelf article h3{font-size:1.18rem}
+.shelf article p{font-size:.91rem}
+.shelf article a{margin-top:auto}
+.shelf article button{font-size:.85rem}
+.shelf article form{display:flex;gap:4px}
+.shelf .progress select{max-width:100%;min-width:0}
+.rail .library{margin:0}
+.rail .library .row h3{font-size:1.14rem}
+.rail .library .row{gap:4px}
+.rail .library .row button{font-size:.82rem;padding:4px}
+.starter{background:linear-gradient(118deg,#fff,#e5f6ef)}
+#account button[data-action=updates]{background:#1c4144;color:#dfffc0;padding-inline:13px}
+@media(max-width:640px){#account{flex-wrap:wrap;gap:4px 10px}#account a{width:100%}#account button{font-size:.82rem}.library .row{gap:6px}.rail .library{grid-column:1/-1}}
