@@ -3,7 +3,7 @@ const $=s=>document.querySelector(s), view=$('#view'), nav=$('nav'), account=$('
 const sections={
  Home:'Recent activity across the semiconductor community.',
  Companies:'Browse member-managed company pages and their listings.',
- Saved:'Your private shortlist and progress across FuseIn.',
+ Saved:'Your private shortlist and progress across SAGE.',
  Network:'Find engineers, educators and potential collaborators.',
  Marketplace:'Explore design briefs, reusable IP and engineering services.',
  Academy:'Browse learning resources and courses shared by members.',
@@ -50,15 +50,15 @@ function gate(mode='login'){
  modal.close();$('#editor').innerHTML='';filters={};me=null;person=null;account.innerHTML=nav.innerHTML='';section='Home';offset=0;
  const register=mode==='register',recover=mode==='recover',legacy=mode==='activate',login=mode==='login';
  const [heading,description,label]={
-   register:['Join FuseIn',(invitedGoal==='Explore'?'':roleNotes[invitedGoal]+' ' )+'Choose an email or username and a password of at least 12 characters.','Create account →'],
+   register:['Join SAGE',(invitedGoal==='Explore'?'':roleNotes[invitedGoal]+' ' )+'Choose an email or username and a password of at least 12 characters.','Create account →'],
    recover:['Recover account','Use your email or username and saved recovery code to choose a new password. You’ll get a replacement code.','Reset password'],
    activate:['Activate invitation','Use the email approved by the founder and a password of at least 12 characters.','Confirm by email'],
    login:['Welcome back','Sign in with your email or username.','Sign in →']
  }[mode];
  const identity=login?field('email','Username or email',254,3):legacy?field('email','Email',254,3,'','email'):field('username','Email or username',254,3);
  const confirm=register?'<label class="consent"><input type="checkbox" name="accepted" required><span>I understand my profile and listings are visible to members. I’ve read the <a href="/app/privacy.html" target="_blank" rel="noopener">data notice ↗</a>.</span></label>':'';
- view.innerHTML=`<div class="gate"><div class="art"><small>FuseIn / Member beta</small><h1>One industry.<br>Infinite possibilities.</h1><p>Find a design partner, share your work and meet the people behind the silicon.</p></div>
- <div><small>${register?'01 / Account':'FuseIn members'}</small><h2>${heading}</h2><p>${description}</p>
+ view.innerHTML=`<div class="gate"><div class="art"><small>SAGE / Member beta</small><h1>One industry.<br>Infinite possibilities.</h1><p>Find a design partner, share your work and meet the people behind the silicon.</p></div>
+ <div><small>${register?'01 / Account':'SAGE members'}</small><h2>${heading}</h2><p>${description}</p>
  ${form(mode,identity+(register?'<p class="hint">Your email stays private. We don’t verify it or send reset emails. Save the recovery code on the next screen.</p>':'')+(recover?field('code','Private recovery code',64,40):'')+
  field('password',login?'Password':'New password',login?256:72,login?1:12,'','password')+(login?'':'<label class="consent"><input type="checkbox" id="show-pass"> Show password</label>')+confirm,label)}
  <div class="alternatives">${login?btn('signup','Create an account')+btn('recoverView','Recover account'):btn('gate','Back to sign in')}</div><a class="hint" href="/tour/">Try the sample workspace ↗</a></div></div>`;
@@ -79,11 +79,11 @@ function saveCode(result,name){
  window.scrollTo(0,0);
 }
 function goalsInput(current){
- return '<label>What brings you to FuseIn?<select name="goal">'+Object.entries(goals).map(([k,[v]])=>`<option value="${k}" ${k===current?'selected':''}>${v}</option>`).join('')+'</select></label>';
+ return '<label>What brings you to SAGE?<select name="goal">'+Object.entries(goals).map(([k,[v]])=>`<option value="${k}" ${k===current?'selected':''}>${v}</option>`).join('')+'</select></label>';
 }
 function onboarding(){
  return `<div class="panel"><small>02 / Member profile</small><h2>Introduce yourself</h2>
- <p>Anyone with a FuseIn account can see your profile. A display name is fine. Keep personal contact details and confidential designs out of your profile.</p>`+
+ <p>Anyone with a SAGE account can see your profile. A display name is fine. Keep personal contact details and confidential designs out of your profile.</p>`+
  form('profile',goalsInput(invitedGoal)+'<p id="goal-note" class="hint" aria-live="polite">'+roleNotes[invitedGoal]+'</p>'+field('name','Display name',80,2)+field('headline','Headline',120,3)+'<p class="hint">For example, “Student exploring digital design”</p>'+field('skills','Skills or interests',240,2)+'<p class="hint">Separate topics with commas, such as RTL, FPGA, verification.</p>','Publish my profile →')+'</div>';
 }
 function launch(){
@@ -197,7 +197,7 @@ function guide(){
  const i=stops.findIndex(s=>s[0]===section);
  if(i===-1)return '';
  return '<div class="guide"><div><small>Tour '+(i+1)+' / '+stops.length+' · '+stops[i][1]+'</small><p>'+stops[i][2]+'</p></div>'+
- (i===stops.length-1?'<a href="/app/?join=1">Join FuseIn →</a>':btn('tab','Next · '+stops[i+1][0]+' →',stops[i+1][0]))+'</div>';
+ (i===stops.length-1?'<a href="/app/?join=1">Join SAGE →</a>':btn('tab','Next · '+stops[i+1][0]+' →',stops[i+1][0]))+'</div>';
 }
 
 function sidebar({people,firms,picks,following}={}){
@@ -368,7 +368,7 @@ async function render(){
  else if(section==='Companies')action=btn('companyEditor',me.company?'Manage company':'Add company +','','primary');
  else if(options[section]&&!profile&&section!=='Home')action=btn('create',({Marketplace:'Create listing',Academy:'Share resource',Careers:'Post role',Industry:'List supplier'})[section]+' +','','primary');
  const home=section==='Home',title=p?p.name:home?'Welcome, '+me.profile.name.split(' ')[0]:section;
- view.innerHTML=`${tour?guide():''}<div class="hero ${home?'home':''} cover-${covers.includes((p||me.profile).cover)?(p||me.profile).cover:'wafer'}"><small>FuseIn / ${home?'Member workspace':section}</small><h1>${esc(title)}</h1><p>${esc(p?p.headline:home?me.profile.headline:sections[section])}</p>${action}
+ view.innerHTML=`${tour?guide():''}<div class="hero ${home?'home':''} cover-${covers.includes((p||me.profile).cover)?(p||me.profile).cover:'wafer'}"><small>SAGE / ${home?'Member workspace':section}</small><h1>${esc(title)}</h1><p>${esc(p?p.headline:home?me.profile.headline:sections[section])}</p>${action}
  ${home?`<div class="start">${btn('quick','Post a brief +','Marketplace','primary')}${btn('tab','View profile','Profile')}</div>`:''}</div>
  ${home?overview(counts)+'<div class="stream"><div>'+feedTools():''}
  ${p?`<article class="bio">${face(p)}<h3>${esc([p.location,p.availability].filter(Boolean).join(' · ')||'About')}</h3><p>${esc(p.bio)}</p>${chips(p.skills)}${external(p.website,'Personal website')}</article><h2>Technical portfolio</h2>`:''}

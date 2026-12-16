@@ -1,4 +1,4 @@
-# FuseIn member preview
+# SAGE member preview
 
 This branch extends V7. Keep production separate. The animation assets are unchanged. The landing footer links to /app/. The API uses Vercel functions with no additional runtime packages.
 

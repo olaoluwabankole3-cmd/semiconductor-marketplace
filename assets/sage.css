@@ -1,0 +1,7 @@
+/* Circuit S typography. Brand assets are served locally, including on the offline tour. */
+@font-face{font-family:"DM Mono";src:url("fonts/DMMono_400Regular.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"DM Sans";src:url("fonts/DMSans_400Regular.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"DM Sans";src:url("fonts/DMSans_700Bold.woff2") format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"Space Grotesk";src:url("fonts/SpaceGrotesk_700Bold.woff2") format("woff2");font-weight:700;font-display:swap}
+h1,h2,h3,h4,.intake-page h1,.intake-page h2{font-family:"Space Grotesk","DM Sans",sans-serif;font-weight:700}
+header img[src$="logo.svg"]{height:auto}

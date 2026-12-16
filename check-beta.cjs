@@ -9,6 +9,6 @@ if(process.env.VERCEL_ENV==='production'||process.env.VERCEL_GIT_COMMIT_REF==='f
    return c.request(cfg,'/rest/v1/rpc/activation_allowed',{method:'POST',data:{address:'deployment-check@example.invalid'}});
  }).then(r=>{
    if(!r.ok||r.data!==false)throw Error();
-   console.log('FuseIn database connection verified');
+   console.log('SAGE database connection verified');
  }).catch(()=>{console.error('Database connection unavailable');process.exitCode=1;});
 }

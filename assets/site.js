@@ -24,7 +24,7 @@ function setPause(v){paused=v;opening.classList.toggle('motion-paused',v);$('pau
 slideButtons.forEach(b=>b.addEventListener('click',()=>{selectSlide(Number(b.dataset.index));updateTimer();}));
 $('pause').addEventListener('click',()=>setPause(!paused));
 document.addEventListener('visibilitychange',updateTimer);
-const chapters=[['02 / THE SILICON CORE','Everything starts with a chip.','The package opens to reveal the silicon beneath.'],['03 / INTO THE SILICON','Connections become possibilities.','Follow the pathways as the city begins to take shape.'],['04 / THE FUSEIN CITY','Welcome to FuseIn.','One connected home for the people building the future of silicon.']];
+const chapters=[['02 / THE SILICON CORE','Everything starts with a chip.','The package opens to reveal the silicon beneath.'],['03 / INTO THE SILICON','Connections become possibilities.','Follow the pathways as the city begins to take shape.'],['04 / THE SAGE CITY','Welcome to SAGE.','One connected home for the people building the future of silicon.']];
 function setChapter(i){if(i===chapter)return;chapter=i;const [k,t,p]=chapters[i];$('chapter').textContent=k;$('chapterTitle').textContent=t;$('chapterText').textContent=p;$('hudText').textContent=k;}
 function paint(){
  frame=0;

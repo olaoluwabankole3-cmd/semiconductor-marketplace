@@ -24,6 +24,6 @@ if(process.env.RUN_DISPOSABLE_BETA_TEST==='yes'&&process.env.VERCEL_ENV==='previ
   const reset=await check('recover',{username,password:next,code:recovery});
   if(!reset.signedIn||!reset.recovery)throw Error('Reset failed');
   await check('logout');await check('login',{email:username,password:next});await check('logout');
-  console.log('FuseIn beta smoke passed');
+  console.log('SAGE beta smoke passed');
  })().catch(e=>{console.error('Beta check failed',e.message);process.exitCode=1});
 }

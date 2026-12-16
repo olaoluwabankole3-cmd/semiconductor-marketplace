@@ -1,6 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <rect width="64" height="64" rx="16" fill="#0d6b61" />
-  <rect x="18" y="18" width="28" height="28" rx="5" stroke="#e4ffef" stroke-width="3" />
-  <rect x="26" y="26" width="12" height="12" rx="2" fill="#b6e8c8" />
-  <path d="M25 18V10M39 18V10M25 46V54M39 46V54M18 25H10M18 39H10M46 25H54M46 39H54" stroke="#e4ffef" stroke-width="3" stroke-linecap="round" />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img"><title>SAGE</title><rect x="0" y="0" width="256" height="256" rx="48" fill="#202321"/><g transform="translate(16 16) scale(1.75)"><g transform="translate(-5.6 -5.6) scale(0.87)"><g transform="rotate(0 80 80)"><path d="M140 24H52L19 57V67L32 80H60 M115 51H63" stroke="#A3B18A" stroke-width="12" fill="none"/><path fill="#A3B18A" d="M127 24a13 13 0 1 0 26 0a13 13 0 1 0 -26 0ZM104 51a11 11 0 1 0 22 0a11 11 0 1 0 -22 0ZM48 80a12 12 0 1 0 24 0a12 12 0 1 0 -24 0Z"/></g><g transform="rotate(180 80 80)"><path d="M140 24H52L19 57V67L32 80H60 M115 51H63" stroke="#A3B18A" stroke-width="12" fill="none"/><path fill="#A3B18A" d="M127 24a13 13 0 1 0 26 0a13 13 0 1 0 -26 0ZM104 51a11 11 0 1 0 22 0a11 11 0 1 0 -22 0ZM48 80a12 12 0 1 0 24 0a12 12 0 1 0 -24 0Z"/></g></g></g></svg>

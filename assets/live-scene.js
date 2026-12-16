@@ -1,6 +1,6 @@
 "use strict";
 function model(low=false){
- const groups={},C={gold:0xbfa168,green:0x315a48,lime:0x94ef19,glass:0x4f7884,frame:0x98aaa3,stone:0xb6b8a9,road:0x344248,grass:0x507b51};
+ const groups={},C={gold:0xbfa168,green:0x315a48,lime:0xa3b18a,glass:0x4f7884,frame:0x98aaa3,stone:0xb6b8a9,road:0x344248,grass:0x507b51};
  function group(n){return groups[n]={name:n,v:[],faces:[]};}
  function face(g,v,n,c,m=0){const rgb=[(c>>16&255)/255,(c>>8&255)/255,(c&255)/255];g.faces.push({v,n,rgb});const A=v[1].map((x,i)=>x-v[0][i]),B=v[2].map((x,i)=>x-v[0][i]);const cr=[A[1]*B[2]-A[2]*B[1],A[2]*B[0]-A[0]*B[2],A[0]*B[1]-A[1]*B[0]];const flip=cr.reduce((sum,x,i)=>sum+x*n[i],0)<0;const idx=v.length===3?(flip?[0,2,1]:[0,1,2]):(flip?[0,2,1,0,3,2]:[0,1,2,0,2,3]);for(const i of idx)g.v.push(...v[i],...n,...rgb,m);}
  function box(g,x,y,z,w,h,d,c,m=0){if(w<=0||h<=0||d<=0)return;let a=x-w/2,b=x+w/2,l=z-d/2,r=z+d/2,t=y+h;let v=[[a,y,l],[b,y,l],[b,y,r],[a,y,r],[a,t,l],[b,t,l],[b,t,r],[a,t,r]];// Tiny surface details use planar faces instead of closed cuboids.
@@ -22,8 +22,19 @@ function model(low=false){
  box(lid,0,.52,0,10.95,.15,10.95,0x9da59b,.55);box(lid,0,.67,0,10.76,.52,10.76,0x29353a,.5);box(lid,0,1.19,0,10.48,.055,10.48,0x414d50,.6);
  for(let k=-4.8;k<4.9;k+=.18)line(lid,-4.95,k,4.95,k,1.247,.009,0x586661);
  for(let x of [-4.64,4.64])for(let z of [-4.64,4.64]){cyl(lid,x,1.25,z,.16,.03,C.gold,16);cyl(lid,x,1.28,z,.07,.02,0x152528,12);}
- function stripe(x,z,len,c){line(lid,x,z,x+len,z,1.268,.43,c);line(lid,x-.65,z+.65,x,z,1.269,.43,c);cyl(lid,x-.65,1.27,z+.65,.23,.04,c,16);cyl(lid,x-.65,1.31,z+.65,.10,.02,0x3d484b,16);}
- stripe(-1.4,-.95,3.4,0x008573);stripe(-1.9,0,3.05,0x00c39a);stripe(-2.4,.95,2.7,C.lime);
+ // Circuit S artwork in the lid's local coordinates. The lid retains its original motion.
+ const sage=0xa3b18a;
+ for(const side of [1,-1]){
+  const unit=side*.031;
+  const xy=(x,z)=>[(x-80)*unit,(z-80)*unit];
+  const trace=[[140,24],[52,24],[19,57],[19,67],[32,80],[60,80]];
+  for(let i=1;i<trace.length;i++)line(lid,...xy(...trace[i-1]),...xy(...trace[i]),1.27,.372,sage);
+  line(lid,...xy(115,51),...xy(63,51),1.27,.372,sage);
+  for(const [x,z,r] of [[140,24,13],[115,51,11],[60,80,12]]){
+   const [u,v]=xy(x,z);
+   cyl(lid,u,1.27,v,r*.031,.02,sage,16);
+  }
+ }
  // City foundations grow directly from the die, with actual roads and intersections.
  box(roads,0,.78,0,10.05,.09,10.05,0x668373);
  function road(x,z,w,d){box(roads,x,.87,z,w,.04,d,C.road);if(w>d){for(let i=-w/2+.3;i<w/2;i+=.55)box(roads,x+i,.912,z,.25,.009,.025,0xd4c9a0);}else{for(let i=-d/2+.3;i<d/2;i+=.55)box(roads,x,.912,z+i,.025,.009,.25,0xd4c9a0);}}
@@ -53,7 +64,7 @@ function model(low=false){
  // Industry — fabrication halls, loading bays and utility tanks.
  building(-2.48,3.54,3.4,1.50,.63,"factory");building(1.92,3.53,2.3,1.46,.67,"factory");for(let i=0;i<3;i++){cyl(city,3.45+i*.43,Y,3.57,.17,.53,0xb2c1bd,14);cyl(city,3.45+i*.43,Y+.53,3.57,.19,.055,0xdce3d8,14);cyl(city,3.45+i*.43,Y+.585,3.57,.08,.09,0x586866,10);}
  for(let x=-3.9;x<=-1.1;x+=.55)box(city,x,Y+.01,4.45,.36,.015,.24,0x6c7d73);for(let i=0;i<3;i++)tree(.61+i*.85,4.40,.7);
- cyl(city,0,Y,-1.11,.20,.13,0xc6d2c7,18);cyl(city,0,Y+.13,-1.11,.13,.035,0x00c39a,18);
+ cyl(city,0,Y,-1.11,.20,.13,0xc6d2c7,18);cyl(city,0,Y+.13,-1.11,.13,.035,0xa3b18a,18);
  for(let z of [-4,-2.2,.1,1.5,3.2,4.2])for(let s of [-1,1]){cyl(city,s*.58,Y,z,.017,.38,0x66736e,6);box(city,s*.58,Y+.38,z,.11,.035,.045,0xdce3d8);}
  // Vehicles and signal pulses are modeled objects; position changes with time/scroll.
  box(car,0,0,0,.16,.055,.32,0x171f23);box(car,0,.055,0,.145,.08,.29,0xe6e5db);box(car,0,.135,-.025,.12,.052,.15,0x29464e);for(let x of [-.077,.077])for(let z of [-.10,.10])box(car,x,.005,z,.04,.06,.068,0x162329);
