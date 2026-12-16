@@ -74,7 +74,21 @@ module.exports = async (req,res) => {
       return ok({uid,company:company[0],profile:me[0],admin});
     }
     if(b.action==='profile'){
-      const data={id:uid,goal:b.goal||'Explore',name:c.field(b.name,80,2),headline:c.field(b.headline,120,3),skills:c.field(b.skills,240,2),bio:c.field(b.bio,800),location:c.field(b.location??"",100),availability:c.field(b.availability??"",80),website:website(b.website)};
+      const data={id:uid,goal:b.goal||'Explore'};
+      // Onboarding sends only the required fields. Omit absent optional columns
+      // so inserts use defaults and retries cannot clear existing profile details.
+      for(const [key,label,min,max] of [
+        ['name','Display name',2,80],['headline','Headline',3,120],['skills','Skills or interests',2,240],
+        ['bio','Bio',0,800],['location','Location',0,100],['availability','Availability',0,80]
+      ]){
+        if(!min&&b[key]===undefined)continue;
+        try{data[key]=c.field(b[key],max,min);}
+        catch{return send(400,label+' must contain '+(min?min+'–':'at most ')+max+' characters.');}
+      }
+      if(b.website!==undefined){
+        try{data.website=website(b.website);}
+        catch{return send(400,'Use a valid HTTPS website address without login details or leave it blank.');}
+      }
       if(b.cover!==undefined){
         if(!['wafer','die','engineering','fabrication','city'].includes(b.cover))return send(400,'Unknown cover.');
         data.cover=b.cover;
