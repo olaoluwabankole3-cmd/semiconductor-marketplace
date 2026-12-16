@@ -184,3 +184,23 @@ test('founder calculator uses hypothetical values only, rejects invalid data and
  context.resetEstimate();
  assert.equal($('model-count').value,'');
 });
+test('phone navigation, account actions and feed search respect session and permissions',async()=>{
+ const nodes={},document={querySelector:s=>nodes[s]??={showModal(){this.open=true},close(){this.open=false}},addEventListener(){}};
+ await vm.runInNewContext(src+`
+ (async()=>{
+  me={uid:'u',profile:{name:'<script>',headline:'Label',goal:'Explore'}};
+  center={unread:125};showTools();
+  assert.match(account.innerHTML,/99\\+/);
+  assert.match(navigation('Inbox',125),/125 unread/);
+  assert.match(navigation('Network'),/mobile-mark/);
+  await act('account');assert.doesNotMatch($('#editor').innerHTML,/founder\\/|<script>/);
+  me.admin=true;await act('account');assert.match($('#editor').innerHTML,/founder\\//);
+  let expanded=false,focused=false;
+  const form=$('.stream form[role=search]');
+  form.classList={toggle(){return expanded=!expanded}};
+  form.querySelector=()=>({focus(){focused=true}});
+  $('[data-action=searchToggle]').setAttribute=(attr,val)=>assert.equal(String(expanded),val);
+  await act('searchToggle');assert.ok(focused&&expanded);
+  await act('searchToggle');assert.equal(expanded,false);
+ })()`,{document,window:{addEventListener(){}},assert});
+});

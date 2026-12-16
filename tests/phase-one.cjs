@@ -5,10 +5,10 @@ const bin=require('@sparticuz/chromium');
 const fs=require('node:fs'),assert=require('node:assert/strict');
 const origin='https://test.invalid';
 (async()=>{
- const browser=await chromium.launch({args:bin.args,executablePath:await bin.executablePath(),headless:true});
+ const browser=await chromium.launch({args:bin.args.filter(arg=>arg!=='--single-process'),executablePath:await bin.executablePath(),headless:true});
  try{
- for(const width of [320,375,390,700,768,1024,1366]){
-  const page=await browser.newPage({viewport:{width,height:815},isMobile:width<=700,hasTouch:width<=700});
+ for(const width of [320,360,375,390,414,430,700,768,1024,1366]){
+  const page=await browser.newPage({viewport:{width,height:width===320?568:815},isMobile:width<=700,hasTouch:width<=700});
   const errors=[];
   page.setDefaultTimeout(2800);
   page.on('pageerror',e=>errors.push(e.message));
@@ -16,6 +16,7 @@ const origin='https://test.invalid';
   await page.route('**/*',async route=>{
     const url=new URL(route.request().url());
     if(url.origin!==origin)return route.abort();
+    if(url.pathname==='/api/founder')return route.fulfill({json:{authenticated:false}});
     if(url.pathname==='/api/member'){
       const b=route.request().postDataJSON();
       if(b.action==='state'&&!user)return route.fulfill({status:401,json:{message:'Sign in to continue.'}});
@@ -51,14 +52,40 @@ const origin='https://test.invalid';
    await page.fill('[name=headline]','Verification engineer');await click('[data-action=skill]');
    await click('form button.primary');await click('#view [data-id=Home]');
    await page.waitForSelector('.home');await check('home');
+   if(width<=700){
+    const layout=await page.evaluate(()=>({
+     feed:document.querySelector('.feedhead').getBoundingClientRect().bottom,
+     dock:document.querySelector('nav').getBoundingClientRect().top,
+     icons:document.querySelectorAll('nav button .mobile-mark').length,
+     controls:[...document.querySelectorAll('nav button, #account button')].filter(b=>b.offsetWidth>0).map(b=>[b.offsetWidth,b.offsetHeight])
+    }));
+    assert.ok(layout.feed<layout.dock&&layout.icons>=5&&layout.controls.every(([w,h])=>w>=44&&h>=44),JSON.stringify(layout));
+   }
+   if(width<=700){
+    assert.equal(await page.locator('nav button:visible').count(),5);
+    assert.equal(await page.locator('nav .phone-badge:visible').count(),1);
+    await click('[data-action=account]');await check('account');
+    await page.waitForSelector('dialog a[href="/founder/"]');await click('#dismiss');
+    await click('[data-action=searchToggle]');await check('expanded search');
+    await page.fill('.stream input[name=search]','RTL');
+    await click('[data-action=searchToggle]');
+    assert.ok(await page.locator('.stream input[name=search]').isHidden());
+   }
    await open('Profile');await click('[data-action=edit]');await check('preview');
    await page.fill('dialog [name=name]','New name');assert.equal(await page.textContent('#preview-name'),'New name');
    await click('#dismiss');await page.goto(origin+'/tour/index.html');
    await page.waitForSelector('.home');await check('tour');
+   await click('[data-action=bid]');await check('bid sheet');await click('#dismiss');
+   await click('[data-action=applyJob]');await check('application');await click('#dismiss');
+   await click('[data-action=course]');await check('course');await click('#dismiss');
    for(const name of ['Network','Companies','Marketplace','Industry','Careers','Academy','Saved','Profile','Inbox'])await open(name);
    await click('[data-action=thread]');await page.fill('dialog textarea','Draft text');
    await click('#dismiss');await click('[data-action=thread]');
    assert.equal(await page.inputValue('dialog textarea'),'Draft text');await check('thread');
+   await click('#dismiss');
+   await page.goto(origin+'/founder/index.html');
+   await page.evaluate(()=>{document.querySelector('#dashboard').hidden=false;document.querySelector('#scenario').open=true;});
+   await check('founder scenario');
    console.log('PASS SAGE width '+width);
   }catch(e){console.error('FAIL SAGE width '+width,errors,e.message.slice(0,300));process.exitCode=1;}
   await page.close();

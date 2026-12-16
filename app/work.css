@@ -326,3 +326,10 @@ textarea[name=lessons]{min-height:200px}
 .activity-item.unread{background:#f2f5ee;border-left:4px solid var(--green)}
 .activity-item span{font-size:.9rem;color:var(--green)}
 .activity-item button{text-align:left;justify-self:start;padding:6px 0;white-space:normal;overflow-wrap:anywhere;max-width:100%}
+
+/* Narrow-screen controls are enabled in mobile.css. */
+.phone-only,.phone-badge,.mobile-mark{display:none}
+.account-sheet{display:grid;gap:8px}
+.account-sheet .by{margin-bottom:14px}
+.account-sheet button,.account-sheet a{text-align:left;min-height:46px;border-radius:12px;padding:12px 14px;background:#f2f5ee}
+.account-sheet button[data-action=logout]{color:#8d4026;background:#fcf3ee}

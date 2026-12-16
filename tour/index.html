@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="robots" content="noindex,nofollow">
 <title>Interactive tour · SAGE</title>
 
@@ -12,10 +12,11 @@
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/assets/sage-touch.png">
 <link rel="stylesheet" href="/assets/sage.css">
+<link rel="stylesheet" href="/app/mobile.css" media="(max-width: 700px)">
 </head>
 <body>
 <header><a href="/tour/"><img src="/assets/logo.svg" width="145" height="36" alt="SAGE"></a><div id="account"></div></header>
 <aside class="practice"><strong>Interactive tour</strong><a href="/tour/brief.html">Investor overview ↗</a><span>Fictional data · Changes disappear on refresh. Use sample information only.</span></aside>
 <main><nav aria-label="Workspace"></nav><p role="status" id="status">Checking your session…</p><section id="view"></section></main>
-<dialog><button id="dismiss" aria-label="Close">×</button><div id="editor"></div><p role="alert"></p></dialog>
+<dialog aria-label="Workspace panel"><div class="sheet-bar"><button id="dismiss" aria-label="Close">×</button></div><div id="editor"></div><p role="alert"></p></dialog>
 </body></html>

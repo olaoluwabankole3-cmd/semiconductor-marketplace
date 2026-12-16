@@ -21,7 +21,11 @@ const field=(name,label,max,min=0,value='',type='text')=> {
 };
 const form=(action,body,label,id='')=>`<form method="post" data-action="${action}" data-id="${esc(id)}">${body}<button class="primary">${label}</button></form>`;
 let me,section='Home',offset=0,person,busy=false;
-const notice=s=>$(modal.open?'[role=alert]':'#status').textContent=s;
+function notice(s){
+ const node=$(modal.open?'[role=alert]':'#status');
+ node.textContent=s;
+ if(s)node.scrollIntoView?.({block:'nearest'});
+}
 const tour=typeof window.sampleWorkspace==='function'||(typeof location!=='undefined'&&location.pathname.startsWith('/tour/'));
 async function api(action,data={}){
  if(tour){if(!window.sampleWorkspace)throw Error('Tour unavailable. Reload to try again.');return window.sampleWorkspace(action,data);}
@@ -70,13 +74,14 @@ function gate(mode='login'){
    activate:['Activate invitation','Use the email approved by the founder and a password of at least 12 characters.','Confirm by email'],
    login:['Welcome back','Sign in with your email or username.','Sign in →']
  }[mode];
- const identity=login?field('email','Username or email',254,3):legacy?field('email','Email',254,3,'','email'):field('username','Email or username',254,3);
+ const identityInput=login?field('email','Username or email',254,3):legacy?field('email','Email',254,3,'','email'):field('username','Email or username',254,3);
+ const identity=identityInput.replace('<input ','<input autocapitalize="none" spellcheck="false" autocomplete="username" ');
  const mailbox=emailCodes&&(register||recover)?'<div id="mail-check" hidden><p class="hint">'+(register?'Verify this address with an email code before joining.':'For verified accounts, use an email code instead of the private recovery code.')+'</p>'+'<p class="hint">Resend delivers your one-time code. It expires in 10 minutes.</p>'+btn('sendCode','Email me a code',mode)+'<label>Email code<input name="emailCode" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" disabled></label><p id="delivery" role="status"></p></div>':'';
  const confirm=register?'<label class="consent"><input type="checkbox" name="accepted" required><span>I understand my profile and listings are visible to members. I’ve read the <a href="/app/privacy.html" target="_blank" rel="noopener">data notice ↗</a>.</span></label>':'';
  view.innerHTML=`<div class="gate"><div class="art"><small>SAGE / Member beta</small><h1>One industry.<br>Infinite possibilities.</h1><p>Find a design partner, share your work and meet the people behind the silicon.</p></div>
  <div><small>${register?'01 / Account':'SAGE members'}</small><h2>${heading}</h2><p>${description}</p>
  ${form(mode,identity+mailbox+(register&&!emailCodes?'<p class="hint">Your email stays private. We don’t verify it or send reset emails. Save the recovery code on the next screen.</p>':'')+(recover?field('code','Private recovery code',64,40):'')+
- field('password',login?'Password':'New password',login?256:72,login?1:12,'','password')+(login?'':'<label class="consent"><input type="checkbox" id="show-pass"> Show password</label>')+confirm,label)}
+ field('password',login?'Password':'New password',login?256:72,login?1:12,'','password').replace('<input ','<input autocomplete="'+(login?'current-password':'new-password')+'" ')+(login?'':'<label class="consent"><input type="checkbox" id="show-pass"> Show password</label>')+confirm,label)}
  <div class="alternatives">${login?btn('signup','Create an account')+btn('recoverView','Recover account'):btn('gate','Back to sign in')}</div><a class="hint" href="/tour/">Try the sample workspace ↗</a></div></div>`;
  const user=$('form input');
  user.autocomplete='username';user.autocapitalize='none';user.spellcheck=false;
@@ -189,13 +194,47 @@ function resourceShelf(){
    (status?'<form class="progress" data-action="library" data-id="'+key+'"><select name="status" aria-label="Progress for '+title+'">'+['Saved','In progress','Done','Remove'].map(s=>'<option '+(s===status?'selected':'')+'>'+s+'</option>').join('')+'</select><button>Update</button></form>':btn('bookmark','Save resource +',key))+'</article>';
  }).join('')+'</div></section>';
 }
+// Labels remain visible alongside the icons. Paths are fixed artwork.
+const marks={
+ Home:'M3 10 12 3l9 7v10H15v-7H9v7H3Z',
+ Network:'M15 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M3 21a8 7 0 0 1 16 0M18 5q5 3 0 6M20 15q3 2 2 5',
+ Inbox:'M3 5h18v14H3zM3 6l9 7 9-7',
+ Profile:'M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0Z',
+ More:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+ Marketplace:'M3 10l2-6h14l2 6q-2 4-6 1-3 3-6 0-4 3-6-1M5 13v8h14v-8M10 21v-5h4v5',
+ Academy:'M2 9l10-5 10 5-10 5zM6 12v5q6 5 12 0v-5M22 9v7',
+ Careers:'M3 7h18v14H3zM9 7V3h6v4M3 12q9 5 18 0M12 13v3',
+ Companies:'M4 21V3h10v18M14 10h6v11M2 21h20M8 8h2M8 12h2M8 16h2',
+ Industry:'M3 21V9l6 4V9l6 4V4h4l2 17zM7 17h1M12 17h1M17 17h1',
+ Saved:'M5 3h14v18l-7-5-7 5z',
+ Activity:'M5 10a7 7 0 0 1 14 0q0 5 2 7H3q2-2 2-7M10 20q2 2 4 0',
+ Search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6'
+};
+const icon=key=>'<svg class="mobile-mark" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+marks[key]+'"/></svg>';
+const badge=n=>n?'<span class="phone-badge" aria-hidden="true">'+(n>99?'99+':Number(n))+'</span>':'';
+function navContent(key,count){
+ const unread=key==='Inbox'?count:0;
+ return icon(key)+'<span class="full-label">'+key+(unread?' · '+Number(unread):'')+'</span><span class="phone-only">'+key+'</span>'+badge(unread);
+}
+function navigation(key,count){
+ return '<button type="button" class="'+(key==='More'?'all-menu':key===section?'active':'')+'" data-action="'+(key==='More'?'menu':'tab')+'" data-id="'+key+'"'+
+ (key==='Inbox'&&count?' aria-label="Inbox · '+Number(count)+' unread"':'')+'>'+navContent(key,count)+'</button>';
+}
+function phoneAccount(count){
+ return '<button type="button" class="phone-only bell" data-action="updates" aria-label="Notifications'+(count?', '+count+' unread':'')+'">'+icon('Activity')+badge(count)+'</button>'+
+ '<button type="button" class="phone-only profile-key" data-action="account" aria-label="Account menu">'+face(me.profile)+'</button>';
+}
 function showTools(){
- if(tour||!me?.profile)return;
+ if(!me?.profile)return;
+ if(tour){account.innerHTML=btn('updates','Activity')+btn('restart','Reset tour')+phoneAccount(center.unread);return;}
  const newCount=(center.events||[]).filter(e=>e.fresh).length+(center.unread||0);
  document.title=(newCount?'('+newCount+') ':'')+baseTitle;
  const inbox=nav.querySelector?.('[data-id="Inbox"]');
- if(inbox)inbox.textContent=center.unread?'Inbox · '+center.unread:'Inbox';
- account.innerHTML=(me.admin?'<a href="/founder/">Founder dashboard</a>':'')+btn('updates','Activity'+(newCount?' · '+newCount:''))+btn('help','Help')+btn('logout','Sign out');
+ if(inbox){
+  inbox.innerHTML=navContent('Inbox',center.unread);
+  inbox.setAttribute?.('aria-label',center.unread?'Inbox · '+center.unread+' unread':'Inbox');
+ }
+ account.innerHTML=(me.admin?'<a href="/founder/">Founder dashboard</a>':'')+btn('updates','Activity'+(newCount?' · '+newCount:''))+btn('help','Help')+btn('logout','Sign out')+phoneAccount(newCount);
 }
 let checking=false,checkedAt=0;
 async function checkActivity(){
@@ -302,7 +341,7 @@ async function comments(id,skip=0){
 }
 function feedTools(){
  const active=filters.following?'following':filters.mine?'mine':'all';
- return '<div class="feedtools">'+[['all','Latest'],['following','Following'],['mine','My posts']].map(([key,name])=>btn('feed',name,key,key===active?'selected':'')).join('')+'</div>';
+ return '<div class="feedtools">'+[['all','Latest'],['following','Following'],['mine','My posts']].map(([key,name])=>btn('feed',name,key,key===active?'selected':'')).join('')+'<button type="button" class="phone-only" data-action="searchToggle" aria-label="Search activity" aria-expanded="'+Boolean(filters.search||filters.companyId||filters.entryId)+'">'+icon('Search')+'</button></div>';
 }
 function stageTools(){
 
@@ -327,7 +366,7 @@ function searchBar(){
  if(section==='Profile')return '';
  const network=['Network','Companies'].includes(section);
  const market=section==='Marketplace';
- return `<form data-action="search" class="filters" role="search">
+ return `<form data-action="search" class="filters ${filters.search||filters.companyId||filters.entryId?'expanded':''}" role="search">
  <input name="search" type="search" aria-label="Search ${section}" maxlength="64" value="${esc(filters.search)}" placeholder="${network?'Name, expertise or tool':market?'Search briefs, IP and services':'Search titles and descriptions'}">
  ${section==='Industry'?'<select name="specialty" aria-label="Capability"><option value="">All capabilities</option>'+['Fabrication','Packaging','Testing','Design','Equipment'].map(v=>'<option '+(filters.specialty===v?'selected':'')+'>'+v+'</option>').join('')+'</select>':''}
  ${market?`<select name="category" aria-label="Listing type"><option value="">All types</option>${['Request','Service','IP'].map((v,i)=>`<option value="${v}" ${filters.category===v?'selected':''}>${['Design briefs','Services','IP'][i]}</option>`).join('')}</select>`:''}
@@ -364,6 +403,8 @@ async function thread(id,offset=0){
  ${form('message',field('message','Reply',1200,1,drafts.get(id)||'','area')+'<div class="row"><span class="hint">Draft kept in this tab until reload</span><output id="remaining">'+(1200-(drafts.get(id)||'').length)+' left</output></div>','Send reply',id)}`);
  const list=$('.messages');
  list.scrollTop=list.scrollHeight;
+ if(window.matchMedia?.('(max-width:700px)').matches&&rows.length>2&&!offset&&!p.pending_review)
+  modal.scrollTop=modal.scrollHeight;
 }
 
 
@@ -438,8 +479,9 @@ function stageForm(p,stages){
  return `<form data-action="stage" class="progress" data-id="${p.id}"><select name="stage" aria-label="Proposal stage">${stages.map(v=>`<option value="${v}" ${v===p.stage?'selected':''}>${esc(stageLabel({...p,stage:v}))}</option>`).join('')}</select><button>Update stage</button></form>`;
 }
 function overview(counts){
+ const compact={published:'Posts',saved:'Saved',threads:'Chats',unread:'Unread'};
  const metrics=[['published','Live posts','mine','Home'],['saved','Saved items','tab','Saved'],['threads','Conversations','tab','Inbox'],['unread','Unread threads','tab','Inbox']];
- return `<div class="metrics">${metrics.map(([k,label,action,id])=>`<button data-action="${action}" data-id="${id}"><span>${label} ↗</span><strong>${counts[k]??'–'}</strong></button>`).join('')}</div>
+ return `<div class="metrics">${metrics.map(([k,label,action,id])=>`<button data-action="${action}" data-id="${id}"><span class="full-label">${label} ↗</span><span class="phone-only">${compact[k]}</span><strong>${counts[k]??'–'}</strong></button>`).join('')}</div>
  <div class="row feedhead"><h2>${filters.mine?'Your posts':filters.companyId?'Company listings':'Community activity'}</h2>${btn('create','+ Write a post','','primary')}</div>`;
 }
 function empty(){
@@ -497,7 +539,7 @@ async function render(){
  const p=profile?(person?(await api('person',{id:person})).profile:me.profile):null;
  const {rows,more,counts={},spotlight}=await api('browse',{view:profile?'Portfolio':section,offset,owner,...filters});
  center=counts;showTools();
- nav.innerHTML=Object.keys(sections).map(k=>btn('tab',k==='Inbox'&&counts.unread?'Inbox · '+counts.unread:k,k,k===section?'active':'')).join('')+btn('menu','More','','all-menu');
+ nav.innerHTML=Object.keys(sections).map(k=>navigation(k,counts.unread)).join('')+navigation('More');
  let action='';
  if(profile&&owner===me.uid)action=btn('edit','Edit profile')+btn('create','Add project +','','primary');
  else if(profile)action=follow(p);
@@ -521,7 +563,7 @@ async function render(){
  if(menu&&!['Home','Network','Inbox','Profile'].includes(section)){
   menu.classList.add('active');menu.setAttribute('aria-label','More sections, viewing '+section);
  }
- window.scrollTo(0,0);
+ if(!modal.open)window.scrollTo(0,0);
 }
 async function start(){
  me=await api('state');
@@ -538,7 +580,18 @@ async function act(action,id,data){
    if(tags.join(', ').length<=240)input.value=tags.join(', ');
    input.focus();return;
  }
- case 'menu':return openEditor('<h2>Workspace</h2><div class="all-sections">'+Object.keys(sections).map(k=>btn('navigate',k,k,k===section?'active':'')).join('')+'</div>');
+ case 'account':return openEditor('<div class="account-sheet"><div class="by">'+face(me.profile)+'<div><strong>'+esc(me.profile.name)+'</strong><p>'+esc(me.profile.headline)+'</p></div></div>'+
+ btn('navigate','My profile','Profile')+btn('navigate','Saved items','Saved')+
+ (tour?btn('restart','Reset tour'):(me.admin?'<a href="/founder/">Founder dashboard ↗</a>':'')+btn('help','Help & privacy')+btn('logout','Sign out'))+'</div>');
+ case 'menu':return openEditor('<small>SAGE / Explore</small><h2>Workspace</h2><div class="all-sections">'+
+ ['Marketplace','Academy','Careers','Industry','Companies','Saved','Home','Network','Inbox','Profile'].map(k=>'<button type="button" data-action="navigate" data-id="'+k+'" class="'+(k===section?'active':'')+'">'+icon(k)+k+'</button>').join('')+'</div>');
+ case 'searchToggle':{
+   const form=$('.stream form[role=search]'),toggle=$('[data-action=searchToggle]');
+   const visible=form.classList.toggle('expanded');
+   toggle.setAttribute('aria-expanded',String(visible));
+   if(visible)form.querySelector('input').focus();
+   return;
+ }
  case 'navigate':modal.close();return act('tab',id);
  case 'updates':return updates();
  case 'activityFilter':return activityPanel(id==='unread');
@@ -590,7 +643,7 @@ async function act(action,id,data){
  case 'companyEditor':return openEditor(companyForm(me.company));
  case 'mine':filters={mine:true};section='Home';offset=0;break;
  case 'companyPosts':filters={companyId:id};section='Home';offset=0;break;
- case 'save':await api('track',{id,status:'Saved'});break;
+ case 'save':{const y=window.scrollY;await api('track',{id,status:'Saved'});await render();window.scrollTo(0,y);return;}
  case 'track':await api('track',{id,status:data.status});offset=0;break;
  case 'stage':await api('stage',{id,stage:data.stage});await thread(id);await render();return;
  case 'edit':return openEditor(profileEditor(me.profile));
@@ -661,6 +714,23 @@ async function run(task){
  const submitting=document.querySelector('button[type=submit]:focus,form button:not([type]):focus');
  if(submitting)submitting.disabled=true;
  try{await task();}catch(e){notice(e.message);}finally{busy=false;if(submitting)submitting.disabled=false;}
+}
+// A virtual keyboard may cover the layout viewport on mobile Safari.
+const viewport=window.visualViewport;
+if(viewport){
+ const adjustViewport=()=>{
+  const focused=document.activeElement?.matches('input,textarea');
+  const covered=focused&&window.innerWidth<=700&&window.innerHeight-viewport.height>120&&viewport.scale===1;
+  document.body.classList.toggle('keyboard-open',Boolean(covered));
+  if(!covered)return;
+  document.body.style.setProperty('--visible-height',viewport.height+'px');
+  document.body.style.setProperty('--visible-top',viewport.offsetTop+'px');
+  const box=document.activeElement.getBoundingClientRect();
+  if(box.bottom>viewport.height+viewport.offsetTop||box.top<viewport.offsetTop+54)
+   document.activeElement.scrollIntoView({block:'center'});
+ };
+ viewport.addEventListener('resize',adjustViewport);
+ document.addEventListener('focusout',()=>requestAnimationFrame(adjustViewport));
 }
 $('#dismiss').onclick=()=>modal.close();
 document.addEventListener('click',e=>{
