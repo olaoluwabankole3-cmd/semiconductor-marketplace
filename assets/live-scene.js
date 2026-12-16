@@ -29,6 +29,11 @@ function model(low=false){
   const xy=(x,z)=>[(x-80)*unit,(z-80)*unit];
   const trace=[[140,24],[52,24],[19,57],[19,67],[32,80],[60,80]];
   for(let i=1;i<trace.length;i++)line(lid,...xy(...trace[i-1]),...xy(...trace[i]),1.27,.372,sage);
+  // Close the bevel gaps where adjoining rectangular strokes meet.
+  for(const point of trace.slice(1,-1)){
+   const [x,z]=xy(...point),r=.186;
+   face(lid,[[x-r,1.27,z],[x,1.27,z-r],[x+r,1.27,z],[x,1.27,z+r]],[0,1,0],sage,.35);
+  }
   line(lid,...xy(115,51),...xy(63,51),1.27,.372,sage);
   for(const [x,z,r] of [[140,24,13],[115,51,11],[60,80,12]]){
    const [u,v]=xy(x,z);
@@ -94,7 +99,9 @@ function webgl(canvas,m){
  return {render,kind:"WebGL"};
 }
 
-function fallback(canvas,m,M){let ctx=canvas.getContext("2d");if(!ctx)throw Error("Canvas unavailable");let sun=M.norm([-.65,1,-.45]);function render(c,parts){ctx.fillStyle="#071318";ctx.fillRect(0,0,canvas.width,canvas.height);let faces=[];for(const o of parts)for(const f of m.groups[o.name].faces){let vs=f.v.map(v=>v.map((x,i)=>(x-o.pivot[i])*o.scale[i]+o.pivot[i]+o.offset[i])),n=M.norm(f.n.map((x,i)=>x/Math.max(.001,o.scale[i])));if(M.dot(n,M.sub(c.eye,vs[0]))<=0)continue;let pp=vs.map(v=>M.project(v,c));if(pp.some(v=>v[2]<.1||v.some(x=>!Number.isFinite(x))))continue;let z=pp.reduce((s,v)=>s+v[2],0)/pp.length,shade=.47+Math.max(0,M.dot(n,sun))*.49+Math.max(0,n[1])*.13;faces.push({pp,z,col:"rgb("+f.rgb.map(x=>Math.round(Math.min(1,x*shade)*255)).join(",")+")"});}faces.sort((a,b)=>b.z-a.z);for(let f of faces){ctx.beginPath();f.pp.forEach((v,i)=>i?ctx.lineTo(v[0],v[1]):ctx.moveTo(v[0],v[1]));ctx.closePath();ctx.fillStyle=f.col;ctx.fill();}}return {render,kind:"Canvas geometry"};}
+// Canvas has no depth buffer. Paint the raised lid over the die, then its
+// brushed surface and etched artwork in model order, independent of camera angle.
+function fallback(canvas,m,M){let ctx=canvas.getContext("2d");if(!ctx)throw Error("Canvas unavailable");let sun=M.norm([-.65,1,-.45]);function render(c,parts){ctx.fillStyle="#071318";ctx.fillRect(0,0,canvas.width,canvas.height);let faces=[],lidFaces=[];for(const o of parts)for(const f of m.groups[o.name].faces){let vs=f.v.map(v=>v.map((x,i)=>(x-o.pivot[i])*o.scale[i]+o.pivot[i]+o.offset[i])),n=M.norm(f.n.map((x,i)=>x/Math.max(.001,o.scale[i])));if(M.dot(n,M.sub(c.eye,vs[0]))<=0)continue;let pp=vs.map(v=>M.project(v,c));if(pp.some(v=>v[2]<.1||v.some(x=>!Number.isFinite(x))))continue;let z=pp.reduce((s,v)=>s+v[2],0)/pp.length,shade=.47+Math.max(0,M.dot(n,sun))*.49+Math.max(0,n[1])*.13;(o.name==="lid"?lidFaces:faces).push({pp,z,col:"rgb("+f.rgb.map(x=>Math.round(Math.min(1,x*shade)*255)).join(",")+")"});}faces.sort((a,b)=>b.z-a.z);faces.push(...lidFaces);for(let f of faces){ctx.beginPath();f.pp.forEach((v,i)=>i?ctx.lineTo(v[0],v[1]):ctx.moveTo(v[0],v[1]));ctx.closePath();ctx.fillStyle=f.col;ctx.fill();}}return {render,kind:"Canvas geometry"};}
 
 function qualityPolicy(width,height,dpr,weak,gpu,mode,quality=1){
  const w=Math.max(1,width),h=Math.max(1,height);
