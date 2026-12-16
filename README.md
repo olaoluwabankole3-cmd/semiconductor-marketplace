@@ -20,7 +20,7 @@ Self-service accounts use reserved internal Auth aliases under members.fusein.in
 
 Run node --test tests/*.test.cjs tests/intake.test.cjs. Test SQL files use temporary fixtures and roll back. Run them on a disposable or prelaunch project only. tests/hosted-beta.cjs is an explicitly opt-in integration script and creates a real temporary QA account which requires cleanup. The default build runs only a read-only connection check.
 
-Member signups, profiles, company pages, posts, private proposals and support tickets are live. External resources, applications, and course progress are self-reported. Contracts, payments, proprietary file hosting and native course delivery remain outside the beta.
+Member signups, profiles, company pages, posts, private proposals and support tickets are live. Apply database/phase_two.sql after all Phase 1 migrations. This adds quoted bids, milestone decisions, private applications with HTTPS links, versioned company reviews and short text courses. Progress records reflect member actions. Contracts, payments and proprietary file hosting remain outside the beta.
 
 Email logins use a normalized identifier hashed into the reserved em_ namespace. Keep the mapping stable. Never use it as proof of mailbox ownership, for contact, or for automatic account linking. Existing invited emails route to the original login. Before issuing new invitations check for an existing email alias to avoid shadowing a self-service account.
 

@@ -299,3 +299,25 @@ header :focus-visible,.hero :focus-visible{outline-color:#dde5d7}
  .panel{padding:20px}
 }
 .crop[hidden]{display:none}
+
+/* Project quotes, delivery review and course reader */
+.terms,.course-card,.quote{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin:14px 0}
+.terms,.course-card,form[data-action=milestone]{background:#f2f5ee;padding:16px;border-radius:16px;border:1px solid var(--line)}
+.terms strong{font-size:1.18rem;color:var(--green);font-variant-numeric:tabular-nums}
+.terms span{font-size:.85rem}
+.quote label{flex:1 1 100px;min-width:0;margin:0}
+.quote label:nth-child(2){flex-grow:2;flex-basis:140px}
+.quote input,.quote select{min-width:0;width:100%}
+.steps{padding-left:26px;overflow-wrap:anywhere}
+.steps li{padding:5px 8px;border-left:2px solid var(--line)}
+.steps .current{border-color:var(--green);font-weight:700}
+.steps .done{color:var(--green);border-color:var(--lime)}
+form[data-action=milestone]{margin:12px 0}
+.course-card button{margin-left:auto}
+progress{display:block;width:100%;height:10px;accent-color:var(--green);margin:12px 0}
+.course-card progress{flex:1 1 100px;margin:0}
+details.lesson{border-top:1px solid var(--line);padding:16px 0;overflow-wrap:anywhere}
+.lesson summary{cursor:pointer;font-weight:700;color:var(--green)}
+.lesson p{white-space:pre-wrap;margin:12px 0}
+textarea[name=lessons]{min-height:200px}
+@media(max-width:520px){.quote label:nth-child(2){flex-basis:100%}.course-card button{width:100%}}

@@ -24,14 +24,22 @@ window.sampleWorkspace=(()=>{
   entry('service','Service','lin','Design for test review','A structured review of scan strategy and production test coverage.','lin'),
   entry('mine','Request',uid,'Review a verification curriculum','Seeking a technical reviewer for three hands-on lessons in digital verification.')
  ];
- let serial=0,threads=[{id:'incoming',entry:'mine',sender:'sam',message:'I can review the three labs this week. Should I focus on coverage or debugging?',created_at:ago(45),activity_at:ago(45),stage:'New',replies:[],receipts:[]}];
+ let serial=0,threads=[{id:'incoming',entry:'mine',sender:'sam',message:'I can review the three labs this week. Should I focus on coverage or debugging?',created_at:ago(45),activity_at:ago(45),stage:'New',amount:450,currency:'USD',days:5,plan:['Lab review','Final feedback report'],checkpoint:0,pending_review:false,chosen:false,replies:[],receipts:[]}];
  const tracking=new Map([['class','Learning'],['role','Saved']]);
  const profile=id=>people.find(p=>p.id===id);
  const company=id=>companies.find(c=>c.id===id);
  const listing=id=>posts.find(e=>e.id===id);
+ const progress=new Map();
+ listing('class').lessons=[
+ 'Set the clock target\nA 100 MHz clock has a 10 ns period. Write the period for a 200 MHz clock before you run synthesis.',
+ 'Synthesize the design\nChoose your top module and target library. After synthesis, inspect the log for missing modules and unintended latches.',
+ 'Read a setup report\nSubtract data arrival time from required time. If the data arrives at 10.2 ns and is required at 9.8 ns, slack is −0.4 ns.',
+ 'Test a fix\nTry a pipeline register on a long combinational path. Check the new latency in simulation, then compare setup and hold reports under the same constraints.'
+ ];
  const liked=new Set(),comments=[];
  posts.forEach((p,i)=>p.created_at=ago(20+i*35));
- const expand=e=>({...e,appreciations:[{count:Number(liked.has(e.id))}],liked:liked.has(e.id)?[{}]:[],discussion:[{count:comments.filter(c=>c.entry===e.id).length}],profiles:profile(e.owner),companies:company(e.company),tracking:tracking.has(e.id)?[{status:tracking.get(e.id)}]:[]});
+ const expand=e=>({...e,lesson_count:e.lessons?.length||0,course_progress:progress.has(e.id)?[{done:progress.get(e.id)}]:[],
+  proposals:threads.filter(t=>t.entry===e.id).map(({id,stage,chosen})=>({id,stage,chosen})),appreciations:[{count:Number(liked.has(e.id))}],liked:liked.has(e.id)?[{}]:[],discussion:[{count:comments.filter(c=>c.entry===e.id).length}],profiles:profile(e.owner),companies:company(e.company),tracking:tracking.has(e.id)?[{status:tracking.get(e.id)}]:[]});
  const expandThread=t=>({...t,profiles:profile(t.sender),entries:expand(listing(t.entry)),replies:t.replies.slice(-1)});
  const counts=()=>({published:posts.filter(e=>e.owner===uid&&!e.closed).length,saved:tracking.size,threads:threads.length,unread:threads.filter(t=>t.sender!==uid&&!t.receipts.length).length});
  return async function simulate(action,b={}){
@@ -56,11 +64,12 @@ window.sampleWorkspace=(()=>{
     let rows;
     if(b.view==='Network')rows=people;
     else if(b.view==='Companies')rows=companies;
-    else if(b.view==='Inbox')rows=threads.filter(r=>!b.stage||r.stage===b.stage).sort((a,b)=>b.activity_at.localeCompare(a.activity_at)).map(expandThread);
+    else if(b.view==='Inbox')rows=threads.filter(r=>(!b.stage||r.stage===b.stage)&&(!b.entryId||b.entryId===r.entry)&&(!b.projects||r.chosen)).sort((a,b)=>b.activity_at.localeCompare(a.activity_at)).map(expandThread);
     else rows=posts.filter(item=>{
      if(b.entryId&&item.id!==b.entryId)return false;
      if(b.following&&!profile(item.owner).follows?.length)return false;
      if(b.companyId&&b.companyId!==item.company)return false;
+     if(b.specialty&&!(item.title+' '+item.details).toLowerCase().includes(b.specialty.toLowerCase()))return false;
      if(b.mine&&item.owner!==uid)return false;
      if(b.owner&&item.owner!==b.owner)return false;
      if(b.view==='Saved')return tracking.has(item.id);
@@ -72,14 +81,42 @@ window.sampleWorkspace=(()=>{
     return {rows:rows.slice(b.offset,b.offset+12),more:rows.length>b.offset+12,counts:counts(),spotlight:{
      following:people.filter(p=>p.follows?.length).length,people:people.filter(p=>p.id!==uid&&!p.follows?.length),firms:companies.filter(c=>c.id!==uid),picks:posts.filter(p=>p.owner!==uid&&!p.closed).slice(0,3)}};
    }
-   case 'publish':posts.unshift(entry('p'+ ++serial,b.kind,uid,b.title,b.details,b.company==='yes'?uid:null));break;
+   case 'publish':posts.unshift(entry('p'+ ++serial,b.kind,uid,b.title,b.details,b.company==='yes'?uid:null));
+    if(b.kind==='Academy'&&b.lessons)posts[0].lessons=b.lessons.split(/^---[ \t]*\r?$/m).map(v=>v.trim());
+    break;
+   case 'lesson':{
+    if(!e?.lessons?.length)throw Error('Course unavailable.');
+    if(e.owner===uid)return {lessons:e.lessons,enrolled:0,finished:0};
+    if(b.step===-1&&!progress.has(e.id)&&!e.closed)progress.set(e.id,0);
+    if(!progress.has(e.id))throw Error('Enroll first.');
+    if(b.step===progress.get(e.id)&&b.step<e.lessons.length)progress.set(e.id,b.step+1);
+    const done=progress.get(e.id);
+    tracking.set(e.id,done===e.lessons.length?'Completed':'Learning');
+    return {lessons:e.lessons,done};
+   }
+   case 'simulateDelivery':case 'project':{
+    const item=listing(t.entry),buyer=item.owner===uid,sim=action==='simulateDelivery';
+    if(!t.amount||(!sim&&b.expected!==t.checkpoint)||t.stage==='Completed')throw Error('Step unavailable.');
+    let body;
+    if(b.operation==='select'&&buyer&&!item.closed&&['New','Shortlisted'].includes(t.stage)){
+     item.closed=item.assigned=t.chosen=true;t.stage='In progress';
+     body='Proposal selected. Work can begin.';
+    }else if(t.chosen&&!t.pending_review&&((sim&&buyer)||(!buyer&&b.operation==='submit'))){
+     t.pending_review=true;body='Submitted for review · '+t.plan[t.checkpoint]+'\n'+(sim?'Sample delivery from Sam. I reviewed the lab exercises and documented missing coverage checks.':b.note);
+    }else if(t.chosen&&t.pending_review&&buyer&&['approve','revise'].includes(b.operation)){
+     t.pending_review=false;
+     body=(b.operation==='approve'?'Approved':'Changes requested')+' · '+t.plan[t.checkpoint]+'\n'+b.note;
+     if(b.operation==='approve'&&++t.checkpoint===t.plan.length)t.stage='Completed';
+    }else throw Error('Step unavailable.');
+    t.activity_at=ago(0);t.replies.push({author:sim?t.sender:uid,body,created_at:t.activity_at});break;
+   }
    case 'track':if(b.status)tracking.set(b.id,b.status);else tracking.delete(b.id);break;
    case 'close':case 'reopen':e.closed=action==='close';break;
    case 'remove':posts=posts.filter(x=>x!==e);threads=threads.filter(x=>x.entry!==b.id);tracking.delete(b.id);break;
    case 'reply':{
     if(threads.some(x=>x.sender===uid&&x.entry===e.id))throw Error('Already submitted. Check your inbox.');
     const date=new Date().toISOString();
-    threads.unshift({id:'t'+ ++serial,entry:e.id,sender:uid,message:b.message,stage:'New',created_at:date,activity_at:date,replies:[],receipts:[]});break;
+    threads.unshift({id:'t'+ ++serial,entry:e.id,sender:uid,amount:b.amount,currency:b.currency,days:b.days,plan:b.plan?.split(/\r?\n/).filter(Boolean),portfolio_url:b.portfolio_url,checkpoint:0,chosen:false,pending_review:false,message:b.message,stage:'New',created_at:date,activity_at:date,replies:[],receipts:[]});break;
    }
    case 'thread':t.receipts=[{seen:t.activity_at}];return {proposal:expandThread(t),rows:t.replies.slice().reverse().slice(b.offset,b.offset+20).reverse(),more:t.replies.length>b.offset+20};
    case 'withdraw':threads=threads.filter(x=>x!==t);break;

@@ -54,7 +54,7 @@ begin
  if (public.workspace_counts()->>'saved')::int<>1 then raise exception 'saved';end if;
  update public.entries set closed=true where id=e;
  if found then raise exception 'cross write'; end if;
- insert into public.proposals(entry,message) values(e,'A private proposal') returning id into thread_id;
+ insert into public.proposals(entry,message,amount,currency,days,plan) values(e,'A private proposal',500,'USD',7,array['Review labs']) returning id into thread_id;
  insert into public.replies(proposal,body) values(thread_id,'When is the review?');
  update public.proposals set stage='Completed' where id=thread_id;
  if found then raise exception 'self review'; end if;

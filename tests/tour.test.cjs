@@ -67,3 +67,44 @@ test('investor tour renders all guided sections and escapes comments',async()=>{
    assert.match($('#editor').innerHTML,/&lt;script&gt;/);
  })()`,{document,window:{sampleWorkspace:session(),scrollTo(){},addEventListener(){}},assert});
 });
+test('buyer selection, revision and final approval require sequential delivery',async()=>{
+ const api=session(),id='incoming',step=(operation,expected=0)=>api('project',{id,operation,expected,note:'Review notes'});
+ await assert.rejects(step('approve'));
+ await step('select');
+ await assert.rejects(step('select'));
+ await assert.rejects(step('submit'));
+ await api('simulateDelivery',{id});
+ await step('revise');
+ await assert.rejects(step('approve'));
+ await api('simulateDelivery',{id});
+ await step('approve');
+ await api('simulateDelivery',{id});
+ await assert.rejects(step('approve'));
+ await step('approve',1);
+ await assert.rejects(step('approve',1));
+ const {rows}=await api('browse',{view:'Inbox',projects:true,entryId:'mine',offset:0});
+ assert.equal(rows.length,1);
+ assert.equal(rows[0].checkpoint,2);
+ assert.equal(rows[0].stage,'Completed');
+});
+test('course completion cannot skip lessons or count a retry twice',async()=>{
+ const api=session(),learn=step=>api('lesson',{id:'class',step});
+ await assert.rejects(learn(0));
+ assert.equal((await learn(-1)).done,0);
+ assert.equal((await learn(2)).done,0);
+ assert.equal((await learn(0)).done,1);
+ assert.equal((await learn(0)).done,1);
+ for(const n of [1,2,3])assert.equal((await learn(n)).done,n+1);
+ assert.equal((await learn(-1)).done,4);
+ const {rows}=await api('browse',{view:'Saved',offset:0});
+ assert.equal(rows.find(e=>e.id==='class').tracking[0].status,'Completed');
+});
+test('applications stay in the relevant thread and supplier filters use the title',async()=>{
+ const api=session(),url='https://example.org/cv';
+ await api('reply',{id:'role',portfolio_url:url,message:'Example job application'});
+ const {rows}=await api('browse',{view:'Inbox',offset:0,entryId:'role'});
+ assert.equal(rows.length,1);
+ assert.equal(rows[0].portfolio_url,url);
+ const industry=await api('browse',{view:'Industry',offset:0,specialty:'Packaging'});
+ assert.equal(industry.rows[0].id,'lab');
+});

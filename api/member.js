@@ -99,7 +99,12 @@ module.exports = async (req,res) => {
       else if(view==='Inbox'){
         table='proposals';
         params.set('order','activity_at.desc,id.desc');
-        params.set('select','*,profiles!proposals_sender_fkey(name),entries!proposals_entry_fkey(title,owner,profiles!entries_owner_fkey(name)),receipts(seen),replies(body,author,created_at)');
+        if(b.entryId){
+          if(!c.uuid.test(b.entryId))return send(400,'Invalid listing.');
+          params.set('entry','eq.'+b.entryId);
+        }
+        if(b.projects===true)params.set('chosen','eq.true');
+        params.set('select','*,profiles!proposals_sender_fkey(name),entries!proposals_entry_fkey(title,owner,kind,closed,assigned,profiles!entries_owner_fkey(name)),receipts(seen),replies(body,author,created_at)');
         if(b.stage){
           if(!['New','Shortlisted','In progress','Completed','Declined'].includes(b.stage))return send(400,'Unknown stage.');
           params.set('stage','eq.'+b.stage);
@@ -113,7 +118,7 @@ module.exports = async (req,res) => {
         }
         const following=b.following===true&&view==='Home';
         params.set('liked.member','eq.'+uid);
-        params.set('select','*,appreciations(count),liked:appreciations(member),discussion(count),profiles!entries_owner_fkey'+(following?'!inner':'')+'(name,photo,follows!follows_target_fkey'+(following?'!inner':'')+'(target)),companies!entries_company_fkey(name),tracking'+(view==='Saved'?'!inner':'')+'(status)');
+        params.set('select','id,owner,kind,title,details,company,closed,link,created_at,assigned,lesson_count,course_progress(done),proposals(id,chosen,stage),appreciations(count),liked:appreciations(member),discussion(count),profiles!entries_owner_fkey'+(following?'!inner':'')+'(name,photo,follows!follows_target_fkey'+(following?'!inner':'')+'(target)),companies!entries_company_fkey(name,reviewed_at),tracking'+(view==='Saved'?'!inner':'')+'(status)');
         if(b.companyId){
           if(!c.uuid.test(b.companyId))return send(400,'Unknown company.');
           params.set('company','eq.'+b.companyId);
@@ -124,6 +129,11 @@ module.exports = async (req,res) => {
         if(view==='Marketplace')params.set('kind','in.(Request,Service,IP)');
         else if(kinds.includes(view))params.set('kind','eq.'+view);
         else if(!['Home','Saved'].includes(view))return send(400,'Invalid section.');
+      }
+      if(view==='Industry'&&b.specialty){
+        const term=c.field(b.specialty,32,2);
+        if(!['Fabrication','Packaging','Testing','Design','Equipment'].includes(term))return send(400,'Invalid specialty.');
+        params.set('and','(or(title.ilike.*'+term+'*,details.ilike.*'+term+'*))');
       }
       if(view==='Marketplace' && b.category){
         if(!['Request','IP','Service'].includes(b.category))return send(400,'Unknown listing type.');
@@ -141,7 +151,9 @@ module.exports = async (req,res) => {
     if(b.action==='publish'&&kinds.includes(b.kind)){
       const link=c.field(b.link,500);
       if(link && (!/^https:\/\//.test(link)||!URL.canParse(link)||new URL(link).username||new URL(link).password))return send(400,'Provide an HTTPS link without credentials.');
-      await db('entries','POST',{kind:b.kind,company:b.company==='yes'?uid:null,title:c.field(b.title,120,4),details:c.field(b.details,1600,10),link});
+      const lessons=b.kind==='Academy'&&b.lessons?c.field(b.lessons,16000).split(/^---[ \t]*\r?$/m).map(v=>v.trim()):[];
+      if(lessons.length>10||lessons.some(v=>v.length<15||v.length>4000))return send(400,'Use up to ten lessons, each 15–4,000 characters.');
+      await db('entries','POST',{lessons,kind:b.kind,company:b.company==='yes'?uid:null,title:c.field(b.title,120,4),details:c.field(b.details,1600,10),link});
       return ok();
     }
     if(!c.uuid.test(b.id))return send(400,'Invalid reference.');
@@ -177,6 +189,26 @@ module.exports = async (req,res) => {
       }
       return ok();
     }
+    if(b.action==='reviewCompany'){
+      if(!await c.access(cfg,t,true)||uid===b.id)return send(403,'Founder review required.');
+      if(!c.uuid.test(b.revision)||typeof b.approve!=='boolean')return send(400,'Invalid company review.');
+      if(!await db('rpc/sage_review_company','POST',{company_id:b.id,version_id:b.revision,approve:b.approve}))
+        return send(409,'The company page changed. Refresh and review it again.');
+      return ok();
+    }
+    if(b.action==='project'){
+      if(!['select','submit','approve','revise'].includes(b.operation)||!Number.isInteger(b.expected)||b.expected<0||b.expected>5)
+        return send(400,'Invalid project step.');
+      const note=b.operation==='select'?'':c.field(b.note,800,3);
+      if(!await db('rpc/sage_project_step','POST',{bid:b.id,operation:b.operation,expected:b.expected,note}))
+        return send(409,'This step is unavailable. Refresh the conversation and check the current stage.');
+      return ok();
+    }
+    if(b.action==='lesson'){
+      if(!Number.isInteger(b.step)||b.step< -2||b.step>9)return send(400,'Invalid lesson.');
+      const data=await db('rpc/sage_lesson','POST',{course:b.id,step:b.step});
+      return data?ok(data):send(404,'Course unavailable.');
+    }
     if(b.action==='stage'){
       if(!['New','Shortlisted','In progress','Completed','Declined'].includes(b.stage))return send(400,'Invalid stage.');
       const rows=await db('proposals?id=eq.'+b.id,'PATCH',{stage:b.stage},'return=representation');
@@ -186,7 +218,7 @@ module.exports = async (req,res) => {
     if(b.action==='thread'){
       const offset=b.offset??0;
       if(!Number.isSafeInteger(offset)||offset<0||offset>100000)return send(400,'Invalid page.');
-      const [proposal]=await db('proposals?select=*,profiles!proposals_sender_fkey(name),entries!proposals_entry_fkey(title,owner,profiles!entries_owner_fkey(name))&id=eq.'+b.id);
+      const [proposal]=await db('proposals?select=*,profiles!proposals_sender_fkey(name),entries!proposals_entry_fkey(title,owner,kind,closed,assigned,profiles!entries_owner_fkey(name))&id=eq.'+b.id);
       if(!proposal)return send(404,'Conversation unavailable.');
       const rows=await db('replies?proposal=eq.'+b.id+'&order=created_at.desc,id.desc&limit=21&offset='+offset);
       if(offset===0)await db('receipts','POST',{member:uid,proposal:b.id,seen:proposal.activity_at},'resolution=merge-duplicates');
@@ -197,7 +229,21 @@ module.exports = async (req,res) => {
       return ok();
     }
     if(b.action==='person')return ok({profile:(await db('profiles?select=*,follows!follows_target_fkey(target)&id=eq.'+b.id))[0]});
-    if(b.action==='reply')await db('proposals','POST',{entry:b.id,message:c.field(b.message,1200,10)});
+    if(b.action==='reply'){
+      const [item]=await db('entries?select=kind,owner,closed&id=eq.'+b.id);
+      if(!item||item.closed||item.owner===uid)return send(400,'This listing is unavailable.');
+      const response={entry:b.id,message:c.field(b.message,1200,10)};
+      if(item.kind==='Request'){
+        const plan=String(b.plan||'').split(/\r?\n/).map(t=>t.trim()).filter(Boolean);
+        if(!/^\d{1,9}(\.\d{1,2})?$/.test(String(b.amount))||Number(b.amount)<=0||
+          !['NGN','USD','GBP','EUR','INR'].includes(b.currency)||!Number.isInteger(Number(b.days))||Number(b.days)<1||Number(b.days)>1095||
+          !plan.length||plan.length>6||plan.some(t=>t.length<3||t.length>120))
+          return send(400,'Enter a positive quote, 1–1095 days and 1–6 milestones of 3–120 characters.');
+        Object.assign(response,{amount:Number(b.amount),currency:b.currency,days:Number(b.days),plan});
+      }
+      if(item.kind==='Careers')response.portfolio_url=website(b.portfolio_url);
+      await db('proposals','POST',response);
+    }
     else if(['close','reopen','remove','withdraw'].includes(b.action)){
       const target=(b.action==='withdraw'?'proposals':'entries')+'?id=eq.'+b.id;
       const patch=['close','reopen'].includes(b.action);

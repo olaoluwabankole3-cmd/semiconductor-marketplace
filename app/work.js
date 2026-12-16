@@ -241,11 +241,11 @@ let invitedGoal=initialGoal();
 const stops=[
  ['Home','Community','Follow a designer or open a discussion on a brief.'],
  ['Marketplace','Find a brief','Send a sample proposal to the sensor interface team.'],
- ['Inbox','Manage a proposal','Open the lab review request and shortlist the instructor.'],
+ ['Inbox','Manage a proposal','Select Sam’s lab review proposal and simulate delivery.'],
  ['Network','Discover people','Open Ravi’s profile to see his expertise.'],
  ['Companies','Meet suppliers','Browse Luma Ferry Labs and its listings.'],
- ['Academy','Track learning','Update the timing workshop to Completed.'],
- ['Careers','Track applications','Move the FPGA role to Interviewing.'],
+ ['Academy','Track learning','Enroll in the timing workshop and complete a lesson.'],
+ ['Careers','Track applications','Apply for the FPGA role with a fictional profile.'],
  ['Industry','Evaluate a supplier','Save a packaging service for later.'],
  ['Profile','Show your work','View the UART testbench or add a sample project.']
 ];
@@ -285,7 +285,8 @@ function feedTools(){
  return '<div class="feedtools">'+[['all','Latest'],['following','Following'],['mine','My posts']].map(([key,name])=>btn('feed',name,key,key===active?'selected':'')).join('')+'</div>';
 }
 function stageTools(){
- return '<form data-action="pipeline" class="filters"><label>Proposal stage</label><select aria-label="Proposal stage" name="stage"><option value="">All conversations</option>'+['New','Shortlisted','In progress','Completed','Declined'].map(s=>'<option '+(filters.stage===s?'selected':'')+'>'+s+'</option>').join('')+'</select><button class="primary">Apply</button>'+btn('tab','Reset','Inbox')+'</form>';
+
+ return '<div class="feedtools">'+btn('tab','All messages','Inbox',!filters.entryId&&!filters.projects?'selected':'')+btn('projects','My projects','',filters.projects?'selected':'')+(filters.entryId?'<strong>Responses to one listing</strong>':'')+'</div><form data-action="pipeline" class="filters"><label>Proposal stage</label><select aria-label="Proposal stage" name="stage"><option value="">All conversations</option>'+['New','Shortlisted','In progress','Completed','Declined'].map(s=>'<option '+(filters.stage===s?'selected':'')+'>'+s+'</option>').join('')+'</select><button class="primary">Apply</button>'+btn('tab','Reset','Inbox')+'</form>';
 }
 
 function skillOptions(){
@@ -308,20 +309,29 @@ function searchBar(){
  const market=section==='Marketplace';
  return `<form data-action="search" class="filters" role="search">
  <input name="search" type="search" aria-label="Search ${section}" maxlength="64" value="${esc(filters.search)}" placeholder="${network?'Name, expertise or tool':market?'Search briefs, IP and services':'Search titles and descriptions'}">
+ ${section==='Industry'?'<select name="specialty" aria-label="Capability"><option value="">All capabilities</option>'+['Fabrication','Packaging','Testing','Design','Equipment'].map(v=>'<option '+(filters.specialty===v?'selected':'')+'>'+v+'</option>').join('')+'</select>':''}
  ${market?`<select name="category" aria-label="Listing type"><option value="">All types</option>${['Request','Service','IP'].map((v,i)=>`<option value="${v}" ${filters.category===v?'selected':''}>${['Design briefs','Services','IP'][i]}</option>`).join('')}</select>`:''}
  ${network||section==='Home'||section==='Saved'||filters.companyId?'':`<label><input type="checkbox" name="mine" ${filters.mine?'checked':''}>My listings</label>`}
- <button class="primary">Search</button>${filters.search||filters.category||filters.mine||filters.companyId||filters.entryId?btn('tab','Clear',section):''}</form>`;
+ <button class="primary">Search</button>${filters.search||filters.specialty||filters.category||filters.mine||filters.companyId||filters.entryId?btn('tab','Clear',section):''}</form>`;
 }
 const stamp=date=>new Date(date).toLocaleString(undefined,{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+function amount(p){
+ return p.amount?'<div class="terms"><strong>'+esc(p.currency)+' '+Number(p.amount).toLocaleString('en-US',{maximumFractionDigits:2})+'</strong><span>'+Number(p.days)+' days</span><span>'+p.plan.length+' milestones</span></div>':'';
+}
+function stageLabel(p){
+ if(p.chosen&&p.pending_review)return 'Awaiting review';
+ if(p.entries.kind==='Careers')return ({New:'Applied','In progress':'Interviewing',Completed:'Hired'})[p.stage]||p.stage;
+ return p.stage;
+}
 function conversation(r){
  const sent=r.sender===me.uid,latest=r.replies?.[0];
  const name=sent?r.entries.profiles.name:r.profiles.name;
  const lastAuthor=latest?.created_at===r.activity_at?latest?.author:r.created_at===r.activity_at?r.sender:r.entries.owner;
  const unread=lastAuthor!==me.uid&&(!r.receipts?.length||Date.parse(r.receipts[0].seen)<Date.parse(r.activity_at));
- return `<article class="conversation ${unread?'unread':''}"><small>${drafts.has(r.id)?'Draft · ':''}${unread?"● Unread · ":""}${esc(stamp(r.activity_at))} · ${esc(r.stage)}</small><h3>${esc(r.entries.title)}</h3>
+ return `<article class="conversation ${unread?'unread':''}"><small>${drafts.has(r.id)?'Draft · ':''}${unread?"● Unread · ":""}${esc(stamp(r.activity_at))} · ${esc(stageLabel(r))}</small><h3>${esc(r.entries.title)}</h3>${amount(r)}
  ${btn('person',name,sent?r.entries.owner:r.sender)}
  <p class="excerpt">${(latest?.author||r.sender)===me.uid?'You · ':''}${esc(latest?.body||r.message)}</p>
- <footer>${btn('thread','Open conversation →',r.id)}${sent?btn('withdraw','Withdraw',r.id):''}</footer></article>`;
+ <footer>${btn('thread','Open conversation →',r.id)}${sent&&!r.chosen?btn('withdraw','Withdraw',r.id):''}</footer></article>`;
 }
 async function thread(id,offset=0){
  const {proposal:p,rows,more}=await api('thread',{id,offset});
@@ -345,23 +355,67 @@ function companyForm(c={}){
 const external=(url,label)=>url?.startsWith('https://')?`<a target="_blank" rel="noopener noreferrer" href="${esc(url)}">${label} ↗</a>`:'';
 const avatar=name=>`<span class="avatar" aria-hidden="true">${esc(name.trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase())}</span>`;
 const chips=txt=>`<div class="chips">${txt.split(',').map(v=>v.trim()).filter(Boolean).map(v=>`<span>${esc(v)}</span>`).join('')}</div>`;
+function companyReview(r){
+ const badge=r.reviewed_at?'<small>Company page reviewed · '+esc(stamp(r.reviewed_at))+'</small>':'<small>Self-reported company page</small>';
+ return badge+(me.admin&&me.uid!==r.id?btn(r.reviewed_at?'unreview':'verifyPage',r.reviewed_at?'Remove review':'Mark page reviewed',r.id+'|'+r.revision):'');
+}
 function directory(r){
  const company=section==='Companies';
  return `<article>${face(r)}<h3>${esc(r.name)}</h3>
  <p>${esc(company?r.description:r.headline)}</p>
  ${chips(company?r.specialty:r.skills)}
- ${company?external(r.website,'Company website'):`<p>${esc([r.location,r.availability].filter(Boolean).join(' · '))}</p>`}
+ ${company?companyReview(r)+external(r.website,'Company website'):`<p>${esc([r.location,r.availability].filter(Boolean).join(' · '))}</p>`}
  <footer>${company?btn('companyPosts','Company listings',r.id):follow(r)}${btn('person',company?'View manager':'View profile →',r.id)}</footer></article>`;
 }
+function courseButton(r){
+ if(!r.lesson_count||(r.closed&&r.owner!==me.uid&&!r.course_progress?.length))return '';
+ const n=r.course_progress?.[0]?.done;
+ return '<div class="course-card"><small>'+r.lesson_count+' lessons'+(n!=null?' · '+n+' finished':'')+'</small>'+
+ (n!=null?'<progress max="'+r.lesson_count+'" value="'+n+'"></progress>':'')+
+ btn('course',r.owner===me.uid?'Instructor overview':n==null?'Enroll and start':n===r.lesson_count?'Review course':'Continue course',r.id,'primary')+'</div>';
+}
+async function course(id,step){
+ const result=await api('lesson',{id,step});
+ const {lessons,done}=result,author=done==null;
+ const header=author?'Instructor overview':done===lessons.length?'Course completed':done+' of '+lessons.length+' completed';
+ openEditor('<small>Academy / '+header+'</small>'+
+ (author?'<h2>'+result.enrolled+' enrolled · '+result.finished+' finished</h2>':'<progress max="'+lessons.length+'" value="'+done+'"></progress>')+
+ lessons.map((lesson,i)=>{
+  const [title,...body]=lesson.split('\n');
+  return '<details class="lesson" '+(i===(author?0:done)?'open':'')+'><summary>'+(i+1)+'. '+esc(title)+(i<done?' ✓':'')+'</summary><p>'+esc(body.join('\n'))+'</p>'+
+  (i===done?form('lesson','<input type="hidden" name="step" value="'+i+'">',i+1===lessons.length?'Finish course':'Complete and continue',id):'')+'</details>';
+ }).join(''));
+ if(!author)await render();
+}
 function progress(r){
+ if(r.lesson_count&&r.course_progress?.length)return '';
  const current=r.tracking?.[0]?.status;
- const steps={Academy:['Learning','Completed'],Careers:['Applied','Interviewing'],Industry:['Contacted','Evaluating']}[r.kind]||[];
+ const steps=r.lesson_count?[]:{Academy:['Learning','Completed'],Careers:['Applied','Interviewing'],Industry:['Contacted','Evaluating']}[r.kind]||[];
  if(!current)return btn('save','Save +',r.id);
  return `<form data-action="track" data-id="${r.id}" class="progress"><select name="status" aria-label="My progress">${['Saved',...steps,'Remove'].map(v=>`<option value="${v==='Remove'?'':v}" ${current===v?'selected':''}>${v}</option>`).join('')}</select><button>Update</button></form>`;
 }
+function bidReview(p){
+ const buyer=p.entries.owner===me.uid,index=p.checkpoint||0;
+ const summary=amount(p)+'<ol class="steps">'+p.plan.map((step,i)=>'<li class="'+(i<index?'done':i===index&&p.chosen?'current':'')+'">'+esc(step)+(i<index?' · Approved':'')+'</li>').join('')+'</ol>';
+ if(!p.chosen)return summary+(buyer&&!p.entries.assigned?stageForm(p,['New','Shortlisted','Declined'])+
+  (!p.entries.closed&&p.stage!=='Declined'?btn('award','Select proposal',p.id,'primary'):''):'<small>'+esc(p.stage)+'</small>');
+ if(index===p.plan.length)return summary+'<strong>All milestones approved · Project complete</strong>';
+ const waiting=p.pending_review;
+ const prompt=waiting?'Review the latest submission':'Submit a nonconfidential delivery summary';
+ const actionable=buyer===waiting;
+ return summary+'<small>Milestone '+(index+1)+' / '+p.plan.length+'</small><h3>'+esc(p.plan[index])+'</h3>'+
+ (actionable?form('milestone','<input type="hidden" name="expected" value="'+index+'">'+
+ (buyer?'<label>Decision<select name="operation"><option value="revise">Request changes</option><option value="approve">Approve milestone</option></select></label>':'<input type="hidden" name="operation" value="submit">')+
+ field('note',prompt,800,3,'','area'),buyer?'Record decision':'Submit for review',p.id):
+ tour&&buyer?btn('simulateDelivery','Simulate engineer delivery',p.id,'primary'):'<p>'+(waiting?'Waiting for the buyer to review your work.':'Waiting for the engineer to submit this milestone.')+'</p>');
+}
 function review(p){
- if(p.entries.owner!==me.uid)return `<small>Stage · ${esc(p.stage)}</small>`;
- return `<form data-action="stage" class="progress" data-id="${p.id}"><select name="stage" aria-label="Proposal stage">${['New','Shortlisted','In progress','Completed','Declined'].map(v=>`<option ${v===p.stage?'selected':''}>${v}</option>`).join('')}</select><button>Update stage</button></form>`;
+ if(p.amount&&p.entries.kind==='Request')return bidReview(p);
+ return external(p.portfolio_url,'Candidate CV or portfolio')+stageForm(p,['New','Shortlisted','In progress','Completed','Declined']);
+}
+function stageForm(p,stages){
+ if(p.entries.owner!==me.uid)return `<small>Stage · ${esc(stageLabel(p))}</small>`;
+ return `<form data-action="stage" class="progress" data-id="${p.id}"><select name="stage" aria-label="Proposal stage">${stages.map(v=>`<option value="${v}" ${v===p.stage?'selected':''}>${esc(stageLabel({...p,stage:v}))}</option>`).join('')}</select><button>Update stage</button></form>`;
 }
 function overview(counts){
  const metrics=[['published','Live posts','mine','Home'],['saved','Saved items','tab','Saved'],['threads','Conversations','tab','Inbox'],['unread','Unread threads','tab','Inbox']];
@@ -370,8 +424,9 @@ function overview(counts){
 }
 function empty(){
  if(filters.following&&!filters.search)return '<article><h3>Build your feed</h3><p>Updates from people you follow will appear here.</p>'+btn('tab','Find people →','Network')+'</article>';
- if(filters.entryId)return '<article>Post no longer available.</article>';
- if(filters.search||filters.mine||filters.category||filters.companyId||filters.stage)return '<article><h3>No matching results</h3><p>Clear the filters or try another keyword.</p></article>';
+ if(filters.entryId)return section==='Inbox'?'<article>No responses match this view.</article>':'<article>Post no longer available.</article>';
+ if(filters.projects)return '<article><h3>No projects here yet</h3><p>Selected proposals will appear here. Clear the stage filter to see all projects.</p></article>';
+ if(filters.search||filters.mine||filters.category||filters.companyId||filters.stage||filters.specialty)return '<article><h3>No matching results</h3><p>Clear the filters or try another keyword.</p></article>';
  if(section==='Home'&&!offset)return '<article><small>Community</small><h3>Start a conversation</h3><p>Introduce your work or ask a technical question.</p>'+btn('create','Write a post →')+'</article>';
  if(section==='Marketplace'||section==='Companies'||section==='Profile'&&(!person||person===me.uid)){
    const company=section==='Companies',market=section==='Marketplace';
@@ -385,12 +440,24 @@ function empty(){
  Profile:['No projects published','Technical projects will appear here.'],
  Companies:['No companies listed yet','Create a page to showcase your company’s capabilities.'],
  Academy:['No resources yet','Share a course or tutorial to help other members learn.'],
- Careers:['No open roles','Publish an opening with a link to the application.'],
+ Careers:['No open roles','Publish an opening to receive private applications.'],
  Industry:['No suppliers listed','Share manufacturing, packaging or testing capabilities.'],
  Marketplace:['No active listings','Describe the work you need or list a service or reusable IP.']
  };
  const [heading,body,dest,label]=prompts[section]||['No more results','Try a different search.'];
  return `<article><h3>${heading}</h3><p>${body}</p>${dest?btn('tab',label,dest):''}</article>`;
+}
+function listingActions(r,own){
+ const responses=r.proposals||[];
+ if(own){
+  const reviewLabels={Request:'Compare bids',Careers:'Review applicants',Industry:'View enquiries',Service:'View enquiries',IP:'View enquiries'};
+  const review=reviewLabels[r.kind]?btn('responses',reviewLabels[r.kind]+' · '+responses.length,r.id):'';
+  return review+(r.assigned?'':btn(r.closed?'reopen':'close',r.closed?'Reopen':'Close',r.id)+btn('remove','Delete',r.id));
+ }
+ if(responses.length)return btn('thread','Open conversation →',responses[0].id);
+ if(r.closed||['Portfolio','Post'].includes(r.kind))return '';
+ const labels={Request:'Send proposal →',Careers:'Apply on SAGE',Industry:'Request a quote'};
+ return btn(({Request:'bid',Careers:'applyJob',Industry:'rfq'})[r.kind]||'respond',labels[r.kind]||'Contact author →',r.id);
 }
 function card(r){
  if(['Network','Companies'].includes(section))return directory(r);
@@ -398,13 +465,12 @@ function card(r){
  const own=r.owner===me.uid;
  const label={Request:'Design brief',Academy:'Learning resource',Industry:'Supplier',Careers:'Job opening'}[r.kind]||r.kind;
  const linkLabel={Academy:'Start learning',Careers:'Apply externally',Industry:'Visit supplier',Portfolio:'Explore project'}[r.kind]||'View details';
- return `<article class="entry"><div class="by">${face(r.profiles)}<div>${r.companies?btn('companyPosts',r.companies.name,r.company):btn('person',r.profiles.name,r.owner)}<time>${r.created_at?esc(stamp(r.created_at)):''}</time></div>${own?'':follow({...r.profiles,id:r.owner})}</div>
+ return `<article class="entry"><div class="by">${face(r.profiles)}<div>${r.companies?btn('companyPosts',r.companies.name,r.company)+(r.companies.reviewed_at?'<small>Company page reviewed</small>':''):btn('person',r.profiles.name,r.owner)}<time>${r.created_at?esc(stamp(r.created_at)):''}</time></div>${own?'':follow({...r.profiles,id:r.owner})}</div>
  <small>${esc(label)} ${r.closed?' · Closed':''}</small><h3>${esc(r.title)}</h3>
- <p>${esc(r.details)}</p>${external(r.link,linkLabel)}
+ <p>${esc(r.details)}</p>${external(r.link,linkLabel)}${courseButton(r)}
  <footer>${btn(r.liked?.length?'unlike':'like',(r.liked?.length?'Liked':'Like')+' · '+(r.appreciations?.[0]?.count||0),r.id)}
  ${btn('comments','Comments · '+(r.discussion?.[0]?.count||0),r.id)}
- ${own?btn(r.closed?'reopen':'close',r.closed?'Reopen':'Close',r.id)+btn('remove','Delete',r.id):!['Portfolio','Post'].includes(r.kind)&&!r.closed?btn('respond',r.kind==='Request'?'Send proposal →':'Contact author →',r.id):''}
- ${progress(r)}</footer></article>`;
+ ${listingActions(r,own)} ${progress(r)}</footer></article>`;
 }
 async function render(){
  const profile=section==='Profile',owner=profile?(person||me.uid):null;
@@ -416,7 +482,7 @@ async function render(){
  if(profile&&owner===me.uid)action=btn('edit','Edit profile')+btn('create','Add project +','','primary');
  else if(profile)action=follow(p);
  else if(section==='Companies')action=btn('companyEditor',me.company?'Manage company':'Add company +','','primary');
- else if(options[section]&&!profile&&section!=='Home')action=btn('create',({Marketplace:'Create listing',Academy:'Share resource',Careers:'Post role',Industry:'List supplier'})[section]+' +','','primary');
+ else if(options[section]&&!profile&&section!=='Home')action=btn('create',({Marketplace:'Create listing',Academy:'Publish course or resource',Careers:'Post role',Industry:'List supplier'})[section]+' +','','primary');
  const home=section==='Home',title=p?p.name:home?'Welcome, '+me.profile.name.split(' ')[0]:section;
  view.innerHTML=`${tour?guide():''}<div class="hero ${home?'home':''} cover-${covers.includes((p||me.profile).cover)?(p||me.profile).cover:'wafer'}"><small>SAGE / ${home?'Member workspace':section}</small><h1>${esc(title)}</h1><p>${esc(p?p.headline:home?me.profile.headline:sections[section])}</p>${action}
  ${home?`<div class="start">${btn('launch',(goals[me.profile.goal]||goals.Explore)[2],'','primary')}${btn('tab','My profile','Profile')}</div>`:''}</div>
@@ -465,7 +531,7 @@ async function act(action,id,data){
  }
  case 'feed':filters=id==='following'?{following:true}:id==='mine'?{mine:true}:{};offset=0;break;
  case 'showPost':filters={entryId:id};section='Home';offset=0;break;
- case 'pipeline':filters={stage:data.stage};offset=0;break;
+ case 'pipeline':filters={...filters,stage:data.stage};offset=0;break;
  case 'comments':return comments(id);
  case 'commentPage':return comments(discussionId,Number(id));
  case 'comment':case 'removeComment':
@@ -507,17 +573,41 @@ async function act(action,id,data){
  case 'track':await api('track',{id,status:data.status});offset=0;break;
  case 'stage':await api('stage',{id,stage:data.stage});await thread(id);await render();return;
  case 'edit':return openEditor(profileEditor(me.profile));
- case 'create':return openEditor(`<small>${section}</small><h2>Share with members</h2><p>${({Home:'Ask a question or share a milestone.',Marketplace:'Outline scope, deliverables, timeline and how success will be measured.',Profile:'Describe the challenge, your contribution, tools and outcome.',Academy:'Include prerequisites, learning outcomes and a link to the lesson.',Careers:'Include location, requirements and an application link.',Industry:'Describe capabilities, location and service constraints.'})[section]} Only share nonconfidential information.</p>`+
- form('publish',`${me.company&&section!=='Profile'?`<label>Publish as<select name="company"><option value="no">My profile</option><option value="yes">${esc(me.company.name)}</option></select></label>`:''}<label>Type<select name="kind">${options[section].map(k=>`<option>${k}</option>`).join('')}</select></label>`+field('title','Title',120,4)+field('details','Details (10 characters minimum)',1600,10,'','area')+(tour?'':field('link','Resource or application link (optional)',500,0,'','url')),'Publish'));
+ case 'create':return openEditor(`<small>${section}</small><h2>Share with members</h2><p>${({Home:'Ask a question or share a milestone.',Marketplace:'Outline scope, deliverables, timeline and how success will be measured.',Profile:'Describe the challenge, your contribution, tools and outcome.',Academy:'Describe prerequisites and learning outcomes.',Careers:'Include location and requirements. Members can apply privately here.',Industry:'Describe capabilities, location and service constraints.'})[section]} Only share nonconfidential information.</p>`+
+ form('publish',`${me.company&&section!=='Profile'?`<label>Publish as<select name="company"><option value="no">My profile</option><option value="yes">${esc(me.company.name)}</option></select></label>`:''}<label>Type<select name="kind">${options[section].map(k=>`<option>${k}</option>`).join('')}</select></label>`+field('title','Title',120,4)+field('details','Details (10 characters minimum)',1600,10,'','area')+(section==='Academy'?'<p>For a course, write each lesson title on its own line followed by its text. Separate lessons with --- on a line by itself. Leave blank to share a resource.</p>'+field('lessons','Course content · up to ten lessons',16000,0,'','area'):'')+(tour?'':field('link','Resource or application link (optional)',500,0,'','url')),'Publish'));
+ case 'responses':section='Inbox';filters={entryId:id};offset=0;break;
+ case 'projects':section='Inbox';filters={projects:true};offset=0;break;
+ case 'course':return course(id,-1);
+ case 'lesson':return course(id,Number(data.step));
+ case 'verifyPage':case 'unreview':{
+   const [company,revision]=id.split('|'),approve=action==='verifyPage';
+   if(!confirm(approve?'Have you independently checked the company website and manager affiliation? This marks the page as reviewed for members.':'Remove the reviewed label from this company?'))return;
+   await api('reviewCompany',{id:company,revision,approve});break;
+ }
+ case 'simulateDelivery':if(!tour)return;await api(action,{id});await thread(id);return render();
+ case 'award':case 'milestone':{
+   if(action==='award'&&!confirm('Select this proposal? This closes the brief and declines the other bids. SAGE does not process payments or sign contracts.'))return;
+   if(data?.operation==='approve'&&!confirm('Approve this milestone? This decision advances the project and cannot be undone.'))return;
+   await api('project',{id,operation:data?.operation||'select',expected:Number(data?.expected||0),note:data?.note||''});
+   await thread(id);return render();
+ }
+ case 'bid':return openEditor('<small>Marketplace / Private</small><h2>Submit a proposal</h2><p>Quote the total price and delivery time. Agree on contracts and payments separately.</p>'+
+  form('reply','<div class="quote"><label>Currency<select name="currency">'+['USD','NGN','EUR','GBP','INR'].map(v=>'<option>'+v+'</option>').join('')+'</select></label><label>Price<input name="amount" type="number" step="0.01" min="0.01" max="999999999.99" required></label><label>Days<input name="days" type="number" min="1" max="1095" required></label></div>'+
+   field('plan','Milestones · one per line, up to six',730,3,'','area')+field('message','Approach and acceptance criteria',1200,10,'','area'),'Send proposal',id));
+ case 'applyJob':return openEditor('<h2>Apply privately</h2><p>Only the listing owner can read your application in SAGE. Check the sharing settings on your CV link.</p>'+
+  form('reply',field('portfolio_url','CV or portfolio link (HTTPS, optional)',500,0,'','url')+field('message','Relevant experience and availability',1200,10,'','area'),'Submit application',id));
+ case 'rfq':return openEditor('<h2>Request a supplier quote</h2><p>Keep proprietary specifications out of this request.</p>'+
+  form('inquiry',field('quantity','Quantity and units',90,1)+field('deadline','Delivery window',90,2)+field('message','Requirements and destination',900,10,'','area'),'Send enquiry',id));
+ case 'inquiry':return act('reply',id,{message:'Quantity · '+data.quantity+'\nDelivery · '+data.deadline+'\n'+data.message});
  case 'respond':return openEditor('<h2>Private response</h2><p>'+(tour?'Try a sample response. It stays in this tab.':'Only you and the author can read this. Continue the conversation in your inbox.')+'</p>'+form('reply',field('message','Message (10 characters minimum)',1200,10,'','area'),tour?'Try response':'Send privately',id));
- case 'search':filters={following:filters.following,companyId:filters.companyId,search:data.search.trim(),mine:section==='Home'?filters.mine:data.mine==='on',category:data.category||''};offset=0;break;
+ case 'search':filters={following:filters.following,companyId:filters.companyId,search:data.search.trim(),mine:section==='Home'?filters.mine:data.mine==='on',category:data.category||'',specialty:data.specialty||''};offset=0;break;
  case 'thread':await thread(id);return render();
  case 'older':case 'newer':case 'refreshThread':
 
    return thread(id,action==='older'?page+20:action==='newer'?Math.max(0,page-20):0);
  case 'message':
    await api('message',{id,message:data.message});
-   drafts.delete(id);$('#editor textarea').value='';
+   drafts.delete(id);$('#editor textarea[name=message]').value='';
    offset=0;
    await Promise.all([thread(id),render()]);
    return;
