@@ -445,6 +445,8 @@ function stageTools(){
  btn('listings','Listings','',!filters.direct&&!filters.projects?'selected':'')+btn('projects','Projects','',filters.projects?'selected':'')+'</div>';
  if(filters.direct)return tabs+btn('tab','New message →','Network','primary');
 
+ if(filters.compare&&currentBrief)return tabs+compareTools();
+ if(filters.projects)return tabs+'<form class="filters" data-action="projectFilter">'+choice('turn','Project status',[['','All projects'],['delivery','Awaiting delivery'],['review','Awaiting review'],['complete','Completed']],filters.turn)+'<button class="primary">Apply</button></form>';
  return tabs+(filters.entryId?'<strong>Responses to one listing</strong>':'')+'<form data-action="pipeline" class="filters"><label>Proposal stage</label><select aria-label="Proposal stage" name="stage"><option value="">All conversations</option>'+['New','Shortlisted','In progress','Completed','Declined'].map(s=>'<option '+(filters.stage===s?'selected':'')+'>'+s+'</option>').join('')+'</select><button class="primary">Apply</button>'+btn('tab','Reset','Inbox')+'</form>';
 }
 
@@ -512,16 +514,92 @@ function openEditor(html){
  $('#editor').innerHTML=html;$('[role=alert]').textContent='';if(!modal.open)modal.showModal();
 }
 let filters={},page=0;
+const units=['USD','NGN','EUR','GBP','INR'];
+const areas=[...specialties.slice(0,14),'Other'];
+const choice=(name,label,items,current='')=>'<select aria-label="'+esc(label)+'" name="'+name+'">'+items.map(v=>{
+ const [key,text]=Array.isArray(v)?v:[v,v];return '<option value="'+esc(key)+'"'+(key===current?' selected':'')+'>'+esc(text)+'</option>';
+}).join('')+'</select>';
+const orderOptions=[['','Newest first'],['days','Shortest delivery'],['price','Lowest price by currency']];
+function marketSearch(){
+ const types=[['','All'],['Request','Design briefs'],['Suppliers','Suppliers'],['Service','Services'],['IP','IP cores']];
+ return '<div class="market-switch">'+types.map(([id,label])=>btn('marketType',label,id,(filters.category||'')===id?'selected':'')).join('')+'</div>'+
+ '<form class="market-filters" role="search" data-action="marketSearch"><input aria-label="Search marketplace" name="search" type="search" maxlength="64" placeholder="Search listings and deliverables" value="'+esc(filters.search)+'">'+
+ choice('market_area','Technical area',[['','All technical areas'],...areas],filters.market_area)+choice('unit','Currency',[['','All currencies'],...units],filters.unit)+
+ choice('sort','Sort listings',orderOptions,filters.sort)+
+ '<label><input type="checkbox" name="firms" '+(filters.firms?'checked':'')+'> Company listings</label>'+
+ '<label><input type="checkbox" name="mine" '+(filters.mine?'checked':'')+'> My listings</label>'+
+ '<div>'+btn('tab','Reset','Marketplace')+'<button class="primary">Search</button></div></form>';
+}
+function createListing(){
+ const kind=['Service','IP'].includes(filters.category)?filters.category:filters.category==='Suppliers'?'Service':'Request';
+ openEditor('<small>Marketplace</small><h2>Create a listing</h2><p>Visible to SAGE members. Keep proprietary specifications, files and access details private.</p>'+
+ form('publish',(me.company?'<label>Publish as'+choice('company','Publish as',[['no','My profile'],['yes',me.company.name]])+'</label>':'')+
+ '<label>Listing type'+choice('kind','Listing type',[['Request','Design brief'],['Service','Engineering service'],['IP','IP core']],kind)+'</label>'+
+ '<label>Technical area'+choice('market_area','Technical area',[['','Select an area'],...areas],filters.market_area)+'</label>'+
+ field('title','Listing title',120,4)+field('details','Scope and requirements',1600,10,'','area')+
+ field('deliverables','Deliverables and acceptance criteria',600,0,'','area')+
+ '<div id="license-field">'+field('license_terms','Licensing model and restrictions',240)+'</div>'+
+ '<div class="listing-quote"><label>Currency'+choice('price_unit','Currency',units,filters.unit)+'</label>'+
+ '<label><span id="price-label">Budget</span><input type="number" name="guide_price" step="0.01" min="0.01" max="999999999.99" placeholder="Optional"></label>'+
+ '<label>Delivery days<input name="lead_days" type="number" min="1" max="1095" placeholder="Optional"></label></div>'+
+ '<p class="hint">Leave the price blank to negotiate. Agree on contracts, IP rights and payments separately.</p>'+
+ field('link','Public project or product link (HTTPS, optional)',500,0,'','url'),'Publish listing'));
+ updateListingKind(kind);
+}
+function updateListingKind(kind){
+ const box=$('#license-field');if(!box)return;
+ box.hidden=kind!=='IP';box.querySelector('input').disabled=box.hidden;
+ $('#price-label').textContent=kind==='Request'?'Budget ceiling':'Starting price';
+}
+function money(unit,value){
+ return esc(unit)+' '+Number(value).toLocaleString('en-US',{maximumFractionDigits:2});
+}
+function listingTerms(r){
+ if(!r||!['Service','IP','Request'].includes(r.kind))return '';
+ const brief=r.kind==='Request';
+ return '<div class="listing-terms">'+
+ (r.market_area?'<span>'+esc(r.market_area)+'</span>':'')+
+ '<strong>'+(r.guide_price?(brief?'Budget up to ':'From ')+money(r.price_unit,r.guide_price):(brief?'Budget open':'Ask for price'))+'</strong>'+
+ (r.lead_days?'<span>'+Number(r.lead_days)+' days</span>':'')+'</div>'+
+ (r.deliverables?'<details class="scope"><summary>Deliverables</summary><p>'+esc(r.deliverables)+'</p></details>':'')+
+ (r.license_terms?'<p><b>License</b> · '+esc(r.license_terms)+'</p>':'');
+}
+function projectState(p){
+ if(!p.chosen)return '';
+ const done=Number(p.checkpoint||0),total=p.plan.length,complete=done===total,buyer=p.entries.owner===me.uid;
+ const deadline=p.selected_at?new Date(Date.parse(p.selected_at)+Number(p.days)*86400000):null;
+ const next=complete?'All milestones approved':p.pending_review?(buyer?'Your turn · Review delivery':'Waiting for buyer review'):(buyer?'Waiting for delivery':'Your turn · Submit work');
+ return '<section class="project-state"><b>'+next+'</b><progress aria-label="Approved milestones" value="'+done+'" max="'+total+'"></progress>'+
+ '<span>'+done+' of '+total+' approved</span>'+
+ (!complete&&deadline?'<span>Estimated target · '+esc(deadline.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}))+'</span>':'')+
+ (complete?'':'<p>'+esc(p.plan[done])+'</p>')+'</section>';
+}
+let currentBrief=null;
+function compareTools(){
+ const b=currentBrief;
+ return '<section class="compare-head"><small>Private · Buyer view</small><h2>'+esc(b.title)+'</h2>'+listingTerms({...b,kind:'Request'})+
+ '<p>Prices are grouped by currency. Review the scope and milestones before selecting a proposal.</p>'+
+ '<form class="filters" data-action="orderBids">'+choice('sort','Sort proposals',orderOptions,filters.sort)+
+ '<label><input type="checkbox" name="shortlist" '+(filters.shortlist?'checked':'')+'> Shortlisted only</label><button class="primary">Apply</button></form></section>';
+}
+function comparison(p){
+ const b=currentBrief,labels=[];
+ if(b.guide_price&&p.currency===b.price_unit)labels.push(+p.amount>+b.guide_price?'Over budget':'Within budget');
+ if(b.lead_days)labels.push(+p.days>+b.lead_days?'Beyond target':'Within target');
+ return '<article class="bid-option"><div class="row">'+btn('person',p.profiles.name,p.sender)+'<small>'+esc(p.stage)+'</small></div><p>'+esc(p.profiles.headline)+'</p>'+
+ amount(p)+'<b>'+labels.join(' · ')+'</b><ol>'+p.plan.map(step=>'<li>'+esc(step)+'</li>').join('')+'</ol><p>'+esc(p.message)+'</p>'+
+ '<footer>'+(!b.assigned&&!b.closed&&['New','Shortlisted'].includes(p.stage)?btn('toggleShortlist',p.stage==='New'?'Shortlist':'Remove from shortlist',p.id):'')+btn('thread','Review proposal →',p.id,'primary')+'</footer></article>';
+}
+
 function searchBar(){
  if(section==='Inbox')return stageTools();
  if(section==='Profile')return '';
  const network=['Network','Companies'].includes(section);
- const market=section==='Marketplace';
+ if(section==='Marketplace')return marketSearch();
  return `<form data-action="search" class="filters ${filters.search||filters.companyId||filters.entryId?'expanded':''}" role="search">
  <input name="search" type="search" placeholder="Search ${section==='Home'?'posts and projects':section}" aria-label="Search ${section}" maxlength="64" value="${esc(filters.search)}">
  ${section==='Network'?specialtySelect(filters.discipline,true):''}
  ${section==='Industry'?'<select name="specialty" aria-label="Capability"><option value="">All capabilities</option>'+['Fabrication','Packaging','Testing','Design','Equipment'].map(v=>'<option '+(filters.specialty===v?'selected':'')+'>'+v+'</option>').join('')+'</select>':''}
- ${market?`<select name="category" aria-label="Listing type"><option value="">All types</option>${['Request','Service','IP'].map((v,i)=>`<option value="${v}" ${filters.category===v?'selected':''}>${['Design briefs','Services','IP'][i]}</option>`).join('')}</select>`:''}
  ${network||section==='Home'||section==='Saved'||filters.companyId?'':`<label><input type="checkbox" name="mine" ${filters.mine?'checked':''}>My listings</label>`}
  <button class="primary">Search</button>${filters.search||filters.discipline||filters.specialty||filters.category||filters.mine||filters.companyId||filters.entryId?btn('tab','Clear',section):''}</form>`;
 }
@@ -539,7 +617,7 @@ function conversation(r){
  const name=sent?r.entries.profiles.name:r.profiles.name;
  const lastAuthor=latest?.created_at===r.activity_at?latest?.author:r.created_at===r.activity_at?r.sender:r.entries.owner;
  const unread=lastAuthor!==me.uid&&(!r.receipts?.length||Date.parse(r.receipts[0].seen)<Date.parse(r.activity_at));
- return `<article class="conversation ${unread?'unread':''}"><small>${drafts.has(r.id)?'Draft · ':''}${unread?"● Unread · ":""}${esc(stamp(r.activity_at))} · ${esc(stageLabel(r))}</small><h3>${esc(r.entries.title)}</h3>${amount(r)}
+ return `<article class="conversation ${unread?'unread':''}"><small>${drafts.has(r.id)?'Draft · ':''}${unread?"● Unread · ":""}${esc(stamp(r.activity_at))} · ${esc(stageLabel(r))}</small><h3>${esc(r.entries.title)}</h3>${amount(r)}${projectState(r)}
  ${btn('person',name,sent?r.entries.owner:r.sender)}
  <p class="excerpt">${(latest?.author||r.sender)===me.uid?'You · ':''}${esc(latest?.body||r.message)}</p>
  <footer>${btn('thread','Open conversation →',r.id)}${sent&&!r.chosen?btn('withdraw','Withdraw',r.id):''}</footer></article>`;
@@ -610,7 +688,7 @@ function progress(r){
 }
 function bidReview(p){
  const buyer=p.entries.owner===me.uid,index=p.checkpoint||0;
- const summary=amount(p)+'<ol class="steps">'+p.plan.map((step,i)=>'<li class="'+(i<index?'done':i===index&&p.chosen?'current':'')+'">'+esc(step)+(i<index?' · Approved':'')+'</li>').join('')+'</ol>';
+ const summary=amount(p)+projectState(p)+'<ol class="steps">'+p.plan.map((step,i)=>'<li class="'+(i<index?'done':i===index&&p.chosen?'current':'')+'">'+esc(step)+(i<index?' · Approved':'')+'</li>').join('')+'</ol>';
  if(!p.chosen)return summary+(buyer&&!p.entries.assigned?stageForm(p,['New','Shortlisted','Declined'])+
   (!p.entries.closed&&p.stage!=='Declined'?btn('award','Select proposal',p.id,'primary'):''):'<small>'+esc(p.stage)+'</small>');
  if(index===p.plan.length)return summary+'<strong>All milestones approved · Project complete</strong>';
@@ -808,11 +886,12 @@ function overview(){
  return '<div class="feedhead"><h1>Feed</h1><button class="compose" aria-label="Share a post" type="button" data-action="create"><span>New post</span><b aria-hidden="true">＋</b></button></div>';
 }
 function empty(){
+ if(filters.compare)return '<article><h3>'+(filters.shortlist?'No shortlisted proposals':'No proposals yet')+'</h3>'+btn('tab','Back to marketplace','Marketplace')+'</article>';
  if(section==='Inbox'&&filters.direct)return '<article><h3>Direct messages</h3><p>Open a member profile to introduce yourself.</p>'+btn('tab','Find people','Network')+'</article>';
  if(filters.following&&!filters.search)return '<article><h3>Build your feed</h3><p>Updates from people you follow will appear here.</p>'+btn('tab','Find people →','Network')+'</article>';
  if(filters.entryId)return section==='Inbox'?'<article>No responses match this view.</article>':'<article>Post no longer available.</article>';
- if(filters.projects)return '<article><h3>No projects here yet</h3><p>Selected proposals will appear here. Clear the stage filter to see all projects.</p></article>';
- if(filters.search||filters.mine||filters.category||filters.companyId||filters.stage||filters.specialty)return '<article><h3>No matching results</h3><p>Clear the filters or try another keyword.</p></article>';
+ if(filters.projects)return '<article><h3>No projects here yet</h3><p>Selected proposals will appear here. Choose All projects to see all projects.</p></article>';
+ if(filters.search||filters.mine||filters.firms||filters.unit||filters.market_area||filters.category||filters.companyId||filters.stage||filters.specialty)return '<article><h3>No matching results</h3><p>Clear the filters or try another keyword.</p></article>';
  if(section==='Home'&&!offset)return '<article><small>Community</small><h3>Start a conversation</h3><p>Introduce your work or ask a technical question.</p>'+btn('create','Write a post →')+'</article>';
  if(section==='Marketplace'||section==='Companies'||section==='Profile'&&(!person||person===me.uid)){
    const company=section==='Companies',market=section==='Marketplace';
@@ -837,7 +916,7 @@ function listingActions(r,own){
  const responses=r.proposals||[];
  if(own){
   const reviewLabels={Request:'Compare bids',Careers:'Review applicants',Industry:'View enquiries',Service:'View enquiries',IP:'View enquiries'};
-  const review=reviewLabels[r.kind]?btn('responses',reviewLabels[r.kind]+' · '+responses.length,r.id):'';
+  const review=reviewLabels[r.kind]?btn(r.kind==='Request'?'compare':'responses',reviewLabels[r.kind]+' · '+responses.length,r.id):'';
   return review+(r.assigned?'':btn(r.closed?'reopen':'close',r.closed?'Reopen':'Close',r.id)+btn('remove','Delete',r.id));
  }
  if(responses.length)return btn('thread','Open conversation →',responses[0].id);
@@ -852,14 +931,14 @@ function latestReply(r){
 }
 function card(r){
  if(['Network','Companies'].includes(section))return directory(r);
- if(section==='Inbox')return filters.direct?dmRow(r):conversation(r);
+ if(section==='Inbox')return filters.compare?comparison(r):filters.direct?dmRow(r):conversation(r);
  const own=r.owner===me.uid;
  const label={Request:'Design brief',Academy:'Learning resource',Industry:'Supplier',Careers:'Job opening'}[r.kind]||r.kind;
  const linkLabel={Academy:'Start learning',Careers:'Apply externally',Industry:'Visit supplier',Portfolio:'Explore project'}[r.kind]||'View details';
  return `<article class="entry"><div class="by">${face(r.profiles)}<div>${r.companies?btn('companyPosts',r.companies.name,r.company)+(r.companies.reviewed_at?'<small>Company page reviewed</small>':''):btn('person',r.profiles.name,r.owner)}<time>${r.created_at?esc(stamp(r.created_at)):''}</time></div>${own?'':follow({...r.profiles,id:r.owner})}</div>
  ${r.reason?'<span class="match-reason">'+esc(r.reason)+'</span>':''}
  <small class="${r.kind==='Post'&&!r.closed?'post-kind':''}">${esc(label)} ${r.closed?' · Closed':''}</small><h3>${esc(r.title)}</h3>
- <p>${esc(r.details)}</p>${attachments(r)}${external(r.link,linkLabel)}${courseButton(r)}
+ <p>${esc(r.details)}</p>${listingTerms(r)}${attachments(r)}${external(r.link,linkLabel)}${courseButton(r)}
  <footer>${reactions(r)}
  ${r.kind==='Post'&&!own&&!r.repost_of&&!r.closed?btn('quotePost','Repost',r.id):''}
  ${btn('comments','Comments · '+(r.discussion?.[0]?.count||0),r.id)}
@@ -869,8 +948,8 @@ async function render(){
  const profile=section==='Profile',owner=profile?(person||me.uid):null;
  const p=profile?(person?(await api('person',{id:person})).profile:me.profile):null;
  if(profile&&!p){person=null;section='Network';filters={};notice('This member profile is unavailable.');return render();}
- const {rows,more,counts={},spotlight,background}=await api('browse',{personalized:section==='Home'&&forYou(),view:profile?'Portfolio':section,offset,owner,...filters});
- profileHistory=background||[];center=counts;feedRows=rows;showTools();
+ const {rows,more,counts={},spotlight,background,brief}=await api('browse',{personalized:section==='Home'&&forYou(),view:profile?'Portfolio':section,offset,owner,...filters});
+ currentBrief=brief||null;profileHistory=background||[];center=counts;feedRows=rows;showTools();
  const composeKey=section==='Home'?'<button type="button" class="dock-post" data-action="create" aria-label="New post">＋</button>':'';
  nav.innerHTML=['Home','Network','Inbox','Saved','Marketplace','Academy','Careers','Industry','Companies','Profile'].map(k=>(k==='Inbox'?composeKey:'')+navigation(k,counts.unread)).join('')+navigation('More');
  let action='';
@@ -879,7 +958,8 @@ async function render(){
  else if(section==='Companies')action=btn('companyEditor',me.company?'Manage company':'Add company +','','primary');
  else if(options[section]&&!profile&&section!=='Home')action=btn('create',({Marketplace:'Create listing',Academy:'Publish course or resource',Careers:'Post role',Industry:'List supplier'})[section]+' +','','primary');
  if(profile&&!tour)action+=btn('shareProfile','Share profile',owner);
- const home=section==='Home',title=p?p.name:section;
+ if(section==='Marketplace')action+=btn('projects','My projects')+btn('tab','Companies','Companies');
+ const home=section==='Home',title=p?p.name:filters.compare?'Compare proposals':filters.projects?'My projects':section;
  const heading=home?'':'<div class="section-head '+(profile?'profile-head cover-'+(covers.includes(p.cover)?p.cover:'wafer'):'')+'">'+(p?face(p):'')+'<div class="identity"><h1>'+esc(title)+'</h1><p>'+esc(profile?p.headline:sections[section])+'</p></div><div class="section-actions">'+action+'</div></div>';
  const body=home?community(rows,spotlight):rows.map(profile?projectTile:card).join('')||(!resourceShelf()?empty():'');
  view.innerHTML=(tour?guide():'')+heading+
@@ -1062,7 +1142,16 @@ async function act(action,id,data){
    await api(action,{id});return render();
  case 'projectEditor':return projectForm(feedRows.find(row=>row.id===id));
  case 'edit':return openEditor(profileEditor(me.profile));
- case 'create':if(section==='Profile')return projectForm();return openEditor(`<small>${section}</small><h2>Share with members</h2><p>${({Home:'Ask a question or share a milestone.',Marketplace:'Outline scope, deliverables, timeline and how success will be measured.',Profile:'Describe the challenge, your contribution, tools and outcome.',Academy:'Describe prerequisites and learning outcomes.',Careers:'Include location and requirements. Members can apply privately here.',Industry:'Describe capabilities, location and service constraints.'})[section]} Only share nonconfidential information.</p>`+
+ case 'marketType':filters={...filters,category:id};offset=0;break;
+ case 'marketSearch':filters={category:filters.category,search:data.search,market_area:data.market_area,unit:data.unit,sort:data.sort,firms:data.firms==='on',mine:data.mine==='on'};offset=0;break;
+ case 'compare':section='Inbox';filters={compare:true,entryId:id};offset=0;break;
+ case 'orderBids':filters={...filters,sort:data.sort,shortlist:data.shortlist==='on'};offset=0;break;
+ case 'toggleShortlist':{
+   const bid=feedRows.find(r=>r.id===id);
+   await api('stage',{id,stage:bid.stage==='New'?'Shortlisted':'New'});break;
+ }
+ case 'projectFilter':filters={projects:true,turn:data.turn};offset=0;break;
+ case 'create':if(section==='Marketplace')return createListing();if(section==='Profile')return projectForm();return openEditor(`<small>${section}</small><h2>Share with members</h2><p>${({Home:'Ask a question or share a milestone.',Marketplace:'Outline scope, deliverables, timeline and how success will be measured.',Profile:'Describe the challenge, your contribution, tools and outcome.',Academy:'Describe prerequisites and learning outcomes.',Careers:'Include location and requirements. Members can apply privately here.',Industry:'Describe capabilities, location and service constraints.'})[section]} Only share nonconfidential information.</p>`+
  form('publish',`${me.company&&section!=='Profile'?`<label>Publish as<select name="company"><option value="no">My profile</option><option value="yes">${esc(me.company.name)}</option></select></label>`:''}<label>Type<select name="kind">${options[section].map(k=>`<option>${k}</option>`).join('')}</select></label>`+field('title','Title',120,4)+field('details','Details (10 characters minimum)',1600,10,'','area')+(section==='Home'?postExtras():'')+(section==='Academy'?'<p>For a course, write each lesson title on its own line followed by its text. Separate lessons with --- on a line by itself. Leave blank to share a resource.</p>'+field('lessons','Course content · up to ten lessons',16000,0,'','area'):'')+(tour?'':field('link','Resource or application link (optional)',500,0,'','url')),'Publish'));
  case 'responses':section='Inbox';filters={entryId:id};offset=0;break;
  case 'projects':section='Inbox';filters={projects:true};offset=0;break;
@@ -1080,8 +1169,8 @@ async function act(action,id,data){
    await api('project',{id,operation:data?.operation||'select',expected:Number(data?.expected||0),note:data?.note||''});
    await thread(id);return render();
  }
- case 'bid':return openEditor('<small>Marketplace / Private</small><h2>Submit a proposal</h2><p>Quote the total price and delivery time. Agree on contracts and payments separately.</p>'+
-  form('reply','<div class="quote"><label>Currency<select name="currency">'+['USD','NGN','EUR','GBP','INR'].map(v=>'<option>'+v+'</option>').join('')+'</select></label><label>Price<input name="amount" type="number" step="0.01" min="0.01" max="999999999.99" required></label><label>Days<input name="days" type="number" min="1" max="1095" required></label></div>'+
+ case 'bid':return openEditor('<small>Marketplace / Private</small><h2>Submit a proposal</h2>'+listingTerms(feedRows.find(r=>r.id===id))+'<p>Quote the total price and delivery time. Agree on contracts and payments separately.</p>'+
+  form('reply','<div class="quote"><label>Currency'+choice('currency','Currency',units,feedRows.find(r=>r.id===id)?.price_unit)+'</label><label>Price<input name="amount" type="number" step="0.01" min="0.01" max="999999999.99" required></label><label>Days<input name="days" type="number" min="1" max="1095" required></label></div>'+
    field('plan','Milestones · one per line, up to six',730,3,'','area')+field('message','Approach and acceptance criteria',1200,10,'','area'),'Send proposal',id));
  case 'applyJob':return openEditor('<h2>Apply privately</h2><p>Only the listing owner can read your application in SAGE. Check the sharing settings on your CV link.</p>'+
   form('reply',field('portfolio_url','CV or portfolio link (HTTPS, optional)',500,0,'','url')+field('message','Relevant experience and availability',1200,10,'','area'),'Submit application',id));
@@ -1190,6 +1279,7 @@ document.addEventListener('input',e=>{
  }
 });
 document.addEventListener('change',e=>{
+ if(e.target.name==='kind'&&section==='Marketplace')updateListingKind(e.target.value);
  const el=e.target;
  if(el.name==='clear'&&el.checked){
    $('input[name=image]').value='';$('.crop').hidden=true;

@@ -38,6 +38,11 @@ window.sampleWorkspace=(()=>{
  const company=id=>companies.find(c=>c.id===id);
  const listing=id=>posts.find(e=>e.id===id);
  Object.assign(listing('work'),{contribution:'Testbench design',tooling:'UVM, SystemVerilog',outcome:'Caught a framing error during back-to-back transfers.',snippet:'assert property (@(posedge clk) valid |-> !$isunknown(data));'});
+ Object.assign(listing('mine'),{market_area:'Verification',guide_price:500,price_unit:'USD',lead_days:5,deliverables:'Annotated labs and a final issue log.'});
+ Object.assign(listing('brief'),{market_area:'Verification',guide_price:1800,price_unit:'USD',lead_days:21,deliverables:'Coverage report and reusable testbench.'});
+ Object.assign(listing('service'),{market_area:'Test & reliability',guide_price:750,price_unit:'USD',lead_days:7});
+ Object.assign(listing('ip'),{market_area:'Digital design',guide_price:1250,price_unit:'USD',lead_days:2,license_terms:'Single project. Evaluation access by request.'});
+ threads.push({...threads[0],id:'competing',sender:'lin',amount:520,days:3,message:'I can reproduce each lab and provide annotated corrections in three days.',plan:['Reproduce labs','Document corrections'],replies:[],receipts:[]});
  const progress=new Map();
  listing('class').lessons=[
  'Set the clock target\nA 100 MHz clock has a 10 ns period. Write the period for a 200 MHz clock before you run synthesis.',
@@ -105,10 +110,18 @@ window.sampleWorkspace=(()=>{
     Object.assign(company(uid),b,{id:uid});break;
    case 'browse':{
     let rows;
+    const rank=(a,c)=>b.sort==='days'?(a.days??a.lead_days??Infinity)-(c.days??c.lead_days??Infinity):b.sort==='price'?
+      (a.currency||a.price_unit||'ZZZ').localeCompare(c.currency||c.price_unit||'ZZZ')||(a.amount??a.guide_price??Infinity)-(c.amount??c.guide_price??Infinity):0;
+    if(b.view==='Inbox'&&b.compare){
+     const brief=listing(b.entryId);
+     if(brief?.owner!==uid||brief.kind!=='Request')throw Error('Private listing');
+     rows=threads.filter(r=>r.entry===brief.id&&(!b.shortlist||r.stage==='Shortlisted')).map(expandThread).sort(rank);
+     return {brief,rows:rows.slice(b.offset,b.offset+12),more:rows.length>b.offset+12,counts:counts()};
+    }
     if(b.view==='Network')rows=people;
     else if(b.view==='Companies')rows=companies;
     else if(b.view==='Inbox'&&b.direct)rows=[...direct].map(([id,d])=>({id,name:profile(id).name,created_at:ago(0),...d.rows.at(-1)}));
-    else if(b.view==='Inbox')rows=threads.filter(r=>(!b.stage||r.stage===b.stage)&&(!b.entryId||b.entryId===r.entry)&&(!b.projects||r.chosen)).sort((a,b)=>b.activity_at.localeCompare(a.activity_at)).map(expandThread);
+    else if(b.view==='Inbox')rows=threads.filter(r=>(!b.stage||r.stage===b.stage)&&(!b.entryId||b.entryId===r.entry)&&(!b.projects||r.chosen&&(!b.turn||(b.turn==='complete'?r.stage==='Completed':r.stage==='In progress'&&r.pending_review===(b.turn==='review'))))).sort((a,b)=>b.activity_at.localeCompare(a.activity_at)).map(expandThread);
     else rows=posts.filter(item=>{
      if(b.entryId&&item.id!==b.entryId)return false;
      if(b.following&&!profile(item.owner).follows?.length)return false;
@@ -118,12 +131,13 @@ window.sampleWorkspace=(()=>{
      if(b.owner&&item.owner!==b.owner)return false;
      if(b.view==='Saved')return tracking.has(item.id);
      if(!b.mine&&!b.owner&&item.closed)return false;
-     if(b.view==='Marketplace')return ['Request','Service','IP'].includes(item.kind)&&(!b.category||item.kind===b.category);
+     if(b.view==='Marketplace')return ['Request','Service','IP'].includes(item.kind)&&(!b.category||item.kind===b.category||b.category==='Suppliers'&&item.kind!=='Request')&&(!b.market_area||item.market_area===b.market_area)&&(!b.unit||item.price_unit===b.unit)&&(!b.firms||item.company);
      return b.view==='Home'||b.view===item.kind;
     }).map(expand);
     if(b.view==='Network'&&b.discipline)rows=rows.filter(r=>r.discipline===b.discipline);
     if(b.search)rows=rows.filter(row=>Object.values(row).join(' ').toLowerCase().includes(b.search.toLowerCase()));
     const own=profile(uid);
+    if(b.view==='Marketplace')rows.sort(rank);
     const skills=own.skills.split(',').map(x=>x.trim().toLowerCase());
     const peers=people.filter(p=>p.id!==uid&&!p.follows?.length&&!direct.get(p.id)?.blocked).map(p=>{
       const skill=p.skills.split(',').map(t=>t.trim()).find(t=>skills.includes(t.toLowerCase()));
@@ -141,7 +155,7 @@ window.sampleWorkspace=(()=>{
      following:people.filter(p=>p.follows?.length).length,people:peers,firms:companies.filter(c=>c.id!==uid),picks:rows.filter(p=>p.owner!==uid&&!p.closed&&!['Post','Portfolio'].includes(p.kind)).slice(0,6)}};
    }
    case 'publish':posts.unshift(entry('p'+ ++serial,b.kind,uid,b.title,b.details,b.company==='yes'?uid:null));
-    Object.assign(posts[0],{created_at:ago(0),illustration:b.illustration,alt_text:b.alt_text,snippet:b.snippet,contribution:b.contribution,tooling:b.tooling,outcome:b.outcome,link:b.link||''});
+    Object.assign(posts[0],{market_area:b.market_area,price_unit:b.guide_price?b.price_unit:null,guide_price:b.guide_price||null,lead_days:b.lead_days||null,deliverables:b.deliverables,license_terms:b.license_terms,created_at:ago(0),illustration:b.illustration,alt_text:b.alt_text,snippet:b.snippet,contribution:b.contribution,tooling:b.tooling,outcome:b.outcome,link:b.link||''});
     if(b.kind==='Academy'&&b.lessons)posts[0].lessons=b.lessons.split(/^---[ \t]*\r?$/m).map(v=>v.trim());
     break;
    case 'lesson':{
@@ -159,7 +173,8 @@ window.sampleWorkspace=(()=>{
     if(!t.amount||(!sim&&b.expected!==t.checkpoint)||t.stage==='Completed')throw Error('Step unavailable.');
     let body;
     if(b.operation==='select'&&buyer&&!item.closed&&['New','Shortlisted'].includes(t.stage)){
-     item.closed=item.assigned=t.chosen=true;t.stage='In progress';
+     for(const other of threads)if(other.entry===t.entry&&other!==t)other.stage='Declined';
+     t.selected_at=ago(0);item.closed=item.assigned=t.chosen=true;t.stage='In progress';
      body='Proposal selected. Work can begin.';
     }else if(t.chosen&&!t.pending_review&&((sim&&buyer)||(!buyer&&b.operation==='submit'))){
      t.pending_review=true;body='Submitted for review · '+t.plan[t.checkpoint]+'\n'+(sim?'Sample delivery from Sam. I reviewed the lab exercises and documented missing coverage checks.':b.note);
