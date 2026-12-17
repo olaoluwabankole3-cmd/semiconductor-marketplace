@@ -108,3 +108,23 @@ test('applications stay in the relevant thread and supplier filters use the titl
  const industry=await api('browse',{view:'Industry',offset:0,specialty:'Packaging'});
  assert.equal(industry.rows[0].id,'lab');
 });
+test('social posts retain their source, reaction choice and reply context',async()=>{
+ const api=session(),home=async()=> (await api('browse',{view:'Home',offset:0})).rows;
+ await api('publish',{kind:'Post',title:'Design',details:'Sample technical post.',snippet:'wire rst_n;'});
+ assert.equal((await home())[0].snippet,'wire rst_n;');
+ await api('react',{id:'clock',reaction:'Helpful'});
+ await api('react',{id:'clock',reaction:'Insightful'});
+ const post=(await home()).find(r=>r.id==='clock');
+ assert.equal(post.liked[0].reaction,'Insightful');
+ assert.equal(post.appreciations[0].count,1);
+ await api('comment',{id:'clock',message:'Which clock?'});
+ const thread=async()=> (await api('comments',{id:'clock',offset:0})).rows;
+ const parent=(await thread())[0].id;
+ await api('comment',{id:'clock',parent,message:'The first one.'});
+ assert.equal((await thread())[0].context.body,'Which clock?');
+ await api('repost',{id:'clock',message:'Useful example.'});
+ assert.equal((await home())[0].context.title,post.title);
+ await assert.rejects(api('repost',{id:'clock',message:'A duplicate.'}));
+ await api('remove',{id:'clock'});
+ assert.equal((await home()).some(r=>r.repost_of==='clock'),false);
+});

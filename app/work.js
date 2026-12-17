@@ -352,14 +352,70 @@ function sidebar({people,firms,picks,following}={}){
  (people||[]).map(m=>line('person',m.id,m.name,m.headline)).join('')+btn('tab','Browse members →','Network')+'</article>'+
  '<article><small>Companies</small>'+(firms||[]).map(c=>line('companyPosts',c.id,c.name,c.specialty)).join('')+btn('tab','Company directory →','Companies')+'</article></aside>';
 }
+function postExtras(){
+ return '<div class="attachments"><label>Image · JPG, PNG or WebP up to 5 MB<input name="attachment" type="file" accept="image/png,image/jpeg,image/webp"></label>'+
+ '<div id="proof" hidden><img alt="Selected image preview">'+btn('clearAttachment','Remove image')+field('alt_text','Describe the image for screen readers',180)+'</div>'+
+ '<details><summary>Add code or simulation output</summary>'+field('snippet','Technical excerpt · plain text',3000,0,'','area')+'</details></div>';
+}
+async function compressPost(file){
+ if(file.size>5242880||!['image/jpeg','image/png','image/webp'].includes(file.type))throw Error('Choose a JPG, PNG or WebP up to 5 MB.');
+ let img;
+ try{
+  img=await createImageBitmap(file);
+  if(img.width*img.height>32000000)throw Error();
+  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+  for(const edge of [1440,1100,840,640,480]){
+   const scale=Math.min(1,edge/Math.max(img.width,img.height));
+   canvas.width=Math.max(1,Math.round(img.width*scale));
+   canvas.height=Math.max(1,Math.round(img.height*scale));
+   ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+   ctx.drawImage(img,0,0,canvas.width,canvas.height);
+   for(const q of [.87,.71,.55]){
+    const url=canvas.toDataURL('image/jpeg',q);
+    if(url.length<=120000&&url.startsWith('data:image/jpeg;base64,'))return url;
+   }
+  }
+ }catch{}finally{img?.close();}
+ throw Error('Could not prepare this image. Try a smaller JPG or PNG.');
+}
+function attachments(r){
+ let result='';
+ if(r.illustration?.startsWith('data:image/jpeg;base64,'))result+='<figure class="post-art"><img loading="lazy" decoding="async" alt="'+esc(r.alt_text)+'" src="'+esc(r.illustration)+'"></figure>';
+ if(r.snippet)result+='<pre class="excerpt" tabindex="0"><code>'+esc(r.snippet)+'</code></pre>';
+ if(r.repost_of){
+  const o=r.context;
+  result+=o&&!o.closed?'<blockquote class="original"><b>'+esc(o.companies?.name||o.profiles?.name)+'</b><h3>'+esc(o.title)+'</h3><p>'+esc(o.details.slice(0,240))+(o.details.length>240?'…':'')+'</p>'+btn('showPost','Open original →',r.repost_of)+'</blockquote>':'<p>Original post unavailable.</p>';
+ }
+ return result;
+}
+function reactions(r){
+ const current=r.liked?.[0]?.reaction||(r.liked?.length?'Like':'');
+ return btn('chooseReaction',(current||'React')+' · '+(r.appreciations?.[0]?.count||0),r.id,current?'reacted':'');
+}
+function discussionRows(rows){
+ const ids=new Set(rows.map(r=>r.id)),children=new Map();
+ for(const r of rows)if(ids.has(r.parent_id)){
+   if(!children.has(r.parent_id))children.set(r.parent_id,[]);
+   children.get(r.parent_id).push(r);
+ }
+ function show(r,depth){
+  const quote=r.context?'<blockquote class="reply-to">'+esc(r.context.profiles.name)+' · '+esc(r.context.body.slice(0,95))+'</blockquote>':'';
+  return '<article class="comment" data-depth="'+Math.min(depth,2)+'"><b>'+esc(r.profiles.name)+'</b><time>'+esc(stamp(r.created_at))+'</time>'+quote+'<p>'+esc(r.body)+'</p><div class="row">'+
+   (r.entries.closed?'':btn('replyTo','Reply',r.id))+
+   (r.author===me.uid||r.entries.owner===me.uid||me.admin?btn('removeComment','Remove comment',r.id):'')+'</div></article>'+
+   (children.get(r.id)||[]).map(child=>show(child,depth+1)).join('');
+ }
+ return rows.filter(r=>!ids.has(r.parent_id)).map(r=>show(r,r.parent_id?1:0)).join('');
+}
+let threadRows=[],feedRows=[];
+
 let discussionId;
 async function comments(id,skip=0){
  const {rows,more}=await api('comments',{id,offset:skip});
- discussionId=id;
+ discussionId=id;threadRows=rows;
  openEditor('<small>Community discussion</small><h2>Comments</h2><p>Visible to all members. Keep confidential details out.</p>'+
  (rows[0]?.entries.closed?'':form('comment',field('message','Your comment',600,1,'','area'),'Post comment',id))+
- (rows.map(r=>'<article><b>'+esc(r.profiles.name)+'</b><time>'+esc(stamp(r.created_at))+'</time><p>'+esc(r.body)+'</p>'+
- (r.author===me.uid||r.entries.owner===me.uid||me.admin?btn('removeComment','Remove comment',r.id):'')+'</article>').join('')||'<p>Start the discussion.</p>')+
+ (discussionRows(rows)||'<p>Start the discussion.</p>')+
  (skip?btn('commentPage','← Newer',skip-10):'')+(more?btn('commentPage','Older →',skip+10):''));
 }
 function feedTools(){
@@ -629,8 +685,9 @@ function card(r){
  const linkLabel={Academy:'Start learning',Careers:'Apply externally',Industry:'Visit supplier',Portfolio:'Explore project'}[r.kind]||'View details';
  return `<article class="entry"><div class="by">${face(r.profiles)}<div>${r.companies?btn('companyPosts',r.companies.name,r.company)+(r.companies.reviewed_at?'<small>Company page reviewed</small>':''):btn('person',r.profiles.name,r.owner)}<time>${r.created_at?esc(stamp(r.created_at)):''}</time></div>${own?'':follow({...r.profiles,id:r.owner})}</div>
  <small class="${r.kind==='Post'&&!r.closed?'post-kind':''}">${esc(label)} ${r.closed?' · Closed':''}</small><h3>${esc(r.title)}</h3>
- <p>${esc(r.details)}</p>${external(r.link,linkLabel)}${courseButton(r)}
- <footer>${btn(r.liked?.length?'unlike':'like',(r.liked?.length?'Liked':'Like')+' · '+(r.appreciations?.[0]?.count||0),r.id)}
+ <p>${esc(r.details)}</p>${attachments(r)}${external(r.link,linkLabel)}${courseButton(r)}
+ <footer>${reactions(r)}
+ ${r.kind==='Post'&&!own&&!r.repost_of&&!r.closed?btn('quotePost','Repost',r.id):''}
  ${btn('comments','Comments · '+(r.discussion?.[0]?.count||0),r.id)}
  ${listingActions(r,own)} ${progress(r)}</footer>${latestReply(r)}</article>`;
 }
@@ -638,7 +695,7 @@ async function render(){
  const profile=section==='Profile',owner=profile?(person||me.uid):null;
  const p=profile?(person?(await api('person',{id:person})).profile:me.profile):null;
  const {rows,more,counts={},spotlight}=await api('browse',{view:profile?'Portfolio':section,offset,owner,...filters});
- center=counts;showTools();
+ center=counts;feedRows=rows;showTools();
  const composeKey=section==='Home'?'<button type="button" class="dock-post" data-action="create" aria-label="New post">＋</button>':'';
  nav.innerHTML=['Home','Network','Inbox','Saved','Marketplace','Academy','Careers','Industry','Companies','Profile'].map(k=>(k==='Inbox'?composeKey:'')+navigation(k,counts.unread)).join('')+navigation('More');
  let action='';
@@ -726,6 +783,39 @@ async function act(action,id,data){
  case 'feed':filters=id==='news'?{news:true}:id==='following'?{following:true}:id==='mine'?{mine:true}:{};offset=0;break;
  case 'showPost':filters={entryId:id};section='Home';offset=0;break;
  case 'pipeline':filters={...filters,stage:data.stage};offset=0;break;
+ case 'clearAttachment':{
+   const file=$('[name=attachment]');file.value='';file.dispatchEvent(new Event('input',{bubbles:true}));return;
+ }
+ case 'quotePost':{
+   const r=feedRows.find(r=>r.id===id);
+   return openEditor('<h2>Repost with your thoughts</h2><blockquote class="original">'+esc(r.title)+'</blockquote>'+form('repost',field('message','Your perspective · at least 10 characters',600,10,'','area'),'Repost',id));
+ }
+ case 'repost':await api(action,{...data,id});modal.close();return act('tab','Home');
+ case 'chooseReaction':{
+   const row=feedRows.find(r=>r.id===id),current=row.liked?.[0]?.reaction||(row.liked?.length?'Like':'');
+   return openEditor('<h2>React to this post</h2><div class="reaction-list">'+['Like','Insightful','Helpful','Celebrate'].map(v=>btn('react',v,id,v===current?'reacted':'')).join('')+'</div>'+(current?btn('removeReaction','Remove reaction',id):''));
+ }
+ case 'removeReaction':case 'react':{
+   const y=window.scrollY;
+   if(action==='react'){
+    const row=feedRows.find(r=>r.id===id);
+    await api('react',{id,reaction:data.reaction,replace:Boolean(row.liked?.length)});
+   }else await api('unlike',{id});
+   modal.close();await render();window.scrollTo(0,y);return;
+ }
+ case 'replyTo':{
+   const parent=threadRows.find(r=>r.id===id);
+   const f=$('form[data-action=comment]');
+   f.dataset.parent=id;
+   f.querySelector('label').firstChild.textContent='Reply to '+parent.profiles.name;
+   if(!f.querySelector('[data-action=cancelReply]'))f.insertAdjacentHTML('beforeend',btn('cancelReply','Cancel reply'));
+   f.querySelector('textarea').focus();return;
+ }
+ case 'cancelReply':{
+   const f=$('form[data-action=comment]');delete f.dataset.parent;
+   f.querySelector('label').firstChild.textContent='Your comment';
+   f.querySelector('[data-action=cancelReply]').remove();return;
+ }
  case 'comments':return comments(id);
  case 'commentPage':return comments(discussionId,Number(id));
  case 'comment':case 'removeComment':
@@ -768,7 +858,7 @@ async function act(action,id,data){
  case 'stage':await api('stage',{id,stage:data.stage});await thread(id);await render();return;
  case 'edit':return openEditor(profileEditor(me.profile));
  case 'create':return openEditor(`<small>${section}</small><h2>Share with members</h2><p>${({Home:'Ask a question or share a milestone.',Marketplace:'Outline scope, deliverables, timeline and how success will be measured.',Profile:'Describe the challenge, your contribution, tools and outcome.',Academy:'Describe prerequisites and learning outcomes.',Careers:'Include location and requirements. Members can apply privately here.',Industry:'Describe capabilities, location and service constraints.'})[section]} Only share nonconfidential information.</p>`+
- form('publish',`${me.company&&section!=='Profile'?`<label>Publish as<select name="company"><option value="no">My profile</option><option value="yes">${esc(me.company.name)}</option></select></label>`:''}<label>Type<select name="kind">${options[section].map(k=>`<option>${k}</option>`).join('')}</select></label>`+field('title','Title',120,4)+field('details','Details (10 characters minimum)',1600,10,'','area')+(section==='Academy'?'<p>For a course, write each lesson title on its own line followed by its text. Separate lessons with --- on a line by itself. Leave blank to share a resource.</p>'+field('lessons','Course content · up to ten lessons',16000,0,'','area'):'')+(tour?'':field('link','Resource or application link (optional)',500,0,'','url')),'Publish'));
+ form('publish',`${me.company&&section!=='Profile'?`<label>Publish as<select name="company"><option value="no">My profile</option><option value="yes">${esc(me.company.name)}</option></select></label>`:''}<label>Type<select name="kind">${options[section].map(k=>`<option>${k}</option>`).join('')}</select></label>`+field('title','Title',120,4)+field('details','Details (10 characters minimum)',1600,10,'','area')+(section==='Home'?postExtras():'')+(section==='Academy'?'<p>For a course, write each lesson title on its own line followed by its text. Separate lessons with --- on a line by itself. Leave blank to share a resource.</p>'+field('lessons','Course content · up to ten lessons',16000,0,'','area'):'')+(tour?'':field('link','Resource or application link (optional)',500,0,'','url')),'Publish'));
  case 'responses':section='Inbox';filters={entryId:id};offset=0;break;
  case 'projects':section='Inbox';filters={projects:true};offset=0;break;
  case 'course':return course(id,-1);
@@ -817,6 +907,10 @@ async function act(action,id,data){
  default:
    if(['remove','withdraw'].includes(action)&&!confirm(action==='remove'?'Delete this entry and all its responses?':'Withdraw this proposal and delete the conversation for both participants?'))return;
    if(action==='profile')await preparePhoto(data);
+   if(action==='publish'&&data.attachment){
+     if(data.attachment.size)data.illustration=await compressPost(data.attachment);
+     delete data.attachment;
+   }
    await api(action,{...data,id});if(action==='withdraw')drafts.delete(id);modal.close();offset=0;if(action==='publish'||action==='reply')filters={};if(action==='publish')person=null;
    if(action==='company'){filters={};return start();}
    if(action==='profile'){
@@ -859,10 +953,20 @@ if(viewport){
 $('#dismiss').onclick=()=>modal.close();
 document.addEventListener('click',e=>{
  const b=e.target.closest('button[data-action]');
- if(b)run(()=>act(b.dataset.action,b.dataset.id));
+ if(b)run(()=>act(b.dataset.action,b.dataset.id,b.dataset.action==='react'?{reaction:b.textContent}:undefined));
 });
 document.addEventListener('input',e=>{
  const el=e.target;
+ if(el.name==='attachment'){
+   const box=$('#proof'),image=box.querySelector('img'),file=el.files[0],alt=box.querySelector('input');
+   box.hidden=true;alt.required=false;alt.value='';image.removeAttribute('src');
+   if(!file)return;
+   compressPost(file).then(src=>{
+     if(el.files[0]!==file)return;
+     image.src=src;box.hidden=false;alt.required=true;
+   }).catch(err=>{if(el.files[0]===file){el.value='';notice(err.message);}});
+   return;
+ }
  if(emailCodes&&['username','emailCode'].includes(el.name)&&$('#mail-check')){
    if(el.name==='username'){$('input[name=emailCode]').value='';$('#delivery').textContent='';}
    toggleEmailFields();
@@ -907,7 +1011,9 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('submit',e=>{
  e.preventDefault();const f=e.target;
- run(()=>act(f.dataset.action,f.dataset.id,Object.fromEntries(new FormData(f))));
+ const values=Object.fromEntries(new FormData(f));
+ if(f.dataset.parent)values.parent=f.dataset.parent;
+ run(()=>act(f.dataset.action,f.dataset.id,values));
 });
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
 run(async()=>{try{await start();}catch(e){if(!me&&!tour){emailCodes=e.emailCodes===true;const params=new URLSearchParams(location.search);gate(params.has('join')?'register':params.has('recover')?'recover':location.hash==='#activate'||params.has('activate')?'activate':'login');if(e.message==='Sign in to continue.')return;}throw e;}});

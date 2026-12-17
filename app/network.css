@@ -139,3 +139,27 @@ nav .dock-post,.home .post-kind{display:none}
 .home .entry:has(.latest-reply):after{content:none}
 .home .entry:has(.latest-reply){background:linear-gradient(#a9bba2,#a9bba2) 20px 76px / 1px calc(100% - 100px) no-repeat}
 .home .latest-reply:after{content:"";position:absolute;left:calc(20px - var(--indent));width:2px;top:12px;bottom:0;background:white}
+
+/* Technical posts and discussions */
+.attachments{border-block:1px solid var(--line);padding:0 0 12px;margin-block:18px}
+.attachments summary{padding:12px 0;color:#254c37;font-weight:700;cursor:pointer}
+.attachments textarea,.excerpt{font:14px/1.6 "DM Mono",monospace;tab-size:2}
+.attachments textarea{min-height:160px}
+#proof img,.post-art img{width:100%;display:block;max-height:65dvh;object-fit:contain;background:#f2f5ef;border-radius:8px}
+.post-art,.excerpt,.original{margin:16px 0;min-width:0;max-width:100%}
+.excerpt{padding:18px;overflow:auto;white-space:pre;color:#dfedcf;background:#172823;border-radius:8px}
+.original,.reply-to{padding:12px 16px;border-left:3px solid #9fb98d;background:#f3f6ef;overflow-wrap:anywhere}
+.reply-to{margin:10px 0;font-size:14px;color:#455743}
+.home .entry .original :is(h3,p){margin-left:0}
+.home .entry .original h3{font-size:20px}
+.home .entry .original p{font-size:16px}
+.home .entry .original button,.reaction-list button{padding:12px}
+.reaction-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:18px 0}
+.reaction-list button{border:1px solid var(--line);border-radius:10px;min-height:50px}
+.home .entry footer button.reacted,.reacted{background:#dfedd6;color:#183e32;padding-inline:10px}
+#editor .comment{border:0;border-top:1px solid var(--line);border-radius:0;padding:16px 0;box-shadow:none;overflow-wrap:anywhere}
+.comment[data-depth="1"]{margin-left:18px}
+.comment[data-depth="2"]{margin-left:36px}
+#editor .comment p{margin:10px 0}
+@media(min-width:701px){.home .entry>:is(.post-art,.excerpt,.original){margin-left:var(--indent)}}
+@media(max-width:700px){.attachments textarea{font-size:16px}.home .entry footer{padding-left:0}.home .entry:has(.latest-reply) footer{padding-left:var(--indent)}}

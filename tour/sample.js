@@ -16,6 +16,7 @@ window.sampleWorkspace=(()=>{
  const entry=(id,kind,owner,title,details,company=null)=>({id,kind,owner,title,details,company,closed:false,link:''});
  let posts=[
   entry('brief','Request','rio','Verify a low-power sensor interface','We need a coverage plan and a reusable UVM environment for an SPI controller. Include your approach to reset handling and an estimated timeline.','rio'),
+  {...entry('clock','Post','sam','Reset release across clock domains','I synchronise reset release in each clock domain. How do you test the first valid cycle after reset?'),snippet:"always_ff @(posedge clk or negedge rst_n)\n  if (!rst_n) sync <= 2'b00;\n  else sync <= {sync[0], 1'b1};"},
   entry('work','Portfolio',uid,'A reusable UART testbench','A configurable test environment with framing error injection, a scoreboard and functional coverage.'),
   entry('role','Careers','rio','FPGA prototyping engineer','Remote · Full time. Bring RTL designs onto development boards and document the bring-up process.','rio'),
   entry('class','Academy','sam','From RTL to timing closure','A four-part workshop on synthesizing your first design, reading timing reports and resolving setup violations.'),
@@ -36,25 +37,29 @@ window.sampleWorkspace=(()=>{
  'Read a setup report\nSubtract data arrival time from required time. If the data arrives at 10.2 ns and is required at 9.8 ns, slack is −0.4 ns.',
  'Test a fix\nTry a pipeline register on a long combinational path. Check the new latency in simulation, then compare setup and hold reports under the same constraints.'
  ];
- const liked=new Set(),comments=[];
+ const liked=new Map(),comments=[];
  posts.forEach((p,i)=>p.created_at=ago(20+i*35));
  const expand=e=>({...e,lesson_count:e.lessons?.length||0,course_progress:progress.has(e.id)?[{done:progress.get(e.id)}]:[],
-  proposals:threads.filter(t=>t.entry===e.id).map(({id,stage,chosen})=>({id,stage,chosen})),appreciations:[{count:Number(liked.has(e.id))}],liked:liked.has(e.id)?[{}]:[],discussion:[{count:comments.filter(c=>c.entry===e.id).length}],profiles:profile(e.owner),companies:company(e.company),tracking:tracking.has(e.id)?[{status:tracking.get(e.id)}]:[]});
+  proposals:threads.filter(t=>t.entry===e.id).map(({id,stage,chosen})=>({id,stage,chosen})),appreciations:[{count:Number(liked.has(e.id))}],liked:liked.has(e.id)?[{reaction:liked.get(e.id)}]:[],preview:comments.filter(c=>c.entry===e.id).slice(0,1),context:e.repost_of?{...listing(e.repost_of),profiles:profile(listing(e.repost_of).owner)}:null,discussion:[{count:comments.filter(c=>c.entry===e.id).length}],profiles:profile(e.owner),companies:company(e.company),tracking:tracking.has(e.id)?[{status:tracking.get(e.id)}]:[]});
  const expandThread=t=>({...t,profiles:profile(t.sender),entries:expand(listing(t.entry)),replies:t.replies.slice(-1)});
  const direct=new Map();
  const counts=()=>({direct:direct.size,published:posts.filter(e=>e.owner===uid&&!e.closed).length,saved:tracking.size,threads:threads.length+direct.size,unread:threads.filter(t=>t.sender!==uid&&!t.receipts.length).length});
  return async function simulate(action,b={}){
   const e=listing(b.id),t=threads.find(x=>x.id===b.id);
   switch(action){
-   case 'like':liked.add(b.id);break;
+   case 'react':liked.set(b.id,b.reaction);break;
+   case 'repost':
+    if(posts.some(p=>p.repost_of===b.id))throw Error('Already reposted.');
+    posts.unshift({...entry('p'+ ++serial,'Post',uid,'Reposted a discussion',b.message),repost_of:b.id,created_at:ago(0)});break;
+   case 'like':liked.set(b.id,'Like');break;
    case 'unlike':liked.delete(b.id);break;
    case 'follow':case 'unfollow':profile(b.id).follows=action==='follow'?[{}]:[];break;
-   case 'comment':comments.unshift({id:'c'+ ++serial,entry:b.id,author:uid,entries:e,profiles:profile(uid),body:b.message,created_at:ago(0)});break;
+   case 'comment':comments.unshift({id:'c'+ ++serial,entry:b.id,author:uid,parent_id:b.parent,entries:e,profiles:profile(uid),body:b.message,created_at:ago(0)});break;
    case 'comments':{
     const matches=comments.filter(c=>c.entry===b.id);
-    return {rows:matches.slice(b.offset,b.offset+10),more:matches.length>b.offset+10};
+    return {rows:matches.slice(b.offset,b.offset+10).map(c=>({...c,context:matches.find(p=>p.id===c.parent_id)})),more:matches.length>b.offset+10};
    }
-   case 'removeComment':{const i=comments.findIndex(x=>x.id===b.id);if(i>=0)comments.splice(i,1);break;}
+   case 'removeComment':{const i=comments.findIndex(x=>x.id===b.id);if(i>=0)comments.splice(i,1);comments.forEach(c=>{if(c.parent_id===b.id)c.parent_id=null;});break;}
    case 'updates':return {...counts(),events:[],conversations:threads.map(t=>{
     const e=listing(t.entry),sent=t.sender===uid;
     return {id:t.id,title:e.title,kind:e.kind,sent,name:profile(sent?e.owner:t.sender).name,
@@ -104,6 +109,7 @@ window.sampleWorkspace=(()=>{
      following:people.filter(p=>p.follows?.length).length,people:people.filter(p=>p.id!==uid&&!p.follows?.length),firms:companies.filter(c=>c.id!==uid),picks:posts.filter(p=>p.owner!==uid&&!p.closed).slice(0,3)}};
    }
    case 'publish':posts.unshift(entry('p'+ ++serial,b.kind,uid,b.title,b.details,b.company==='yes'?uid:null));
+    Object.assign(posts[0],{created_at:ago(0),illustration:b.illustration,alt_text:b.alt_text,snippet:b.snippet});
     if(b.kind==='Academy'&&b.lessons)posts[0].lessons=b.lessons.split(/^---[ \t]*\r?$/m).map(v=>v.trim());
     break;
    case 'lesson':{
@@ -134,7 +140,7 @@ window.sampleWorkspace=(()=>{
    }
    case 'track':if(b.status)tracking.set(b.id,b.status);else tracking.delete(b.id);break;
    case 'close':case 'reopen':e.closed=action==='close';break;
-   case 'remove':posts=posts.filter(x=>x!==e);threads=threads.filter(x=>x.entry!==b.id);tracking.delete(b.id);break;
+   case 'remove':posts=posts.filter(x=>x!==e&&x.repost_of!==b.id);threads=threads.filter(x=>x.entry!==b.id);tracking.delete(b.id);break;
    case 'reply':{
     if(threads.some(x=>x.sender===uid&&x.entry===e.id))throw Error('Already submitted. Check your inbox.');
     const date=new Date().toISOString();
