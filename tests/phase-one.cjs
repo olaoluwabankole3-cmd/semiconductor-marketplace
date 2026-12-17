@@ -12,7 +12,7 @@ const origin='https://test.invalid';
   const errors=[];
   page.setDefaultTimeout(2800);
   page.on('pageerror',e=>errors.push(e.message));
-  let enrollment=true,circuit,entered=false,review;
+  let enrollment=true,circuit,entered=false,review,teamNotes=[],versions=[[]];
   let user=null,seq=0,fresh=false,ws,joined=false;
   const wake=()=>{seq++;fresh=true;ws.send(JSON.stringify({topic:'realtime:test',event:'broadcast',payload:{event:'refresh'}}));};
   await page.routeWebSocket('**/realtime/v1/websocket*',socket=>{
@@ -58,6 +58,12 @@ const origin='https://test.invalid';
       }
       const solved=[{key:'alarm',id:'testlogic',gates:2}];
       if(b.action==='explorer')return route.fulfill({json:{items:b.key&&b.key!=='alarm'?[]:[{...circuit,profiles:{name:'Example member'}}]}});
+      if(b.action==='design'){
+       if(b.op==='save')versions.push(b.gates);
+       if(b.op==='note')teamNotes.push({body:b.content,name:'QA',created:new Date().toISOString()});
+       const rev=b.revision||versions.length;
+       return route.fulfill({json:{id:'room',rooms:[],title:'Shared sensor',task:'alarm',owner:'me',head:versions.length,revision:rev,gates:versions[rev-1],author:'QA',summary:'Design test',created:new Date().toISOString(),people:[{id:'me',name:'QA',accepted:true}],notes:rev===2?teamNotes:[]}});
+      }
       if(b.action==='passport')return route.fulfill({json:{items:circuit?[circuit]:[],progress:{solved,level:'I'}}});
       if(b.action==='arena'){
        if(b.op==='enter')entered=true;
@@ -176,6 +182,17 @@ const origin='https://test.invalid';
    await page.waitForSelector('dialog strong:has-text("Endorsed")');await check('published review');
    page.once('dialog',d=>d.accept());await click('[data-action=repRemove]');
    await page.waitForSelector('.write-review');await click('#dismiss');
+   await click('.profile-intro [data-action=teamList]');await click('[data-action=teamNew]');
+   await page.fill('dialog [name=title]','Shared sensor');await click('form[data-action=teamCreate] button.primary');
+   await click('[data-action=teamEdit]');await check('team circuit editor');
+   await page.selectOption('dialog [name=Gate]','NOT');await page.selectOption('dialog [name=Left]','B');
+   await click('form[data-action=teamGate] button.primary');await page.waitForSelector('#team-preview svg');
+   await page.fill('dialog [name=summary]','Invert mute signal');await click('form[data-action=teamSave] button.primary');
+   await page.waitForSelector('[data-action=teamRevision]');await check('saved design');
+   await page.fill('dialog [name=body]','Check the negative polarity.');await click('form[data-action=teamNote] button.primary');
+   await page.waitForSelector('dialog article:has-text("negative polarity")');await check('team discussion');
+   await click('[data-action=teamRevision]');await page.waitForSelector('dialog h3:has-text("Discussion · v1")');
+   await click('#dismiss');
    await click('.profile-intro [data-action=missions]');await check('mission catalogue');
    await click('[data-action=buildLogic][data-id=alarm]');await check('gate editor');
    await page.selectOption('[name=Gate]','NOT');await page.selectOption('[name=Left]','B');

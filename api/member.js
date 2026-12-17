@@ -63,6 +63,7 @@ module.exports = async (req,res) => {
       const state=await db('rpc/sage_inbox_status','POST',{peer:b.peer||null,subscribe:false});
       return ok({...state,...(b.connect===true?{connection:inbox.connection(cfg,uid)}:{})});
     }
+    if(b.action==='design')return await require('../lib/collaboration.cjs').handle(b,db,c,req,cfg,ok,send);
     if(b.action==='explorer')return await require('../lib/explorer.cjs').browse(b,db,ok,send);
     if(b.action==='reputation')return await require('../lib/reputation.cjs').handle(b,db,c,req,cfg,ok,send);
     if(b.action==='arena')return await require('../lib/arena.cjs').arena(b,db,uid,c,req,cfg,ok,send);
