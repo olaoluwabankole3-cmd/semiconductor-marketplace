@@ -31,6 +31,8 @@ test('signup, handle sign-in, recovery and protected founder separation',async t
  await call('register',{...b,username:'founder'},409);
  await call('register',{...b,username:'u@@example.org'},400);
  await call('register',{...b,password:'too short'},400);
+ for(const password of ['Password1234','abcabcabcabc','123456789012','            '])
+  await call('register',{...b,password},400);
  const signup=await call('register',b,200);
  assert.equal(identity,'user_123@members.fusein.invalid');
  assert.equal(signup.signedIn,true);

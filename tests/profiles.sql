@@ -35,6 +35,10 @@ do $$begin
  if found then raise exception 'unauthorized edit';end if;
  delete from public.profile_history where member=md5('pilot')::uuid;
  if found then raise exception 'unauthorized delete';end if;
+ begin
+  insert into public.profile_history(member,category,position,organization,started) values(md5('pilot')::uuid,'Experience','Fake','Test firm',2024);
+  raise exception 'unauthorized insert';
+ exception when insufficient_privilege then null;end;
  if public.edit_portfolio((select id from public.entries where owner=md5('pilot')::uuid),'Test','Unauthorized edit','','','','','') then raise exception 'unauthorized project update';end if;
 end$$;
 reset role;

@@ -43,6 +43,7 @@ function showConfirmation(text){
 }
 async function api(action,data={}){
  const result=await requestData(action,data);
+ if(!tour&&['login','register','recover','logout','logoutAll'].includes(action))window.sageSession?.();
  const message=action==='direct'?({send:'Message sent.',block:'Member blocked.',unblock:'Member unblocked.'})[data.mode]:confirmations[action];
  if(message)pendingConfirmation=(tour?'Practice · ':'')+message;
  return result;
@@ -267,7 +268,7 @@ async function checkActivity(){
  const user=me;
  checking=true;checkedAt=Date.now();
  try{
-  const res=await fetch('/api/member',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"action":"updates","summary":true}',cache:'no-store'});
+  const res=await fetch('/api/member',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"action":"updates","summary":true}',cache:'no-store',signal:AbortSignal.timeout(15000)});
   if(res.status===401&&me===user&&!busy&&!modal.open){gate();notice('Session expired. Sign in again.');return;}
   if(!res.ok)return;
   const info=await res.json();

@@ -147,3 +147,19 @@ test('review export accepts only known departments and integer counts',()=>{
  rows[0].changes='=1';assert.throws(()=>summarize(rows));
  rows[0].changes=0;rows[0].unit='=1';assert.throws(()=>summarize(rows));
 });
+test('trial throttling protects reports and changes independently while state stays available',async t=>{
+ const s=setup(t);s.quota=false;
+ for(const op of ['report','start','interest'])await s.call(member,{action:'plan',op,confirm:true},429);
+ assert.equal(s.calls.length,0);
+ await s.call(member,{action:'plan',op:'state'},200);
+});
+test('accept JSON with charset but reject media type lookalikes and block upstream redirects',async t=>{
+ const c=require('../lib/intake-server.cjs');
+ const parse=type=>c.body({headers:{'content-type':type},body:'{"ok":true}'});
+ assert.deepEqual(parse('application/json; charset=UTF-8'),{ok:true});
+ assert.throws(()=>parse('application/jsonp'));
+ t.mock.method(global,'fetch',async(url,init)=>{
+  assert.equal(init.redirect,'error');return Response.json(true);
+ });
+ await c.request({u:'https://demo.supabase.co',anon:'test',salt:'test'},'/rest/v1/rpc/member_access');
+});

@@ -66,6 +66,8 @@ module.exports = async (req,res) => {
     if(b.action==='plan'){
       if(!['state','start','cancel','resume','report','interest','withdraw'].includes(b.op)||
          (b.op==='start'&&b.confirm!==true))return send(400,'Choose a plan action.');
+      if(b.op!=='state'&&!await c.rate(req,cfg,'intake',20,'team-'+(b.op==='report'?'report':'change')+'-'+uid))
+        return send(429,'Too many trial requests. Please try again later.');
       const result=await db('rpc/sage_team_plan','POST',{op:b.op});
       return result?ok(result):send(403,'Check your company review and trial status in Plans & access.');
     }
@@ -275,25 +277,29 @@ module.exports = async (req,res) => {
       }
       // Load only ranked IDs here. The existing member query still enforces RLS for each post.
       const personalized=view==='Home'&&(b.personalized===true||b.explore===true)&&!b.mine&&!b.following&&!b.entryId&&!b.companyId&&!b.search&&!owner;
-      let matches=null;
-      if(personalized){
-        try{matches=await db('rpc/sage_discover','POST',{skip_rows:offset});}
-        catch(error){if(error.status===401||error.status===403)throw error;}
-        if(matches?.page?.length){
-          params.set('id','in.('+matches.page.map(r=>r.id).join(',')+')');
-          params.set('offset','0');
+      // Ranking determines the entry query, but counts and recommendations can start immediately.
+      const loadEntries=async()=>{
+        let matches=null;
+        if(personalized){
+          try{matches=await db('rpc/sage_discover','POST',{skip_rows:offset});}
+          catch(error){if(error.status===401||error.status===403)throw error;}
+          if(matches?.page?.length){
+            params.set('id','in.('+matches.page.map(r=>r.id).join(',')+')');
+            params.set('offset','0');
+          }
         }
-      }
-      // An unavailable embedded relationship should not take the feed offline.
-      const entries=(matches?.page?.length===0||view==='Home'&&(b.news||b.explore)?Promise.resolve([]):db(table+'?'+params)).catch(error=>{
-        if(error.status!==400||!params.has('preview.limit'))throw error;
-        params.delete('preview.limit');
-        params.delete('preview.order');
-        params.set('select',params.get('select').replace(',preview:discussion(body,profiles(name))',''));
-        return db(table+'?'+params);
-      });
+        // An unavailable embedded relationship should not take the feed offline.
+        const entries=(matches?.page?.length===0||view==='Home'&&(b.news||b.explore)?Promise.resolve([]):db(table+'?'+params)).catch(error=>{
+          if(error.status!==400||!params.has('preview.limit'))throw error;
+          params.delete('preview.limit');
+          params.delete('preview.order');
+          params.set('select',params.get('select').replace(',preview:discussion(body,profiles(name))',''));
+          return db(table+'?'+params);
+        });
+        return {rows:await entries,matches};
+      };
       const history=view==='Portfolio'&&owner?db('profile_history?member=eq.'+owner+'&order=started.desc,id.asc'):null;
-      const [rows,counts,suggestions,background]=await Promise.all([entries,db('rpc/sage_center','POST',{detailed:false}),view==='Home'&&!offset&&!b.news&&!b.search&&!b.following&&!b.mine&&!b.entryId&&!b.companyId&&!b.latest?db('rpc/member_spotlight','POST',{}).catch(()=>null):null,history]);
+      const [{rows,matches},counts,suggestions,background]=await Promise.all([loadEntries(),db('rpc/sage_center','POST',{detailed:false}),view==='Home'&&!offset&&!b.news&&!b.search&&!b.following&&!b.mine&&!b.entryId&&!b.companyId&&!b.latest?db('rpc/member_spotlight','POST',{}).catch(()=>null):null,history]);
       const spotlight=matches?{...suggestions,keywords:matches.keywords,people:matches.people,picks:matches.picks,following:matches.following}:personalized?{firms:suggestions?.firms,fallback:true}:suggestions;
       if(matches?.page){
         const rank=new Map(matches.page.map((item,i)=>[item.id,{i,reason:item.reason}]));
