@@ -88,6 +88,7 @@ function toggleEmailFields(){
  }
 }
 function gate(mode='login'){
+ if(typeof teamUI!=='undefined')teamUI.clear();
  if(typeof missionUI!=='undefined')missionUI.clear();
  if(mode===true)mode='activate';
  if(!mode)mode='login';
@@ -250,7 +251,7 @@ function phoneAccount(count){
 function showTools(){
  if(!me?.profile)return;
  if(tour){account.innerHTML=btn('updates','Activity')+btn('restart','Reset tour')+phoneAccount(center.unread);return;}
- const newCount=(center.events||[]).filter(e=>e.fresh).length+(center.unread||0);
+ const newCount=(center.designInvites||0)+(center.events||[]).filter(e=>e.fresh).length+(center.unread||0);
  document.title=(newCount?'('+newCount+') ':'')+baseTitle;
  const inbox=nav.querySelector?.('[data-id="Inbox"]');
  if(inbox){
@@ -297,7 +298,7 @@ function activityPanel(unreadOnly=false){
  const social=events.filter(show).map(e=>line(e,['Review','Endorsement'].includes(e.kind)?'repProject':e.kind==='Repost'?'openRepost':'openDiscussion',labels[e.kind]||'Reacted to your post',e.at_time)).join('');
  openEditor('<small>Member activity</small><h2>Notifications</h2><div class="feedtools">'+
  btn('activityFilter','Recent','all',unreadOnly?'':'selected')+btn('activityFilter','Unread','unread',unreadOnly?'selected':'')+
- btn('updates','Refresh')+'</div><h3>Private conversations</h3>'+
+ btn('updates','Refresh')+'</div>'+(center.designInvites?btn('teamList','Project invitations · '+center.designInvites,'','primary'):'')+'<h3>Private conversations</h3>'+
  (center.dmUnread?btn('dmList',center.dmUnread+' unread direct conversations →','','primary'):'')+
  (incoming||'<p>No '+(unreadOnly?'unread ':'')+'listing conversations to show.</p>')+
  btn('openInbox',center.unread?center.unread+' unread · Open inbox →':'Open inbox →')+
@@ -520,7 +521,7 @@ function timeline(type,own){
  '<p>'+(type==='Experience'?'Include internships, research placements or industry roles.':'Include a degree, certification program or technical training.')+'</p>')+'</section>';
 }
 function labActions(){
- return !tour&&typeof missionUI!=='undefined'?missionUI.actions():'';
+ return !tour&&typeof missionUI!=='undefined'?missionUI.actions()+btn('teamList','Shared projects'):'';
 }
 function reviewLink(r){return !tour&&r.kind==='Portfolio'&&!r.closed?btn('repProject','Peer reviews',r.id):'';}
 function circuitKey(r){
@@ -530,7 +531,7 @@ function professionalProfile(p,own){
  return '<section class="profile-intro">'+(p.discipline?'<strong>'+esc(p.discipline)+'</strong>':'')+
  '<p>'+esc([p.location,p.availability].filter(Boolean).join(' · '))+'</p>'+(p.bio?'<p>'+esc(p.bio)+'</p>':'')+
  chips(p.skills||'')+external(p.website,'Personal website')+
- (!tour&&typeof missionUI!=='undefined'?(own?labActions():btn('passport','Silicon Passport',person))+btn('repHistory','Engineering reputation',own?me.uid:person):'')+'</section>'+
+ (!tour&&typeof missionUI!=='undefined'?(own?labActions():btn('passport','Silicon Passport',person)+btn('teamChoose','Invite to project',person))+btn('repHistory','Engineering reputation',own?me.uid:person):'')+'</section>'+
  '<div class="portfolio-title"><h2>Technical portfolio</h2>'+(own?btn('create','Add project +','','primary'):'')+'</div>';
 }
 function projectForm(r={}){
@@ -1153,6 +1154,11 @@ async function start(){
 }
 async function act(action,id,data){
  switch(action){
+ case 'teamList':case 'teamChoose':case 'teamPage':case 'teamNew':case 'teamCreate':case 'teamInvite':case 'teamAccept':case 'teamDecline':
+ case 'teamOpen':case 'teamRevision':case 'teamNotes':case 'teamNote':case 'teamRemove':case 'teamDelete':case 'teamLeave':
+ case 'teamEdit':case 'teamResume':case 'teamPin':case 'teamUndo':case 'teamGate':case 'teamCompare':case 'teamRebase':case 'teamSave':
+  if(!tour)return teamUI.handle(action,id,data);
+  return;
  case 'dnaBrowse':case 'dnaPage':case 'dnaPick':case 'dnaCompare':case 'dnaPair':case 'dnaSingle':case 'dnaReturn':case 'dnaPerson':case 'toggleLogic':
   if(!tour)return chipExplorer.handle(action,id);
   return;

@@ -1,0 +1,10 @@
+.team button{max-width:100%;overflow-wrap:anywhere;white-space:normal}
+.team article p,.team pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.team pre{color:#deefcd;background:#1c3229;padding:16px;border-radius:14px}
+.team .team-peer,.team-pins{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:7px 0;border-bottom:1px solid #dce6db}
+.team-peer span{min-width:0}
+.team-pins button{flex:1;padding:8px 3px}
+.team .dna-die{background:#142a22;color:#e9f4dd;border-radius:15px;overflow:hidden;margin:10px 0}
+.team .dna-die svg{width:100%;max-width:380px;margin:auto;display:block;font:600 14px monospace;fill:#edf8eb}
+.team h3{margin-top:16px}
+.identity-column .feed-links button:nth-child(5){grid-column:1/-1}

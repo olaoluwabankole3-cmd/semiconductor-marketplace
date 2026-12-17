@@ -95,3 +95,15 @@ test('specialist badge requires breadth of work and independent accounts',()=>{
  assert.equal(badge({peers:6,projects:1}),false);
  assert.equal(badge({peers:2,projects:2}),true);
 });
+test('private design API requires a session, explicit version and a valid feed-forward circuit',async t=>{
+ const s=setup(t),body={action:'design',op:'save',id,revision:3,key:'alarm',gates:[['NOT','B']],content:'Invert mute',owner:uid};
+ s.valid=false;await s.call(member,body,401);s.valid=true;
+ for(const bad of [{revision:0},{revision:undefined},{gates:[['AND','G1','A']]},{key:'fake'},{op:'invite',peer:'missing'},{op:'publish'},{content:'  '}])await s.call(member,{...body,...bad},400);
+ s.quota=false;await s.call(member,body,429);
+ s.quota=true;await s.call(member,body,200);
+ assert.deepEqual(s.calls.at(-1).body,{op:'save',rid:id,peer:null,revision:3,task_key:'alarm',content:'Invert mute',circuit:body.gates,skip_rows:0});
+});
+test('invitation identity and membership state cannot be supplied by a client',async t=>{
+ const s=setup(t);await s.call(member,{action:'design',op:'accept',id,peer:uid,accepted:true,owner:uid},200);
+ assert.deepEqual(s.calls.at(-1).body,{op:'accept',rid:id,peer:null,revision:null,task_key:null,content:null,circuit:null,skip_rows:0});
+});
