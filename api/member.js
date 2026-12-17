@@ -213,8 +213,19 @@ module.exports = async (req,res) => {
         const columns=view==='Network'?['name','skills','headline','bio','location','availability','discipline']:view==='Companies'?['name','specialty','description']:['title','details'];
         params.set('or','('+columns.map(k=>k+'.ilike.*'+term+'*').join(',')+')');
       }
+      // Load only ranked IDs here. The existing member query still enforces RLS for each post.
+      const personalized=view==='Home'&&b.personalized===true&&!b.mine&&!b.following&&!b.entryId&&!b.companyId&&!b.search&&!owner;
+      let matches=null;
+      if(personalized){
+        try{matches=await db('rpc/sage_discover','POST',{skip_rows:offset});}
+        catch(error){if(error.status===401||error.status===403)throw error;}
+        if(matches?.page?.length){
+          params.set('id','in.('+matches.page.map(r=>r.id).join(',')+')');
+          params.set('offset','0');
+        }
+      }
       // An unavailable embedded relationship should not take the feed offline.
-      const entries=db(table+'?'+params).catch(error=>{
+      const entries=(matches?.page?.length===0||view==='Home'&&(b.news||b.explore)?Promise.resolve([]):db(table+'?'+params)).catch(error=>{
         if(error.status!==400||!params.has('preview.limit'))throw error;
         params.delete('preview.limit');
         params.delete('preview.order');
@@ -222,7 +233,13 @@ module.exports = async (req,res) => {
         return db(table+'?'+params);
       });
       const history=view==='Portfolio'&&owner?db('profile_history?member=eq.'+owner+'&order=started.desc,id.asc'):null;
-      const [rows,counts,spotlight,background]=await Promise.all([entries,db('rpc/sage_center','POST',{detailed:false}),view==='Home'?db('rpc/member_spotlight','POST',{}):null,history]);
+      const [rows,counts,suggestions,background]=await Promise.all([entries,db('rpc/sage_center','POST',{detailed:false}),view==='Home'&&!offset?db('rpc/member_spotlight','POST',{}).catch(()=>null):null,history]);
+      const spotlight=matches?{...suggestions,people:matches.people,picks:matches.picks,following:matches.following}:personalized?{firms:suggestions?.firms,fallback:true}:suggestions;
+      if(matches?.page){
+        const rank=new Map(matches.page.map((item,i)=>[item.id,{i,reason:item.reason}]));
+        rows.sort((a,b)=>rank.get(a.id).i-rank.get(b.id).i);
+        for(const row of rows)row.reason=rank.get(row.id).reason;
+      }
       if(table==='entries')await feed.attach(rows,'repost_of','entries','title,details,closed,profiles!entries_owner_fkey(name),companies!entries_company_fkey(name)',db);
       return ok({counts,spotlight,background,rows:rows.slice(0,12),more:rows.length>12});
     }

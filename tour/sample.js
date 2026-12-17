@@ -123,8 +123,22 @@ window.sampleWorkspace=(()=>{
     }).map(expand);
     if(b.view==='Network'&&b.discipline)rows=rows.filter(r=>r.discipline===b.discipline);
     if(b.search)rows=rows.filter(row=>Object.values(row).join(' ').toLowerCase().includes(b.search.toLowerCase()));
-    return {background:background.filter(r=>r.member===b.owner),rows:rows.slice(b.offset,b.offset+12),more:rows.length>b.offset+12,counts:counts(),spotlight:{
-     following:people.filter(p=>p.follows?.length).length,people:people.filter(p=>p.id!==uid&&!p.follows?.length),firms:companies.filter(c=>c.id!==uid),picks:posts.filter(p=>p.owner!==uid&&!p.closed).slice(0,3)}};
+    const own=profile(uid);
+    const skills=own.skills.split(',').map(x=>x.trim().toLowerCase());
+    const peers=people.filter(p=>p.id!==uid&&!p.follows?.length&&!direct.get(p.id)?.blocked).map(p=>{
+      const skill=p.skills.split(',').map(t=>t.trim()).find(t=>skills.includes(t.toLowerCase()));
+      return {...p,reason:skill?'Shared skill · '+skill:'Explore the network'};
+    });
+    if(b.personalized){
+      rows=rows.filter(r=>!direct.get(r.owner)?.blocked).map(r=>{
+        const text=(r.title+' '+r.details).toLowerCase();
+        const skill=skills.find(t=>t.length>1&&text.includes(t));
+        const reason=r.owner===uid?'':r.profiles.follows?.length?'You follow this member':skill?'Matches '+skill:'';
+        return {...r,reason};
+      }).sort((a,b)=>Number(!!b.reason)-Number(!!a.reason));
+    }
+    return {background:background.filter(r=>r.member===b.owner),rows:b.explore?[]:rows.slice(b.offset,b.offset+12),more:!b.explore&&rows.length>b.offset+12,counts:counts(),spotlight:{
+     following:people.filter(p=>p.follows?.length).length,people:peers,firms:companies.filter(c=>c.id!==uid),picks:rows.filter(p=>p.owner!==uid&&!p.closed&&!['Post','Portfolio'].includes(p.kind)).slice(0,6)}};
    }
    case 'publish':posts.unshift(entry('p'+ ++serial,b.kind,uid,b.title,b.details,b.company==='yes'?uid:null));
     Object.assign(posts[0],{created_at:ago(0),illustration:b.illustration,alt_text:b.alt_text,snippet:b.snippet,contribution:b.contribution,tooling:b.tooling,outcome:b.outcome,link:b.link||''});
