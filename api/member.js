@@ -1,4 +1,5 @@
 const c = require('../lib/intake-server.cjs');
+const feed=require('../lib/feed.cjs');
 const kinds = ['Post','Portfolio','Request','Service','IP','Academy','Careers','Industry'];
 module.exports = async (req,res) => {
   const send=(status,message)=>c.send(res,status,{message});
@@ -8,7 +9,7 @@ module.exports = async (req,res) => {
   const cfg=c.config();
   if(!cfg)return send(503,'Member access is unavailable.');
   let b;
-  try { b=c.body(req,42000); } catch {return send(400,'Invalid request.');}
+  try { b=c.body(req,150000);if(b.action!=='publish')c.body(req,42000); } catch {return send(400,'Invalid request.');}
   const t=c.token(req);
   const rpc=(path,data)=>c.request(cfg,'/rest/v1/rpc/'+path,{method:'POST',data});
   try {
@@ -136,7 +137,7 @@ module.exports = async (req,res) => {
         }
         const following=b.following===true&&view==='Home';
         params.set('liked.member','eq.'+uid);
-        params.set('select','id,owner,kind,title,details,company,closed,link,created_at,assigned,lesson_count,course_progress(done),proposals(id,chosen,stage),appreciations(count),liked:appreciations(member),discussion(count),profiles!entries_owner_fkey'+(following?'!inner':'')+'(name,photo,follows!follows_target_fkey'+(following?'!inner':'')+'(target)),companies!entries_company_fkey(name,reviewed_at),tracking'+(view==='Saved'?'!inner':'')+'(status)');
+        params.set('select','id,owner,kind,title,details,company,closed,link,illustration,alt_text,snippet,repost_of,created_at,assigned,lesson_count,course_progress(done),proposals(id,chosen,stage),appreciations(count),liked:appreciations(member,reaction),discussion(count),profiles!entries_owner_fkey'+(following?'!inner':'')+'(name,photo,follows!follows_target_fkey'+(following?'!inner':'')+'(target)),companies!entries_company_fkey(name,reviewed_at),tracking'+(view==='Saved'?'!inner':'')+'(status)');
         if(view==='Home'){
           params.set('select',params.get('select')+',preview:discussion(body,profiles(name))');
           params.set('preview.order','created_at.desc,id.desc');
@@ -177,6 +178,7 @@ module.exports = async (req,res) => {
         return db(table+'?'+params);
       });
       const [rows,counts,spotlight]=await Promise.all([entries,db('rpc/sage_center','POST',{detailed:false}),view==='Home'?db('rpc/member_spotlight','POST',{}):null]);
+      if(table==='entries')await feed.attach(rows,'repost_of','entries','title,details,closed,profiles!entries_owner_fkey(name),companies!entries_company_fkey(name)',db);
       return ok({counts,spotlight,rows:rows.slice(0,12),more:rows.length>12});
     }
     if(b.action==='publish'&&kinds.includes(b.kind)){
@@ -184,10 +186,22 @@ module.exports = async (req,res) => {
       if(link && (!/^https:\/\//.test(link)||!URL.canParse(link)||new URL(link).username||new URL(link).password))return send(400,'Provide an HTTPS link without credentials.');
       const lessons=b.kind==='Academy'&&b.lessons?c.field(b.lessons,16000).split(/^---[ \t]*\r?$/m).map(v=>v.trim()):[];
       if(lessons.length>10||lessons.some(v=>v.length<15||v.length>4000))return send(400,'Use up to ten lessons, each 15–4,000 characters.');
-      await db('entries','POST',{lessons,kind:b.kind,company:b.company==='yes'?uid:null,title:c.field(b.title,120,4),details:c.field(b.details,1600,10),link});
+      const media=b.kind==='Post'?feed.media(b):{};
+      if(media.illustration&&!await c.rate(req,cfg,'login',8,'post-media'))return send(429,'Please wait before uploading another image.');
+      await db('entries','POST',{...media,lessons,kind:b.kind,company:b.company==='yes'?uid:null,title:c.field(b.title,120,4),details:c.field(b.details,1600,10),link});
       return ok();
     }
     if(!c.uuid.test(b.id))return send(400,'Invalid reference.');
+    if(b.action==='repost'){
+      await db('entries','POST',{kind:'Post',title:'Reposted a discussion',details:c.field(b.message,600,10),repost_of:b.id});
+      return ok();
+    }
+    if(b.action==='react'){
+      if(!['Like','Insightful','Helpful','Celebrate'].includes(b.reaction))return send(400,'Select a reaction.');
+      if(b.replace===true)await db('appreciations?entry=eq.'+b.id+'&member=eq.'+uid,'PATCH',{reaction:b.reaction});
+      else await db('appreciations','POST',{entry:b.id,reaction:b.reaction});
+      return ok();
+    }
     if(['follow','unfollow','like','unlike'].includes(b.action)){
       const network=b.action.endsWith('follow');
       const table=network?'follows':'appreciations',column=network?'target':'entry';
@@ -199,11 +213,13 @@ module.exports = async (req,res) => {
       const skip=b.offset??0;
       if(!Number.isSafeInteger(skip)||skip<0||skip>100000)return send(400,'Invalid page.');
       const rows=await db('discussion?select=*,profiles(name),entries(owner,closed)&entry=eq.'+b.id+'&order=created_at.desc,id.desc&limit=11&offset='+skip);
+      await feed.attach(rows,'parent_id','discussion','body,profiles(name)',db);
       return ok({rows:rows.slice(0,10),more:rows.length>10});
     }
     if(b.action==='comment'){
       if(!await c.rate(req,cfg,'login',16,'discussion'))return send(429,'Please wait before posting another comment.');
-      await db('discussion','POST',{entry:b.id,body:c.field(b.message,600,1)});
+      if(b.parent&&!c.uuid.test(b.parent))return send(400,'Invalid parent.');
+      await db('discussion','POST',{entry:b.id,parent_id:b.parent||null,body:c.field(b.message,600,1)});
       return ok();
     }
     if(b.action==='removeComment'){
@@ -291,6 +307,8 @@ module.exports = async (req,res) => {
     }else return send(400,'Unknown action.');
     return ok();
   }catch(e){
+    if(e.status===413)return send(413,'Image allowance reached. Remove the image to publish text only.');
+    if(b.action==='repost'&&e.status===409)return send(409,'Already reposted or the original is unavailable.');
     if(e.status===409)return send(409,b.action==='request'?'There is an open request for this topic. Check your recent requests.':'Already submitted. Check your inbox.');
     if(e.status===403)return send(403,'This action is unavailable.');
     if(e.status===400||e.message.startsWith('Invalid field'))return send(400,'Check the required fields and lengths.');
