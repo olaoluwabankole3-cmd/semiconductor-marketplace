@@ -1,0 +1,44 @@
+'use strict';
+// A bounded, feed-forward circuit. No submitted code is ever executed.
+(function(){
+ const missions=[
+  {key:'alarm',title:'Sensor alarm',pins:'AB',limit:2,brief:'Sound the alarm when sensor A is high and mute B is low.',hint:'Invert the mute signal first. Combine it with the sensor.',target:'0010'},
+  {key:'mux',title:'Two-way selector',pins:'ABS',limit:4,brief:'Route A to the output when S is 0. Route B when S is 1.',hint:'Make one path for each input. Enable opposite paths with S and its inverse, then merge them.',target:'00011011'},
+  {key:'carry',title:'Carry detector',pins:'ABC',limit:5,brief:'Set the carry bit when at least two of A, B and C are high.',hint:'Test the three possible pairs. Any matching pair should set the output.',target:'00010111'}
+ ];
+ const ops={AND:(a,b)=>a&b,OR:(a,b)=>a|b,XOR:(a,b)=>a^b,NOT:a=>1-a,NAND:(a,b)=>1-(a&b)};
+ function simulate(key,gates){
+  const m=missions.find(x=>x.key===key);
+  if(!m||!Array.isArray(gates)||gates.length>m.limit)return null;
+  const wires=[...m.pins];
+  for(const g of gates){
+   if(!Array.isArray(g)||typeof g[0]!=='string'||!Object.hasOwn(ops,g[0])||g.length!==(g[0]==='NOT'?2:3)||!g.slice(1).every(x=>wires.includes(x)))return null;
+   wires.push('G'+(wires.length-m.pins.length+1));
+  }
+  const rows=[...m.target].map((bit,i)=>{
+   const input=i.toString(2).padStart(m.pins.length,'0');
+   const values=Object.fromEntries([...m.pins].map((k,j)=>[k,Number(input[j])]));
+   gates.forEach(([op,a,b],j)=>{values['G'+(j+1)]=ops[op](values[a],values[b]);});
+   const out=gates.length?values[wires.at(-1)]:null;
+   return {input,values,out,expected:Number(bit),pass:out===Number(bit)};
+  });
+  return {m,gates,wires,rows,passed:rows.filter(x=>x.pass).length,ok:rows.every(x=>x.pass)};
+ }
+ function record(key,gates){
+  const test=simulate(key,gates);
+  if(!test?.ok)return null;
+  const {m,passed}=test;
+  return {kind:'Portfolio',title:'Chip DNA · '+m.title,contribution:'Digital logic design',tooling:'SAGE Missions, Boolean logic',
+   outcome:passed+'/'+passed+' input combinations passed in logic simulation.',
+   snippet:['SAGE/1 '+key,...gates.map(g=>g.join(' '))].join('\n')};
+ }
+ function inspect(row){
+  if(row?.kind!=='Portfolio'||row.closed||row.review_hold||!row.snippet?.startsWith('SAGE/1 ')||row.snippet.length>160)return null;
+  const [header,...lines]=row.snippet.split('\n'),key=header.slice(7),gates=lines.map(x=>x.split(' '));
+  const canonical=record(key,gates);
+  return canonical&&canonical.snippet===row.snippet&&canonical.title===row.title?simulate(key,gates):null;
+ }
+ const logic={missions,ops:Object.keys(ops),simulate,record,inspect};
+ if(typeof module!=='undefined')module.exports=logic;
+ else window.SageLogic=logic;
+})();

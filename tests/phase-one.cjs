@@ -12,7 +12,7 @@ const origin='https://test.invalid';
   const errors=[];
   page.setDefaultTimeout(2800);
   page.on('pageerror',e=>errors.push(e.message));
-  let enrollment=true;
+  let enrollment=true,circuit;
   let user=null,seq=0,fresh=false,ws,joined=false;
   const wake=()=>{seq++;fresh=true;ws.send(JSON.stringify({topic:'realtime:test',event:'broadcast',payload:{event:'refresh'}}));};
   await page.routeWebSocket('**/realtime/v1/websocket*',socket=>{
@@ -45,6 +45,11 @@ const origin='https://test.invalid';
        if(b.op==='leave')user.study={active:false};
        return route.fulfill({json:user.study});
       }
+      if(b.action==='publishLogic'){
+       circuit={...require(process.cwd()+'/app/logic.js').record(b.key,b.gates),id:'testlogic',owner:'me',details:b.details};
+       return route.fulfill({json:{}});
+      }
+      if(b.action==='passport')return route.fulfill({json:{items:circuit?[circuit]:[]}});
       if(b.action==='storyThreads')return route.fulfill({json:{items:[{id:'existing',link:'https://example.org/fab'}]}});
       if(b.action==='updates')return route.fulfill({json:{events:['Reply','Repost','Helpful'].map(kind=>({kind,id:'existing',title:'Chip news',fresh:true,name:'Peer',at_time:new Date().toISOString()}))}});
       if(b.action==='inboxStatus')return route.fulfill({json:{
@@ -147,7 +152,20 @@ const origin='https://test.invalid';
    await open('Home');await click('.discover-tabs [data-id=latest]');await click('[data-action=reportView]');
    await page.fill('dialog textarea','Review this example.');await check('report item');await click('dialog form button.primary');
    await page.waitForSelector('#confirmation:has-text("Report sent")');
-   await open('Profile');await click('[data-action=edit]');await check('preview');
+   await open('Profile');
+   await click('.profile-intro [data-action=missions]');await check('mission catalogue');
+   await click('[data-action=buildLogic][data-id=alarm]');await check('gate editor');
+   await page.selectOption('[name=Gate]','NOT');await page.selectOption('[name=Left]','B');
+   await click('form[data-action=addGate] button.primary');
+   await page.waitForSelector('select[name=Right] option[value=G1],select[name=Right] option:has-text("G1")',{state:'attached'});
+   await click('form[data-action=addGate] button.primary');
+   await page.fill('dialog [name=details]','Invert mute before combining signals.');
+   await check('logic review');await click('form[data-action=publishLogic] button.primary');
+   await click('.profile-intro [data-action=passport]');await check('passport');
+   await click('dialog [data-action=inspectLogic]');await check('chip dna');
+   await click('dialog [data-action=toggleLogic]');
+   await page.waitForSelector('.logic-stack [aria-live] b:has-text("1")');await click('#dismiss');
+   await click('[data-action=edit]');await check('preview');
    await page.fill('dialog [name=name]','New name');assert.equal(await page.textContent('#preview-name'),'New name');
    await click('#dismiss');await page.goto(origin+'/tour/index.html');
    await page.waitForSelector('.home');await check('tour');

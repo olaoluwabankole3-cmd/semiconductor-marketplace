@@ -59,3 +59,15 @@ test('member and tour routes deny unused hardware, preserve frame restrictions a
   if(rule.source.startsWith('/tour'))assert.match(policy['Content-Security-Policy'],/connect-src 'none'/);
  }
 });
+test('mission checks run on server and ignore forged ownership and results',async t=>{
+ const s=setup(t),body={action:'publishLogic',owner:id,key:'alarm',outcome:'fake',details:'Invert the mute pin first',gates:[['AND','A','B']]};
+ await s.call(member,body,400);assert.equal(s.calls.length,0);
+ body.gates=[['NOT','B'],['AND','A','G1']];
+ s.quota=false;await s.call(member,body,429);
+ s.quota=true;await s.call(member,body,200);
+ const {body:row}=s.calls.at(-1);
+ assert.equal(row.owner,undefined);assert.match(row.outcome,/4\/4/);assert.equal(row.kind,'Portfolio');
+ await s.call(member,{action:'passport',id,skip:-1},400);
+ await s.call(member,{action:'passport',id,skip:0},200);
+ assert.ok(s.calls.at(-1).url.includes('owner=eq.'+id));
+});

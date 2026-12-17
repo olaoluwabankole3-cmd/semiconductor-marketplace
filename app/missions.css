@@ -1,0 +1,26 @@
+.silicon{color:#203d31;overflow-wrap:anywhere}
+.silicon h2{letter-spacing:-.04em;margin:14px 0 6px}
+.silicon .mission-choice{display:grid;grid-template-columns:auto 1fr auto;align-items:center;width:100%;text-align:left;gap:16px;background:#f0f4ed;color:#183829;border:1px solid #d8e3d5;padding:16px;margin:10px 0;font-size:17px;border-radius:15px}
+.silicon .mission-choice:hover{border-color:#628061}
+.mission-choice span:first-child{font:600 15px monospace;color:#526b4b}
+.mission-choice small{display:block;font:400 13px/1.5 system-ui;margin-top:4px}
+.silicon .logic-stack{background:radial-gradient(#374c4180 1px,transparent 1px) 0 0 / 13px 13px,#172920;color:#f5faef;padding:18px;border-radius:16px;font:15px/1.6 monospace}
+.logic-stack div{border-top:1px solid #405646;padding-top:7px;margin-top:7px}
+.silicon .logic-stack small,.logic-stack b{color:#c5e8aa}
+.logic-stack b{float:right}
+.logic-pins,.wire-picker{display:flex;gap:6px;flex-wrap:wrap}
+.silicon .logic-pins button{background:#34473f;color:white;flex:1;white-space:nowrap;padding:10px 5px}
+.silicon .logic-pins button.on{background:#c5e8aa;color:#163322}
+.wire-picker label{min-width:0;flex:1}
+.wire-picker label:first-child{flex:1.45}
+.silicon .wire-picker select{padding:10px 3px;width:100%;min-width:0;font-size:16px}
+.silicon button,.silicon summary,.dna-key{min-height:44px}
+.silicon summary{padding:12px 0;cursor:pointer;font-weight:600}
+.silicon table{width:100%;text-align:center;border-collapse:collapse;font:14px/1.9 monospace}
+.silicon td,.silicon th{border-bottom:1px solid #d8e3d5;text-align:center}
+.silicon .correct,.dna-key{background:#e7f1df;color:#23472a}
+.silicon article{padding:16px 0;border-top:1px solid #dae4d5}
+.identity-column .feed-links{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px}
+.identity-column .feed-links button:last-child{grid-column:1/-1}
+.identity-column .feed-links button:nth-child(3){grid-column:1/-1}
+.silicon .logic-stack .logic-pins{display:flex}
