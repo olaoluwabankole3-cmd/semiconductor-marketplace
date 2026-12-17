@@ -196,3 +196,49 @@ nav .dock-post,.home .post-kind{display:none}
  .dm-row>button{text-align:left;width:100%}
  #editor .direct-log{max-height:34dvh}
 }
+
+/* Member identity and project gallery */
+.section-head.profile-head{min-height:210px;align-items:end;justify-content:flex-start;gap:20px;padding:32px;background-image:linear-gradient(0deg,#0d271fed,#0d271f70),var(--cover,url('/assets/wafer.webp'));background-size:cover}
+.profile-head .identity{flex:1 1 220px;overflow-wrap:anywhere}
+.profile-head .avatar{width:92px;height:92px;border:3px solid #f2f5ec;display:grid;place-items:center;font-size:30px;font-weight:700;color:#183e32;background:#c8d8ae}
+.profile-head .section-actions{flex-wrap:wrap}
+.profile-head .section-actions button{min-height:44px}
+.profile-intro{display:grid;gap:10px;margin:22px 0 32px;overflow-wrap:anywhere}
+.profile-intro strong{color:var(--forest);font-size:18px}
+.profile-intro p:empty,.profile-intro .chips:empty,.profile-records:empty{display:none}
+.profile-intro p{color:#34453d;line-height:1.6}
+.profile-intro .chips{margin:0}
+.portfolio-title{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-block:1px solid #d2ded5;padding-block:12px}
+.portfolio-title h2,.career-line h2{font-size:clamp(21px,3vw,27px);margin:0}
+.project-gallery.grid,.profile-records{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,328px),1fr));gap:22px;align-items:start}
+#view .project-gallery .project-tile{padding:0;min-width:0;overflow:hidden;border-radius:12px;overflow-wrap:anywhere;background:#fff;box-shadow:none;border:1px solid #d5dfd4;gap:0;align-items:stretch}
+.project-tile>img{display:block;object-fit:contain;width:100%;max-height:320px;background:#f4f6f1}
+.project-info{min-width:0;padding:20px}
+.project-info p{margin-bottom:12px;color:#324137}
+.project-info h3{font-size:23px;margin:7px 0 14px}
+.project-info .outcome{border-left:2px solid #97b697;padding-left:10px}
+.project-info pre.excerpt{display:block;overflow:auto}
+.project-info footer{border-top:1px solid var(--line);margin-top:16px;gap:2px 8px;flex-wrap:wrap}
+.project-info :is(button,summary),.career-line button{min-height:44px;padding:8px 4px}
+.project-info summary{cursor:pointer;color:#355440}
+.profile-records{margin-top:30px}
+.career-line{min-width:0;border-top:1px solid #a3b18a;padding:20px 0;overflow-wrap:anywhere}
+.career-line>.row{margin-bottom:14px}
+.milestone{position:relative;border-left:1px solid #b8cbb2;margin-left:6px;padding:0 0 18px 18px}
+.milestone:before{position:absolute;content:'';left:-6px;top:5px;width:9px;height:9px;background:#183e32;border:1px solid #d9e9d0;border-radius:50%}
+.milestone time{font:13px/1.6 'DM Mono',monospace}
+.milestone h3{font-size:19px;margin:6px 0}
+.milestone p{margin-block:8px}
+.milestone button+button{margin-left:16px}
+.record-note{font-size:14px;margin-bottom:32px}
+.years{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.years label{min-width:0}
+@media(max-width:700px){
+ .section-head.profile-head{padding:20px;gap:12px;align-items:center}
+ .profile-head .identity{flex-basis:160px}
+ .profile-head .identity h1{font-size:25px}
+ .profile-head .avatar{width:64px;height:64px;font-size:22px}
+ .profile-head .section-actions{flex-basis:100%;gap:4px}
+ .project-info{padding:16px}
+ .portfolio-title .primary{padding-inline:14px}
+}

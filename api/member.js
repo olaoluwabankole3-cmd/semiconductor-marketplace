@@ -80,13 +80,46 @@ module.exports = async (req,res) => {
       const [company,me,admin]=await Promise.all([db("companies?id=eq."+uid),db('profiles?id=eq.'+uid),c.access(cfg,t,true)]);
       return ok({uid,company:company[0],profile:me[0],admin});
     }
+    const projectFields=()=>({
+      contribution:c.field(b.contribution??'',140),tooling:c.field(b.tooling??'',180),outcome:c.field(b.outcome??'',400)
+    });
+    if(b.action==='historySave'||b.action==='historyDelete'){
+      if((b.id||b.action==='historyDelete')&&!c.uuid.test(b.id))return send(400,'Invalid record.');
+      const path='profile_history?id=eq.'+b.id+'&member=eq.'+uid;
+      if(b.action==='historyDelete'){
+        const removed=await db(path,'DELETE',undefined,'return=representation');
+        return removed.length?ok():send(404,'Record unavailable.');
+      }
+      const year=new Date().getUTCFullYear();
+      const started=Number(b.started),ended=b.ended?Number(b.ended):null;
+      if(!Number.isInteger(started)||started<1900||started>year||
+        (ended!==null&&(!Number.isInteger(ended)||ended<started||ended>year)))
+        return send(400,'Check your start and end years. Leave the end year blank if ongoing.');
+      const record={position:c.field(b.position,100,2),organization:c.field(b.organization,120,2),started,ended,
+        description:c.field(b.description??'',600),evidence:website(b.evidence)};
+      if(b.id){
+        const updated=await db(path,'PATCH',record,'return=representation');
+        if(!updated.length)return send(404,'Record unavailable.');
+      }else{
+        if(!['Experience','Education'].includes(b.category))return send(400,'Unknown record type.');
+        await db('profile_history','POST',{...record,category:b.category});
+      }
+      return ok();
+    }
+    if(b.action==='projectEdit'){
+      if(!c.uuid.test(b.id))return send(400,'Invalid project.');
+      const fields=projectFields();
+      const changed=await db('rpc/edit_portfolio','POST',{project:b.id,heading:c.field(b.title,120,4),summary:c.field(b.details,1600,10),
+        role_text:fields.contribution,tools_text:fields.tooling,result_text:fields.outcome,resource:website(b.link),code_text:c.field(b.snippet??'',3000)});
+      return changed?ok():send(404,'Project unavailable.');
+    }
     if(b.action==='profile'){
       const data={id:uid,goal:b.goal||'Explore'};
       // Onboarding sends only the required fields. Omit absent optional columns
       // so inserts use defaults and retries cannot clear existing profile details.
       for(const [key,label,min,max] of [
         ['name','Display name',2,80],['headline','Headline',3,120],['skills','Skills or interests',2,240],
-        ['bio','Bio',0,800],['location','Location',0,100],['availability','Availability',0,80]
+        ['discipline','Specialization',0,64],['bio','Bio',0,800],['location','Location',0,100],['availability','Availability',0,80]
       ]){
         if(!min&&b[key]===undefined)continue;
         try{data[key]=c.field(b[key],max,min);}
@@ -118,6 +151,11 @@ module.exports = async (req,res) => {
       let table='entries';
       if(view==='Network'){
         table='profiles';
+        if(b.discipline){
+          const specialty=c.field(b.discipline,64,2);
+          if(!/^[a-zA-Z0-9 &/+-]+$/.test(specialty))return send(400,'Unknown specialization.');
+          params.set('discipline','eq.'+specialty);
+        }
         params.set('select','*,follows!follows_target_fkey(target)');
       }
       else if(view==='Companies')table='companies';
@@ -143,7 +181,7 @@ module.exports = async (req,res) => {
         }
         const following=b.following===true&&view==='Home';
         params.set('liked.member','eq.'+uid);
-        params.set('select','id,owner,kind,title,details,company,closed,link,illustration,alt_text,snippet,repost_of,created_at,assigned,lesson_count,course_progress(done),proposals(id,chosen,stage),appreciations(count),liked:appreciations(member,reaction),discussion(count),profiles!entries_owner_fkey'+(following?'!inner':'')+'(name,photo,follows!follows_target_fkey'+(following?'!inner':'')+'(target)),companies!entries_company_fkey(name,reviewed_at),tracking'+(view==='Saved'?'!inner':'')+'(status)');
+        params.set('select','id,owner,kind,title,details,company,closed,link,contribution,tooling,outcome,illustration,alt_text,snippet,repost_of,created_at,assigned,lesson_count,course_progress(done),proposals(id,chosen,stage),appreciations(count),liked:appreciations(member,reaction),discussion(count),profiles!entries_owner_fkey'+(following?'!inner':'')+'(name,photo,follows!follows_target_fkey'+(following?'!inner':'')+'(target)),companies!entries_company_fkey(name,reviewed_at),tracking'+(view==='Saved'?'!inner':'')+'(status)');
         if(view==='Home'){
           params.set('select',params.get('select')+',preview:discussion(body,profiles(name))');
           params.set('preview.order','created_at.desc,id.desc');
@@ -172,7 +210,7 @@ module.exports = async (req,res) => {
       if(b.search && view!=='Inbox'){
         const term=c.field(b.search,64).replace(/[^\p{L}\p{N} -]/gu,' ').trim();
         if(!term)return send(400,'Search by keyword or name.');
-        const columns=view==='Network'?['name','skills','headline','bio','location','availability']:view==='Companies'?['name','specialty','description']:['title','details'];
+        const columns=view==='Network'?['name','skills','headline','bio','location','availability','discipline']:view==='Companies'?['name','specialty','description']:['title','details'];
         params.set('or','('+columns.map(k=>k+'.ilike.*'+term+'*').join(',')+')');
       }
       // An unavailable embedded relationship should not take the feed offline.
@@ -183,18 +221,19 @@ module.exports = async (req,res) => {
         params.set('select',params.get('select').replace(',preview:discussion(body,profiles(name))',''));
         return db(table+'?'+params);
       });
-      const [rows,counts,spotlight]=await Promise.all([entries,db('rpc/sage_center','POST',{detailed:false}),view==='Home'?db('rpc/member_spotlight','POST',{}):null]);
+      const history=view==='Portfolio'&&owner?db('profile_history?member=eq.'+owner+'&order=started.desc,id.asc'):null;
+      const [rows,counts,spotlight,background]=await Promise.all([entries,db('rpc/sage_center','POST',{detailed:false}),view==='Home'?db('rpc/member_spotlight','POST',{}):null,history]);
       if(table==='entries')await feed.attach(rows,'repost_of','entries','title,details,closed,profiles!entries_owner_fkey(name),companies!entries_company_fkey(name)',db);
-      return ok({counts,spotlight,rows:rows.slice(0,12),more:rows.length>12});
+      return ok({counts,spotlight,background,rows:rows.slice(0,12),more:rows.length>12});
     }
     if(b.action==='publish'&&kinds.includes(b.kind)){
       const link=c.field(b.link,500);
       if(link && (!/^https:\/\//.test(link)||!URL.canParse(link)||new URL(link).username||new URL(link).password))return send(400,'Provide an HTTPS link without credentials.');
       const lessons=b.kind==='Academy'&&b.lessons?c.field(b.lessons,16000).split(/^---[ \t]*\r?$/m).map(v=>v.trim()):[];
       if(lessons.length>10||lessons.some(v=>v.length<15||v.length>4000))return send(400,'Use up to ten lessons, each 15–4,000 characters.');
-      const media=b.kind==='Post'?feed.media(b):{};
+      const media=['Post','Portfolio'].includes(b.kind)?feed.media(b):{};
       if(media.illustration&&!await c.rate(req,cfg,'login',8,'post-media'))return send(429,'Please wait before uploading another image.');
-      await db('entries','POST',{...media,lessons,kind:b.kind,company:b.company==='yes'?uid:null,title:c.field(b.title,120,4),details:c.field(b.details,1600,10),link});
+      await db('entries','POST',{...media,...(b.kind==='Portfolio'?projectFields():{}),lessons,kind:b.kind,company:b.kind!=='Portfolio'&&b.company==='yes'?uid:null,title:c.field(b.title,120,4),details:c.field(b.details,1600,10),link});
       return ok();
     }
     if(!c.uuid.test(b.id))return send(400,'Invalid reference.');
