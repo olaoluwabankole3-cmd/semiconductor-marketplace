@@ -1,6 +1,7 @@
 const c = require('../lib/intake-server.cjs');
 const feed=require('../lib/feed.cjs');
 const inbox=require('../lib/inbox.cjs');
+const market=require('../lib/market.cjs');
 const kinds = ['Post','Portfolio','Request','Service','IP','Academy','Careers','Industry'];
 module.exports = async (req,res) => {
   const send=(status,message)=>c.send(res,status,{message});
@@ -143,6 +144,10 @@ module.exports = async (req,res) => {
     if(b.action==='browse'){
       const {view,owner,offset=0}=b;
       if(!Number.isSafeInteger(offset)||offset<0||offset>100000||(owner&&!c.uuid.test(owner)))return send(400,'Invalid page.');
+      if(view==='Inbox'&&b.compare===true){
+        const [comparison,counts]=await Promise.all([market.compare(db,b,uid,offset),db('rpc/sage_center','POST',{detailed:false})]);
+        return ok({...comparison,counts});
+      }
       if(view==='Inbox'&&b.direct===true){
         const [rows,counts]=await Promise.all([db('rpc/sage_direct','POST',{mode:'list',peer:null,content:null,skip_rows:offset}),db('rpc/sage_center','POST',{detailed:false})]);
         return ok({rows:rows.slice(0,12),more:rows.length>12,counts});
@@ -166,7 +171,12 @@ module.exports = async (req,res) => {
           if(!c.uuid.test(b.entryId))return send(400,'Invalid listing.');
           params.set('entry','eq.'+b.entryId);
         }
-        if(b.projects===true)params.set('chosen','eq.true');
+        if(b.projects===true){
+          params.set('chosen','eq.true');
+          if(b.turn==='review')params.set('pending_review','eq.true');
+          if(b.turn==='delivery'){params.set('pending_review','eq.false');params.set('stage','eq.In progress');}
+          if(b.turn==='complete')params.set('stage','eq.Completed');
+        }
         params.set('select','*,profiles!proposals_sender_fkey(name),entries!proposals_entry_fkey(title,owner,kind,closed,assigned,profiles!entries_owner_fkey(name)),receipts(seen),replies(body,author,created_at)');
         if(b.stage){
           if(!['New','Shortlisted','In progress','Completed','Declined'].includes(b.stage))return send(400,'Unknown stage.');
@@ -181,7 +191,7 @@ module.exports = async (req,res) => {
         }
         const following=b.following===true&&view==='Home';
         params.set('liked.member','eq.'+uid);
-        params.set('select','id,owner,kind,title,details,company,closed,link,contribution,tooling,outcome,illustration,alt_text,snippet,repost_of,created_at,assigned,lesson_count,course_progress(done),proposals(id,chosen,stage),appreciations(count),liked:appreciations(member,reaction),discussion(count),profiles!entries_owner_fkey'+(following?'!inner':'')+'(name,photo,follows!follows_target_fkey'+(following?'!inner':'')+'(target)),companies!entries_company_fkey(name,reviewed_at),tracking'+(view==='Saved'?'!inner':'')+'(status)');
+        params.set('select','id,owner,kind,title,details,market_area,guide_price,price_unit,lead_days,deliverables,license_terms,company,closed,link,contribution,tooling,outcome,illustration,alt_text,snippet,repost_of,created_at,assigned,lesson_count,course_progress(done),proposals(id,chosen,stage),appreciations(count),liked:appreciations(member,reaction),discussion(count),profiles!entries_owner_fkey'+(following?'!inner':'')+'(name,photo,follows!follows_target_fkey'+(following?'!inner':'')+'(target)),companies!entries_company_fkey(name,reviewed_at),tracking'+(view==='Saved'?'!inner':'')+'(status)');
         if(view==='Home'){
           params.set('select',params.get('select')+',preview:discussion(body,profiles(name))');
           params.set('preview.order','created_at.desc,id.desc');
@@ -203,14 +213,11 @@ module.exports = async (req,res) => {
         if(!['Fabrication','Packaging','Testing','Design','Equipment'].includes(term))return send(400,'Invalid specialty.');
         params.set('and','(or(title.ilike.*'+term+'*,details.ilike.*'+term+'*))');
       }
-      if(view==='Marketplace' && b.category){
-        if(!['Request','IP','Service'].includes(b.category))return send(400,'Unknown listing type.');
-        params.set('kind','eq.'+b.category);
-      }
+      if(view==='Marketplace')market.filter(params,b);
       if(b.search && view!=='Inbox'){
         const term=c.field(b.search,64).replace(/[^\p{L}\p{N} -]/gu,' ').trim();
         if(!term)return send(400,'Search by keyword or name.');
-        const columns=view==='Network'?['name','skills','headline','bio','location','availability','discipline']:view==='Companies'?['name','specialty','description']:['title','details'];
+        const columns=view==='Network'?['name','skills','headline','bio','location','availability','discipline']:view==='Companies'?['name','specialty','description']:view==='Marketplace'?['title','details','market_area','deliverables','license_terms']:['title','details'];
         params.set('or','('+columns.map(k=>k+'.ilike.*'+term+'*').join(',')+')');
       }
       // Load only ranked IDs here. The existing member query still enforces RLS for each post.
@@ -250,7 +257,7 @@ module.exports = async (req,res) => {
       if(lessons.length>10||lessons.some(v=>v.length<15||v.length>4000))return send(400,'Use up to ten lessons, each 15–4,000 characters.');
       const media=['Post','Portfolio'].includes(b.kind)?feed.media(b):{};
       if(media.illustration&&!await c.rate(req,cfg,'login',8,'post-media'))return send(429,'Please wait before uploading another image.');
-      await db('entries','POST',{...media,...(b.kind==='Portfolio'?projectFields():{}),lessons,kind:b.kind,company:b.kind!=='Portfolio'&&b.company==='yes'?uid:null,title:c.field(b.title,120,4),details:c.field(b.details,1600,10),link});
+      await db('entries','POST',{...market.terms(b),...media,...(b.kind==='Portfolio'?projectFields():{}),lessons,kind:b.kind,company:b.kind!=='Portfolio'&&b.company==='yes'?uid:null,title:c.field(b.title,120,4),details:c.field(b.details,1600,10),link});
       return ok();
     }
     if(!c.uuid.test(b.id))return send(400,'Invalid reference.');

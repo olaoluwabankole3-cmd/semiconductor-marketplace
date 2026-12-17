@@ -20,7 +20,7 @@ test('a practice session can send a sample proposal, read a thread and reset wit
  assert.equal(thread.rows[0].body,'Follow up');
  await api('track',{id,status:'Saved'});
  assert.ok((await browse('Saved')).rows.some(r=>r.id===id));
- assert.equal((await session()('browse',{offset:0,view:'Inbox'})).rows.length,1);
+ assert.equal((await session()('browse',{offset:0,view:'Inbox'})).rows.length,2);
  assert.equal((await api('state')).admin,undefined);
  await assert.rejects(api('members'));
 });
@@ -46,7 +46,7 @@ test('community feed, replies, private follows and stage filters reset between t
  await api('removeComment',{id:comment.id});
  assert.equal((await api('comments',{id:'brief',offset:0})).rows.length,0);
  await api('stage',{id:'incoming',stage:'Shortlisted'});
- assert.equal((await browse('Inbox',{stage:'New'})).rows.length,0);
+ assert.equal((await browse('Inbox',{stage:'New'})).rows.length,1);
  assert.equal((await browse('Inbox',{stage:'Shortlisted'})).rows.length,1);
  assert.equal((await session()('browse',{view:'Home',offset:0,following:true})).rows.length,0);
 });

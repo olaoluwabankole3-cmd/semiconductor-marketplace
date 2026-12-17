@@ -270,3 +270,43 @@ nav .dock-post,.home .post-kind{display:none}
  .discover-row{gap:8px}
  .discover-row [data-action=follow]{padding-inline:9px}
 }
+
+/* Marketplace */
+.market-switch,.listing-terms,.market-filters>div,.project-state{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.market-switch{gap:3px;border-bottom:1px solid var(--trace);padding-bottom:8px}
+.market-switch button{min-height:44px;border-radius:8px}
+.market-switch .selected,.grid button:is([data-action=bid],[data-action=compare]){background:var(--forest);color:white}
+.market-filters,.listing-quote{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:end}
+.market-filters{margin:16px 0;align-items:center}
+.market-filters input[type=search]{grid-column:1/-1}
+.market-filters :is(input,select,label),.listing-quote label{min-width:0;margin:0}
+.market-filters label{display:flex;align-items:center;gap:8px;min-height:44px}
+.market-filters input[type=checkbox]{height:19px;width:19px;accent-color:var(--forest)}
+.market-filters>div{justify-content:flex-end}
+.listing-terms,.project-state{background:#eef3ea;color:var(--forest);border-left:3px solid #819d72;margin:14px 0;padding:12px;font-size:.9rem}
+.listing-terms span{font:500 .78rem/1.5 "DM Mono",monospace}
+.listing-terms strong{flex:auto}
+.scope summary{cursor:pointer;font-weight:600;padding:10px 0}
+.project-state progress{width:100%;height:9px;accent-color:var(--forest)}
+.project-state span+span{margin-left:auto}
+.project-state p{width:100%;margin:0}
+.compare-head{padding:18px;background:white;border:1px solid var(--line);border-radius:14px;overflow-wrap:anywhere}
+.compare-head h2{margin:6px 0}
+.compare-head .filters{padding:0;border:none}
+.grid:has(.bid-option){grid-template-columns:repeat(auto-fit,minmax(min(100%,370px),1fr))}
+.grid .bid-option{display:flex;flex-direction:column;min-width:0;border-top:3px solid var(--forest);overflow-wrap:anywhere}
+.bid-option .row{flex-wrap:wrap}
+.bid-option .row button{max-width:100%;white-space:normal}
+.bid-option footer{margin-top:auto}
+.bid-option ol{padding-left:22px}
+.bid-option>b{color:var(--forest);font-size:.86rem}
+@media(max-width:700px){
+ .market-switch{flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:thin}
+ .market-switch button{flex:none;padding:9px}
+ .market-filters,.listing-quote{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .market-filters :is([name=sort],div),.listing-quote label:first-child{grid-column:1/-1}
+ .market-filters label,.listing-quote label{font-size:.86rem}
+ .market-filters>div button{flex:1}
+ .market-filters select{padding-inline:6px;text-overflow:ellipsis}
+ .compare-head{padding:14px}
+}
