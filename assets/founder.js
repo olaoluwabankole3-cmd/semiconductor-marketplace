@@ -125,7 +125,7 @@ async function tickets(){
      statusInput.setAttribute('aria-label','Request status');
      for(const s of ['Open','Reviewing','Resolved'])statusInput.add(new Option(s,s));
      statusInput.value=item.status;
-     answer.setAttribute('aria-label','Reply to member');answer.placeholder='Reply to this member';answer.maxLength=1000;answer.value=item.response||'';
+     answer.setAttribute('aria-label','Reply to member');answer.maxLength=1000;answer.value=item.response||'';
      submit.textContent='Save response';
      form.append(answer,statusInput,submit);row.append(head,body,form);list.append(row);
      form.onsubmit=async event=>{

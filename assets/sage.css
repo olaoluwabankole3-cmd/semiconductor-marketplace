@@ -5,3 +5,13 @@
 @font-face{font-family:"Space Grotesk";src:url("fonts/SpaceGrotesk_700Bold.woff2") format("woff2");font-weight:700;font-display:swap}
 h1,h2,h3,h4,.intake-page h1,.intake-page h2{font-family:"Space Grotesk","DM Sans",sans-serif;font-weight:700}
 header img[src$="logo.svg"]{height:auto}
+
+/* Keep navigation and footer links reachable at narrow widths and in landscape. */
+@media(max-width:900px){
+ .js .nav .menu{display:block;min-height:44px}
+ .js .nav #navlinks{position:absolute;top:100%;left:0;right:0;display:grid;gap:0;max-height:calc(100dvh - var(--nav));overflow:auto;overscroll-behavior:contain;padding:8px var(--pad) 16px;background:#181c19;border-bottom:1px solid #494d47}
+ .js .nav #navlinks:not(.open){display:none}
+ .js .nav #navlinks a{min-height:44px;display:flex;align-items:center;padding:12px}
+ .expanded-footer .footer-columns a{display:flex;align-items:center;min-height:44px}
+ .expanded-footer .footer-columns>div,.expanded-footer .footer-bottom>*{min-width:0;overflow-wrap:anywhere}
+}

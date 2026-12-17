@@ -27,10 +27,35 @@ function notice(s){
  if(s)node.scrollIntoView?.({block:'nearest'});
 }
 const tour=typeof window.sampleWorkspace==='function'||(typeof location!=='undefined'&&location.pathname.startsWith('/tour/'));
+const confirmations={
+ profile:'Profile saved.',company:'Company page saved.',publish:'Published to SAGE.',save:'Saved.',track:'Saved items updated.',
+ reply:'Sent. Continue the conversation in Inbox.',message:'Reply sent.',comment:'Comment posted.',removeComment:'Comment removed.',
+ request:'Request received. Check Help for a reply.',stage:'Stage updated.',project:'Project updated.',withdraw:'Response withdrawn.',
+ remove:'Listing removed.',close:'Listing closed.',reopen:'Listing reopened.',library:'Resource list updated.',reviewCompany:'Review updated.'
+};
+let confirmationTimer,pendingConfirmation='';
+function showConfirmation(text){
+ const target=$(modal.open?'#sheet-confirmation':'#confirmation');
+ if(!target)return;
+ target.textContent=text;
+ clearTimeout(confirmationTimer);
+ confirmationTimer=setTimeout(()=>{target.textContent='';},3500);
+}
 async function api(action,data={}){
+ const result=await requestData(action,data);
+ const message=action==='direct'?({send:'Message sent.',block:'Member blocked.',unblock:'Member unblocked.'})[data.mode]:confirmations[action];
+ if(message)pendingConfirmation=(tour?'Practice · ':'')+message;
+ return result;
+}
+async function requestData(action,data={}){
  if(tour){if(!window.sampleWorkspace)throw Error('Tour unavailable. Reload to try again.');return window.sampleWorkspace(action,data);}
- const r=await fetch('/api/member',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...data}),cache:'no-store'});
- const body=await r.json();
+ let r,body;
+ try{
+  r=await fetch('/api/member',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...data}),cache:'no-store',signal:AbortSignal.timeout(25000)});
+  body=await r.json();
+ }catch{
+  throw Error('Could not confirm the request. Check your connection and refresh before sending it again.');
+ }
  if(!r.ok){
    if(r.status===401&&action!=='login')gate();
    throw Object.assign(Error(body.message||'Please try again.'),{emailCodes:body.emailCodes});
@@ -72,7 +97,7 @@ function gate(mode='login'){
    register:['Join SAGE',(invitedGoal==='Explore'?'':roleNotes[invitedGoal]+' ' )+'Choose an email or username and a password of at least 12 characters.','Create account →'],
    recover:['Recover account',emailCodes?'Use your private recovery code or request a code for an address verified at signup. You’ll receive a new private code.':'Use your email or username and saved recovery code to choose a new password. You’ll get a replacement code.','Reset password'],
    activate:['Activate invitation','Use the email approved by the founder and a password of at least 12 characters.','Confirm by email'],
-   login:['Sign in to SAGE','Sign in with your email or username.','Sign in →']
+   login:['Sign in to SAGE',supportRequested?'Sign in to open Help and privacy.':'Sign in with your email or username.','Sign in →']
  }[mode];
  const identityInput=login?field('email','Username or email',254,3):legacy?field('email','Email',254,3,'','email'):field('username','Email or username',254,3);
  const identity=identityInput.replace('<input ','<input autocapitalize="none" spellcheck="false" autocomplete="username" ');
@@ -157,8 +182,8 @@ const resources=[
  ['cocotb','Academy','Verification','Write a Python testbench','cocotb','Follow the quickstart and adapt a test to check a boundary condition.','https://docs.cocotb.org/en/stable/'],
  ['openroad','Academy','Physical design','Explore the route from RTL to layout','OpenROAD','Use the design documentation to trace synthesis, floorplanning, placement and routing.','https://openroad.readthedocs.io/en/latest/'],
  ['chips','Industry','Engineering news','Open hardware updates','CHIPS Alliance','Read project announcements and find an open hardware effort to follow.','https://www.chipsalliance.org/news/'],
- ['semi','Industry','Events','Find a semiconductor event','SEMI','Browse upcoming industry events and check dates, location and registration terms with the organizer.','https://www.semi.org/en/events'],
- ['riscv','Industry','Standards','Look up a RISC-V specification','RISC-V International','Check the relevant ISA or extension before writing a design brief.','https://riscv.org/specifications/'],
+ ['semi','Industry','Events','Find a semiconductor event','SEMI','Browse upcoming industry events and check dates, location and registration terms with the organizer.','https://www.semi.org/en/expositions-events/calendar'],
+ ['riscv','Industry','Standards','Look up a RISC-V specification','RISC-V International','Check the relevant ISA or extension before writing a design brief.','https://riscv.org/specifications/ratified/'],
  ['arm','Careers','Employer directory','Explore roles at Arm','Arm','Search for a role in CPU design, verification or software and review the location requirements.','https://careers.arm.com/'],
  ['synopsys','Careers','Employer directory','Explore roles at Synopsys','Synopsys','Look for EDA or IP roles and compare required tools with your portfolio.','https://careers.synopsys.com/']
 ];
@@ -368,7 +393,7 @@ function searchBar(){
  const network=['Network','Companies'].includes(section);
  const market=section==='Marketplace';
  return `<form data-action="search" class="filters ${filters.search||filters.companyId||filters.entryId?'expanded':''}" role="search">
- <input name="search" type="search" aria-label="Search ${section}" maxlength="64" value="${esc(filters.search)}" placeholder="${network?'Name, expertise or tool':market?'Search briefs, IP and services':'Search titles and descriptions'}">
+ <input name="search" type="search" aria-label="Search ${section}" maxlength="64" value="${esc(filters.search)}">
  ${section==='Industry'?'<select name="specialty" aria-label="Capability"><option value="">All capabilities</option>'+['Fabrication','Packaging','Testing','Design','Equipment'].map(v=>'<option '+(filters.specialty===v?'selected':'')+'>'+v+'</option>').join('')+'</select>':''}
  ${market?`<select name="category" aria-label="Listing type"><option value="">All types</option>${['Request','Service','IP'].map((v,i)=>`<option value="${v}" ${filters.category===v?'selected':''}>${['Design briefs','Services','IP'][i]}</option>`).join('')}</select>`:''}
  ${network||section==='Home'||section==='Saved'||filters.companyId?'':`<label><input type="checkbox" name="mine" ${filters.mine?'checked':''}>My listings</label>`}
@@ -634,11 +659,13 @@ async function render(){
  }
  if(!modal.open)window.scrollTo(0,0);
 }
+let supportRequested=!tour&&typeof location!=='undefined'&&new URLSearchParams(location.search).get('help')==='1';
 async function start(){
  me=await api('state');
  account.innerHTML=tour?btn('updates','Activity')+btn('restart','Reset tour'):(me.admin?'<a href="/founder/">Founder dashboard</a>':'')+btn('help','Help')+btn('logout','Sign out');
- if(!me.profile){view.innerHTML=onboarding();window.scrollTo(0,0);return;}
- await render();
+ if(!me.profile){view.innerHTML=onboarding();window.scrollTo(0,0);}
+ else await render();
+ if(supportRequested){supportRequested=false;await support();}
 }
 async function act(action,id,data){
  switch(action){
@@ -797,10 +824,14 @@ async function act(action,id,data){
 }
 async function run(task){
  if(busy)return;
- busy=true;notice('');
+ busy=true;notice('');pendingConfirmation='';
+ for(const element of document.querySelectorAll('.confirmation'))element.textContent='';
  const submitting=document.querySelector('button[type=submit]:focus,form button:not([type]):focus');
  if(submitting)submitting.disabled=true;
- try{await task();}catch(e){notice(e.message);}finally{busy=false;if(submitting)submitting.disabled=false;}
+ try{
+  await task();
+  if(pendingConfirmation)showConfirmation(pendingConfirmation);
+ }catch(e){notice((pendingConfirmation?pendingConfirmation+' ':'')+(e.message||'Something went wrong. Please try again.'));}finally{busy=false;if(submitting)submitting.disabled=false;}
 }
 // A virtual keyboard may cover the layout viewport on mobile Safari.
 const viewport=window.visualViewport;

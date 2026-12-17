@@ -17,9 +17,11 @@ const origin='https://test.invalid';
     const url=new URL(route.request().url());
     if(url.origin!==origin)return route.abort();
     if(url.pathname==='/api/wire')return route.fulfill({json:{items:[{title:'Test chip design',url:'https://example.org/',source:'Test publisher',topic:'Design',date:'2026-12-15'}]}});
+    if(url.pathname==='/api/intake')return route.fulfill({json:{open:false}});
     if(url.pathname==='/api/founder')return route.fulfill({json:{authenticated:false}});
     if(url.pathname==='/api/member'){
       const b=route.request().postDataJSON();
+      if(b.action==='requests')return route.fulfill({json:{items:[]}});
       if(b.action==='state'&&!user)return route.fulfill({status:401,json:{message:'Sign in to continue.'}});
       if(b.action==='login')user={uid:'me',admin:true};
       if(b.action==='profile')user.profile=b;
@@ -43,6 +45,14 @@ const origin='https://test.invalid';
     await check(name);
   };
   try{
+   for(const path of ['/404.html','/tour/brief.html','/app/privacy.html','/early-access/index.html','/early-access/privacy.html','/index.html']){
+    await page.goto(origin+path);await check(path);
+    if(path==='/early-access/index.html')assert.equal(await page.locator('form:visible').count(),0);
+   }
+   if(width<=900){
+    await click('#menu');await page.waitForSelector('#navlinks');await check('open navigation');
+    await page.keyboard.press('Escape');assert.equal(await page.locator('#navlinks').isVisible(),false);
+   }
    await page.goto(origin+'/app/index.html');
    await page.waitForSelector('[name=email]');await check('sign in');
    await click('[data-action=signup]');await check('join');
@@ -53,6 +63,7 @@ const origin='https://test.invalid';
    await page.fill('[name=headline]','Verification engineer');await click('[data-action=skill]');
    await click('form button.primary');
    await page.waitForSelector('.home .story h3');await check('home');
+   assert.match(await page.textContent('#confirmation'),/Profile saved/);
    assert.doesNotMatch(await page.innerText('#view'),/Welcome,/);
    await click('[data-action=discussStory]');
    assert.equal(await page.inputValue('dialog [name=link]'),'https://example.org/');
@@ -91,6 +102,8 @@ const origin='https://test.invalid';
    await open('Network');await click('[data-action=dm]');
    await page.fill('dialog textarea','Sample direct message');await click('dialog form button.primary');
    await page.waitForSelector('.direct-log .bubble');await check('direct reply');await click('#dismiss');
+   await page.goto(origin+'/app/index.html?help=1');
+   await page.waitForSelector('dialog [name=topic]');await check('support');
    await page.goto(origin+'/founder/index.html');
    await page.evaluate(()=>{document.querySelector('#dashboard').hidden=false;document.querySelector('#scenario').open=true;});
    await check('founder scenario');

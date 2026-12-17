@@ -333,3 +333,7 @@ textarea[name=lessons]{min-height:200px}
 .account-sheet .by{margin-bottom:14px}
 .account-sheet button,.account-sheet a{text-align:left;min-height:46px;border-radius:12px;padding:12px 14px;background:#f2f5ee}
 .account-sheet button[data-action=logout]{color:#8d4026;background:#fcf3ee}
+
+.confirmation:not(:empty){position:fixed;bottom:calc(22px + env(safe-area-inset-bottom));left:50%;translate:-50% 0;z-index:15;max-width:90%;width:max-content;border:1px solid #557360;border-radius:14px;background:#203a2e;color:#fff;padding:12px 18px;box-shadow:0 6px 20px #141d181c;pointer-events:none;font-size:.92rem}
+#sheet-confirmation:not(:empty){position:sticky;top:54px;bottom:auto;margin:0 auto;left:auto;translate:none}
+@media(max-width:700px){#confirmation:not(:empty){bottom:calc(88px + env(safe-area-inset-bottom))}}
