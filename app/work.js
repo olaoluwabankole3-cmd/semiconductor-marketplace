@@ -293,8 +293,8 @@ function activityPanel(unreadOnly=false){
   (item.fresh?'New · ':'')+esc(stamp(date))+'</small><strong>'+esc(label)+'</strong><span>'+esc(item.name)+'</span>'+
   btn(action,item.title+' →',item.id)+'</article>';
  const incoming=threads.filter(show).map(t=>line(t,'thread',activityLabel(t),t.activity_at)).join('');
- const labels={Like:'Liked your post',Helpful:'Found your post helpful',Insightful:'Found your post insightful',Celebrate:'Celebrated your post',Reply:'Replied to your comment',Repost:'Reposted your post',Comment:'Commented on your post'};
- const social=events.filter(show).map(e=>line(e,e.kind==='Repost'?'openRepost':'openDiscussion',labels[e.kind]||'Reacted to your post',e.at_time)).join('');
+ const labels={Review:'Reviewed your project',Endorsement:'Endorsed a project skill',Like:'Liked your post',Helpful:'Found your post helpful',Insightful:'Found your post insightful',Celebrate:'Celebrated your post',Reply:'Replied to your comment',Repost:'Reposted your post',Comment:'Commented on your post'};
+ const social=events.filter(show).map(e=>line(e,['Review','Endorsement'].includes(e.kind)?'repProject':e.kind==='Repost'?'openRepost':'openDiscussion',labels[e.kind]||'Reacted to your post',e.at_time)).join('');
  openEditor('<small>Member activity</small><h2>Notifications</h2><div class="feedtools">'+
  btn('activityFilter','Recent','all',unreadOnly?'':'selected')+btn('activityFilter','Unread','unread',unreadOnly?'selected':'')+
  btn('updates','Refresh')+'</div><h3>Private conversations</h3>'+
@@ -522,6 +522,7 @@ function timeline(type,own){
 function labActions(){
  return !tour&&typeof missionUI!=='undefined'?missionUI.actions():'';
 }
+function reviewLink(r){return !tour&&r.kind==='Portfolio'&&!r.closed?btn('repProject','Peer reviews',r.id):'';}
 function circuitKey(r){
  return !tour&&typeof missionUI!=='undefined'?missionUI.proofButton(r):'';
 }
@@ -529,13 +530,13 @@ function professionalProfile(p,own){
  return '<section class="profile-intro">'+(p.discipline?'<strong>'+esc(p.discipline)+'</strong>':'')+
  '<p>'+esc([p.location,p.availability].filter(Boolean).join(' · '))+'</p>'+(p.bio?'<p>'+esc(p.bio)+'</p>':'')+
  chips(p.skills||'')+external(p.website,'Personal website')+
- (!tour&&typeof missionUI!=='undefined'?(own?labActions():btn('passport','Silicon Passport',person)):'')+'</section>'+
+ (!tour&&typeof missionUI!=='undefined'?(own?labActions():btn('passport','Silicon Passport',person))+btn('repHistory','Engineering reputation',own?me.uid:person):'')+'</section>'+
  '<div class="portfolio-title"><h2>Technical portfolio</h2>'+(own?btn('create','Add project +','','primary'):'')+'</div>';
 }
 function projectForm(r={}){
  const edit=!!r.id;
  openEditor('<small>Technical portfolio</small><h2>'+(edit?'Edit project':'Add a project')+'</h2><p>Share only work you have permission to show. Leave out confidential layouts, code and client information.</p>'+
- form(edit?'projectEdit':'publish','<input type="hidden" name="kind" value="Portfolio">'+
+ (edit?'<p>Changes to project content will remove existing peer reviews and endorsements.</p>':'')+form(edit?'projectEdit':'publish','<input type="hidden" name="kind" value="Portfolio">'+
  field('title','Project title',120,4,r.title)+field('contribution','Your role or contribution',140,0,r.contribution)+
  field('details','What did you build? (at least 10 characters)',1600,10,r.details,'area')+
  field('tooling','Tools and technologies, separated by commas',180,0,r.tooling)+
@@ -551,7 +552,7 @@ function projectTile(r){
  (r.tooling?chips(r.tooling):'')+'<p>'+esc(r.details)+'</p>'+
  (r.outcome?'<p class="outcome"><b>Results</b> '+esc(r.outcome)+'</p>':'')+
  (r.snippet?'<details><summary>Code and output</summary><pre class="excerpt" tabindex="0"><code>'+esc(r.snippet)+'</code></pre></details>':'')+
- external(r.link,'Project link')+circuitKey(r)+'<footer>'+reactions(r)+btn('comments','Discuss · '+(r.discussion?.[0]?.count||0),r.id)+
+ external(r.link,'Project link')+circuitKey(r)+reviewLink(r)+'<footer>'+reactions(r)+btn('comments','Discuss · '+(r.discussion?.[0]?.count||0),r.id)+
  (own?btn('projectEditor','Edit project',r.id)+listingActions(r,true):progress(r)+reportButton(r))+'</footer></div></article>';
 }
 
@@ -1086,7 +1087,7 @@ function card(r){
  return `<article class="entry"><div class="by">${face(r.profiles)}<div>${r.companies?btn('companyPosts',r.companies.name,r.company)+(r.companies.reviewed_at?'<small>Company page reviewed</small>':''):btn('person',r.profiles.name,r.owner)}<time>${r.created_at?esc(stamp(r.created_at)):''}</time></div>${own?'':follow({...r.profiles,id:r.owner})}</div>
  ${r.reason?'<span class="match-reason">'+esc(r.reason)+'</span>':''}
  <small class="${r.kind==='Post'&&!r.closed?'post-kind':''}">${esc(label)} ${r.closed?' · Closed':''}</small><h3>${esc(r.title)}</h3>${hubDetails(r)}
- <p>${esc(r.details)}</p>${listingTerms(r)}${attachments(r)}${external(r.link,linkLabel)}${courseButton(r)}${circuitKey(r)}
+ <p>${esc(r.details)}</p>${listingTerms(r)}${attachments(r)}${external(r.link,linkLabel)}${courseButton(r)}${circuitKey(r)}${reviewLink(r)}
  <footer>${reactions(r)}
  ${r.kind==='Post'&&!own&&!r.repost_of&&!r.closed?btn('quotePost','Repost',r.id):''}
  ${btn('comments','Comments · '+(r.discussion?.[0]?.count||0),r.id)}
@@ -1106,6 +1107,7 @@ async function render(){
  else if(section==='Companies')action=btn('companyEditor',me.company?'Manage company':'Add company +','','primary');
  else if(options[section]&&!profile&&section!=='Home')action=btn('create',({Marketplace:'Create listing',Academy:'Publish course or resource',Careers:'Post role',Industry:'List supplier'})[section]+' +','','primary');
  if(profile&&!tour)action+=btn('shareProfile','Share profile',owner);
+ if(section==='Network'&&!tour)action+=btn('repFind','Find by endorsed skill');
  if(section==='Marketplace')action+=btn('projects','My projects')+btn('tab','Companies','Companies');
  const home=section==='Home',title=p?p.name:filters.compare?'Compare proposals':filters.projects?'My projects':section;
  const heading=home?'':'<div class="section-head '+(profile?'profile-head cover-'+(covers.includes(p.cover)?p.cover:'wafer'):'')+'">'+(p?face(p):'')+'<div class="identity"><h1>'+esc(title)+'</h1><p>'+esc(profile?p.headline:sections[section])+'</p></div><div class="section-actions">'+action+'</div></div>';
@@ -1147,6 +1149,11 @@ async function start(){
  if(supportRequested){supportRequested=false;await support();}
 }
 async function act(action,id,data){
+ switch(action){
+ case 'repPerson':case 'repHistory':case 'repProject':case 'repFind':case 'repSearch':case 'repWrite':case 'repRemove':case 'repReport':
+  if(!tour)return reputationUI(action,id,data);
+  return;
+ }
  if(!tour&&typeof missionUI!=='undefined'&&['competitions','board','arenaProfile','hostForm','hostRound','endRound','leaveRound','enterRound','missions','passport','passportPage','buildLogic','addGate','undoGate','publishLogic','inspectLogic','toggleLogic'].includes(action))return missionUI.handle(action,id,data);
  switch(action){
  case 'feedReply':{

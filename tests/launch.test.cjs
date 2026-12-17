@@ -80,3 +80,18 @@ test('competition routes reject unauthenticated and forged entries',async t=>{
  await s.call(member,body,400);
  assert.ok(!s.calls.some(r=>r.url.includes('rpc/sage_logic_arena')));
 });
+test('peer review checks session, project revision, consent, note and quota',async t=>{
+ const s=setup(t),body={action:'reputation',op:'write',id,version:uid,skill:'Digital logic',note:'The design handles every input combination.',endorsed:false,reviewer:uid};
+ s.valid=false;await s.call(member,body,401);
+ s.valid=true;
+ for(const bad of [{skill:'Unknown'},{version:null},{note:'Nice'},{endorsed:'true'},{id:[]},{skip:-1}])await s.call(member,{...body,...bad},400);
+ s.quota=false;await s.call(member,body,429);
+ s.quota=true;await s.call(member,body,200);
+ assert.deepEqual(s.calls.at(-1).body,{op:'write',target:id,version_id:uid,topic:'Digital logic',feedback:body.note,support:false,skip_rows:0});
+});
+test('specialist badge requires breadth of work and independent accounts',()=>{
+ const {badge}=require('../lib/reputation.cjs');
+ assert.equal(badge({peers:1,projects:6}),false);
+ assert.equal(badge({peers:6,projects:1}),false);
+ assert.equal(badge({peers:2,projects:2}),true);
+});
