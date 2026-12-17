@@ -12,7 +12,15 @@ const origin='https://test.invalid';
   const errors=[];
   page.setDefaultTimeout(2800);
   page.on('pageerror',e=>errors.push(e.message));
-  let user=null;
+  let user=null,seq=0,fresh=false,ws,joined=false;
+  const wake=()=>{seq++;fresh=true;ws.send(JSON.stringify({topic:'realtime:test',event:'broadcast',payload:{event:'refresh'}}));};
+  await page.routeWebSocket('**/realtime/v1/websocket*',socket=>{
+    ws=socket;socket.onMessage(raw=>{
+     const msg=JSON.parse(raw);
+     socket.send(JSON.stringify({...msg,event:'phx_reply',payload:{status:'ok'}}));
+     joined=true;
+    });
+  });
   await page.route('**/*',async route=>{
     const url=new URL(route.request().url());
     if(url.origin!==origin)return route.abort();
@@ -21,6 +29,15 @@ const origin='https://test.invalid';
     if(url.pathname==='/api/founder')return route.fulfill({json:{authenticated:false}});
     if(url.pathname==='/api/member'){
       const b=route.request().postDataJSON();
+      if(b.action==='inboxStatus')return route.fulfill({json:{
+       dmUnread:Number(fresh),incoming:fresh?String(seq):null,latest:seq?String(seq):null,thread:b.peer?String(seq):null,
+       connection:{url:'wss://test.invalid/realtime/v1/websocket',topic:'test',key:'dummy'}
+      }});
+      if(b.action==='browse'&&b.direct)return route.fulfill({json:{rows:[{name:'Test peer',id:'peer',body:'Sample',fresh,created_at:new Date().toISOString()}],counts:{unread:Number(fresh),dmUnread:Number(fresh),direct:1}}});
+      if(b.action==='direct'){
+       fresh=false;
+       return route.fulfill({json:{name:'Test peer',rows:Array.from({length:seq},(_,i)=>({body:'Incoming '+(i+1),id:i+1,sent:false,created_at:new Date().toISOString()}))}});
+      }
       if(b.action==='requests')return route.fulfill({json:{items:[]}});
       if(b.action==='state'&&!user)return route.fulfill({status:401,json:{message:'Sign in to continue.'}});
       if(b.action==='login')user={uid:'me',admin:true};
@@ -89,6 +106,14 @@ const origin='https://test.invalid';
     await click('[data-action=searchToggle]');
     assert.ok(await page.locator('.stream input[name=search]').isHidden());
    }
+   assert.ok(joined,'no socket handshake');
+   wake();await page.waitForSelector('#dm-notice');await check('incoming notification');
+   await click('#dm-notice [data-action=dmList]');await page.waitForSelector('.dm-row.unread');
+   await click('.dm-row [data-action=dm]');await page.waitForSelector('.direct-log .bubble');
+   await page.fill('dialog textarea','Unsent text');
+   wake();await page.getByText('Incoming 2',{exact:true}).waitFor();
+   assert.equal(await page.inputValue('dialog textarea'),'Unsent text');
+   await check('live chat');await click('#dismiss');
    await open('Profile');await click('[data-action=edit]');await check('preview');
    await page.fill('dialog [name=name]','New name');assert.equal(await page.textContent('#preview-name'),'New name');
    await click('#dismiss');await page.goto(origin+'/tour/index.html');

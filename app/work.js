@@ -90,7 +90,7 @@ function toggleEmailFields(){
 function gate(mode='login'){
  if(mode===true)mode='activate';
  if(!mode)mode='login';
- center={};discussionId=null;drafts.clear();document.title=baseTitle;
+ stopInbox();center={};discussionId=null;drafts.clear();document.title=baseTitle;
  modal.close();$('#editor').innerHTML='';filters={};me=null;person=null;account.innerHTML=nav.innerHTML='';section='Home';offset=0;
  const register=mode==='register',recover=mode==='recover',legacy=mode==='activate',login=mode==='login';
  const [heading,description,label]={
@@ -296,7 +296,7 @@ function activityPanel(unreadOnly=false){
  btn('activityFilter','Recent','all',unreadOnly?'':'selected')+btn('activityFilter','Unread','unread',unreadOnly?'selected':'')+
  btn('updates','Refresh')+'</div><h3>Private conversations</h3>'+
  (center.dmUnread?btn('dmList',center.dmUnread+' unread direct conversations →','','primary'):'')+
- (incoming||'<p>No '+(unreadOnly?'unread ':'')+'conversations to show.</p>')+
+ (incoming||'<p>No '+(unreadOnly?'unread ':'')+'listing conversations to show.</p>')+
  btn('openInbox',center.unread?center.unread+' unread · Open inbox →':'Open inbox →')+
  '<h3>Likes and comments</h3>'+(events.some(e=>e.fresh)?btn('seen','Mark reactions as read'):'')+
  (social||'<p>No '+(unreadOnly?'unread ':'')+'reactions to show.</p>'));
@@ -609,28 +609,104 @@ function dmButton(id){
 function dmRow(r){
  return '<article class="conversation dm-row '+(r.fresh?'unread':'')+'"><div class="by">'+avatar(r.name)+'<div>'+
  btn('dm',r.name,r.id)+'<time>'+(r.fresh?'Unread · ':'')+esc(stamp(r.created_at))+'</time></div></div>'+
- '<p class="excerpt">'+(r.sent?'You · ':'')+esc(r.body)+'</p>'+btn('dm','Open messages →',r.id)+'</article>';
+ '<p class="dm-text">'+(r.sent?'You · ':'')+esc(r.body)+'</p>'+btn('dm','Open messages →',r.id)+'</article>';
 }
-let directPage=0;
+let directPage=0,watcher=null,connected=false;
+const chatLog=()=>modal.open?$('.direct-log'):null;
+function connectionLabel(){
+ const label=$('#dm-connection');
+ if(label)label.textContent=tour?'Practice':connected?'Live':'Periodic refresh';
+}
+function stopInbox(){
+ watcher?.stop();watcher=null;connected=false;
+ $('#dm-notice')?.remove?.();
+}
+function startInbox(){
+ stopInbox();
+ if(tour||!window.watchInbox||!me?.profile)return;
+ const user=me;
+ let newest,lastIncoming,notified;
+ watcher=window.watchInbox({
+   peer:()=>chatLog()?.dataset.peer||null,
+   live:value=>{connected=value;connectionLabel();},
+   read:params=>requestData('inboxStatus',params),
+   failed:()=>{if(user===me&&chatLog())$('#dm-connection').textContent='Retrying…';},
+   async apply(info,peer){
+     if(user!==me||document.hidden)return;
+     if(busy||checking)return true;
+     const log=chatLog();
+     const changed=info.latest!==newest;
+     const incoming=info.incoming&&(!lastIncoming||BigInt(info.incoming)>BigInt(lastIncoming));
+     const update=info.dmUnread!==(center.dmUnread||0);
+     if(update){
+       center.unread=Math.max(0,(center.unread||0)-(center.dmUnread||0))+info.dmUnread;
+       center.dmUnread=info.dmUnread;showTools();
+       const tab=$('.channels [data-action=dmList]');
+       if(tab)tab.textContent='Direct'+(info.dmUnread?' · '+info.dmUnread:'');
+     }
+     if(!info.dmUnread)$('#dm-notice')?.remove();
+     if(log&&!directPage&&info.thread&&info.thread!==log.dataset.last){
+       if(log.scrollHeight-log.scrollTop-log.clientHeight>56||!document.hasFocus()){
+         $('#dm-jump').hidden=false;
+       }else{
+         const result=await requestData('direct',{id:peer,mode:'open',offset:0});
+         if(me!==user||log!==chatLog()||document.hidden||busy)return true;
+         // Preserve the editor, keyboard, selection and any unsent draft.
+         if($('form[data-action=dmSend]')&&!result.disabled&&!result.waiting){
+           log.innerHTML=bubbles(result);log.dataset.last=String(result.rows.at(-1)?.id||'');
+           log.scrollTop=log.scrollHeight;$('#dm-jump').hidden=true;
+           const older=$('#dm-older');if(older)older.hidden=!result.more;
+         }else drawChat(peer,result,0);
+         newest=info.latest;lastIncoming=info.incoming||lastIncoming;
+         return true;
+       }
+     }
+     if(incoming&&newest!==undefined&&!modal.open&&notified!==info.incoming&&!(section==='Inbox'&&filters.direct)){
+       notified=info.incoming;
+       $('#dm-notice')?.remove();
+       document.body.insertAdjacentHTML('beforeend','<div id="dm-notice" role="status">'+btn('dmList','New direct message · Open inbox →')+btn('hideNotice','Dismiss')+'</div>');
+       const toast=$('#dm-notice');setTimeout(()=>toast?.remove(),8500);
+     }
+     if(!modal.open&&section==='Inbox'&&filters.direct&&!offset&&(changed||update)){
+       const page=await requestData('browse',{view:'Inbox',direct:true,offset:0});
+       if(user!==me||busy||modal.open||section!=='Inbox'||!filters.direct||offset)return true;
+       const grid=$('#view .grid');
+       if(grid)grid.innerHTML=page.rows.map(dmRow).join('')||empty();
+       const pages=$('#view .inbox-pages');
+       if(pages)pages.innerHTML=page.more?btn('next','Next →'):'';
+       center=page.counts;showTools();
+     }
+     newest=info.latest;lastIncoming=info.incoming||lastIncoming;
+     connectionLabel();
+   }
+ });
+}
+function bubbles({rows,name}){
+ return rows.map(row=>'<div class="bubble '+(row.sent?'mine':'')+'"><p>'+esc(row.body)+'</p><time>'+esc(stamp(row.created_at))+(row.sent?' · Sent':'')+'</time></div>').join('');
+}
 async function direct(id,mode='open',message='',skip=0){
  const result=await api('direct',{id,mode,message,offset:skip});
+ if(mode==='send')drafts.delete('dm-'+id);
+ drawChat(id,result,skip);
+ $('#dm-notice')?.remove();
+ watcher?.refresh();
+ await render();
+}
+function drawChat(id,result,skip){
  directPage=skip;
- const key='dm-'+id;
- if(mode==='send')drafts.delete(key);
- const draft=drafts.get(key)||'';
+ const draft=drafts.get('dm-'+id)||'';
  const {name,rows,disabled,blocked,waiting,request,intro,more}=result;
- openEditor('<small>Direct messages</small><h2>'+esc(name)+'</h2>'+
- '<div class="row">'+btn('dm','Latest',id)+(more?btn('dmOlder','Older',id):'')+(skip?btn('dmNewer','Newer',id):'')+'</div>'+
- '<div class="messages direct-log">'+rows.map(row=>'<div class="bubble '+(row.sent?'mine':'')+'"><strong>'+esc(row.sent?'You':name)+'</strong><p>'+esc(row.body)+'</p><time>'+esc(stamp(row.created_at))+'</time></div>').join('')+'</div>'+
+ openEditor('<div class="dm-head">'+avatar(name)+'<div><h2>'+esc(name)+'</h2><span id="dm-connection"></span></div></div>'+
+ '<div class="row dm-nav">'+btn('dm','Latest',id)+'<span id="dm-older" '+(more?'':'hidden')+'>'+btn('dmOlder','Older',id)+'</span>'+(skip?btn('dmNewer','Newer',id):'')+'</div>'+
+ '<div class="messages direct-log" role="log" aria-label="Conversation" data-peer="'+esc(id)+'" data-last="'+esc(rows.at(-1)?.id||'')+'">'+bubbles(result)+'</div>'+
+ '<div id="dm-jump" hidden>'+btn('dm','New messages ↓',id)+'</div>'+
  (disabled?'<p>Direct messaging is unavailable.</p>':waiting?'<p>Introduction sent. You can continue when they reply.</p>':skip?'':(
  (intro?'<p>Send one introduction. Wait for a reply before sending more.</p>':request?'<p>Reply to allow further messages. You can block this member at any time.</p>':'')+
  form('dmSend',field('message',intro?'Introduction':'Message',1200,1,draft,'area'),intro?'Send introduction':'Send message',id)))+
- '<div class="row">'+btn(blocked?'dmUnblock':'dmBlock',blocked?'Unblock':'Block',id)+(tour?'':btn('dmReport','Report abuse',id))+'</div>');
- const list=$('.direct-log');
- list.scrollTop=list.scrollHeight;
- await render();
+ '<div class="row dm-actions">'+btn(blocked?'dmUnblock':'dmBlock',blocked?'Unblock':'Block',id)+(tour?'':btn('dmReport','Report abuse',id))+'</div>');
+ connectionLabel();
+ const list=$('.direct-log');list.scrollTop=list.scrollHeight;
 }
-
 function overview(){
  return '<div class="feedhead"><h1>Feed</h1><button class="compose" aria-label="Share a post" type="button" data-action="create"><span>New post</span><b aria-hidden="true">＋</b></button></div>';
 }
@@ -710,7 +786,7 @@ async function render(){
  (home?'<div class="stream home"><div>'+overview()+feedTools():'')+
  (p?'<article class="bio">'+face(p)+'<h3>'+esc([p.location,p.availability].filter(Boolean).join(' · ')||'About')+'</h3><p>'+esc(p.bio)+'</p>'+chips(p.skills)+external(p.website,'Personal website')+'</article><h2>Technical portfolio</h2>':'')+
  searchBar()+'<div class="grid">'+body+'</div>'+
- '<div class="row">'+(offset?btn('prev','← Previous'):'')+(more&&!filters.news?btn('next','Next →'):'')+'</div>'+
+ '<div class="row inbox-pages">'+(offset?btn('prev','← Previous'):'')+(more&&!filters.news?btn('next','Next →'):'')+'</div>'+
  (home?'</div></div><details class="member-tools"><summary>My activity and suggestions</summary>'+sidebar(spotlight||{})+'</details>':'')+resourceShelf();
  if(home)void populateNews(view.querySelector?.('.wire'));
  const active=nav.querySelector?.('.active');
@@ -727,7 +803,7 @@ async function start(){
  me=await api('state');
  account.innerHTML=tour?btn('updates','Activity')+btn('restart','Reset tour'):(me.admin?'<a href="/founder/">Founder dashboard</a>':'')+btn('help','Help')+btn('logout','Sign out');
  if(!me.profile){view.innerHTML=onboarding();window.scrollTo(0,0);}
- else await render();
+ else {await render();startInbox();}
  if(supportRequested){supportRequested=false;await support();}
 }
 async function act(action,id,data){
@@ -741,7 +817,8 @@ async function act(action,id,data){
    $('#editor [name=title]').value=story.title.slice(0,120);
    $('#editor [name=details]').focus();return;
  }
- case 'dmList':modal.close();section='Inbox';offset=0;filters={direct:true};break;
+ case 'hideNotice':return $('#dm-notice')?.remove();
+ case 'dmList':$('#dm-notice')?.remove();modal.close();section='Inbox';offset=0;filters={direct:true};break;
  case 'listings':filters={};offset=0;break;
  case 'dm':return direct(id);
  case 'dmOlder':return direct(id,'open','',directPage+30);
@@ -950,6 +1027,7 @@ if(viewport){
  viewport.addEventListener('resize',adjustViewport);
  document.addEventListener('focusout',()=>requestAnimationFrame(adjustViewport));
 }
+modal.addEventListener?.('close',()=>watcher?.refresh());
 $('#dismiss').onclick=()=>modal.close();
 document.addEventListener('click',e=>{
  const b=e.target.closest('button[data-action]');
