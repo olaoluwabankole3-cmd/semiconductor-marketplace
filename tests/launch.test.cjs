@@ -107,3 +107,24 @@ test('invitation identity and membership state cannot be supplied by a client',a
  const s=setup(t);await s.call(member,{action:'design',op:'accept',id,peer:uid,accepted:true,owner:uid},200);
  assert.deepEqual(s.calls.at(-1).body,{op:'accept',rid:id,peer:null,revision:null,task_key:null,content:null,circuit:null,skip_rows:0});
 });
+test('company invitations enforce roles, authentication, limits and server identity',async t=>{
+ const s=setup(t),body={action:'organization',op:'invite',id,role:'Engineer',unit:'Design',owner:uid};
+ s.valid=false;await s.call(member,body,401);s.valid=true;
+ for(const bad of [{role:'Manager'},{unit:'unknown'},{id:null},{op:'escalate'}])await s.call(member,{...body,...bad},400);
+ s.quota=false;await s.call(member,body,429);s.quota=true;
+ await s.call(member,body,200);
+ assert.deepEqual(s.calls.at(-1).body,{op:'invite',target:id,unit_name:'Design',job_name:'Engineer',details:null,task_key:null,ver:null});
+});
+test('company approval replays stored gates and ignores caller supplied results',async()=>{
+ const {handle}=require('../lib/organizations.cjs'),c=require('../lib/intake-server.cjs');
+ const body={op:'decide',id,revision:2,note:'Checked all cases',verdict:'Approved',passed:true};
+ let canReview=true,gates=[['AND','A','B']],writes=0;
+ const db=async(path,method,data)=>{
+  if(path==='rpc/sage_design')return {org:{canReview},task:'alarm',gates};
+  assert.equal(data.ver,2);writes++;return {};
+ };
+ const check=()=>handle(body,db,c,null,null,()=>200,n=>n);
+ assert.equal(await check(),409);assert.equal(writes,0);
+ gates=[['NOT','B'],['AND','G1','A']];canReview=false;assert.equal(await check(),409);
+ canReview=true;assert.equal(await check(),200);assert.equal(writes,1);
+});
