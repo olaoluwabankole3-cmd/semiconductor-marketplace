@@ -310,3 +310,38 @@ nav .dock-post,.home .post-kind{display:none}
  .market-filters select{padding-inline:6px;text-overflow:ellipsis}
  .compare-head{padding:14px}
 }
+
+/* Academy, Careers and Industry */
+.hub-tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin;border-bottom:1px solid var(--trace)}
+.hub-tabs button{border-radius:0;white-space:nowrap;min-height:46px;flex:none;border-bottom:3px solid transparent}
+.hub-tabs .selected{background:var(--pad);color:var(--forest);border-color:var(--forest);border-radius:9px 9px 0 0}
+.hub-query,.hub-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0;min-width:0}
+.hub-query{grid-template-columns:minmax(0,2fr) repeat(2,minmax(0,1fr));align-items:center}
+.hub-query>div,.hub-query label,.hub-spec,.hub-status{display:flex;align-items:center;gap:9px}
+.hub-query>div{grid-column:1/-1;justify-content:end;flex-wrap:wrap}
+.hub-query :is(input,select,label),.hub-pair label{min-width:0;margin:0}
+.hub-query label{margin-right:auto;min-height:44px}
+.hub-query input[type=checkbox]{width:19px;height:19px;accent-color:var(--forest)}
+.hub-spec{flex-wrap:wrap;gap:5px;margin:4px 0}
+.hub-spec span,.hub-status{font-size:.83rem;font-weight:600;color:var(--forest);background:#eef3ea;border-radius:5px;padding:5px 9px;max-width:100%}
+.hub-status{background:var(--forest);color:white;padding:8px 12px}
+.hub-status:before{content:'';width:7px;height:7px;background:var(--pad);border-radius:50%}
+.entry .hub-note{margin:8px 0 2px;font-size:.92rem}
+.supplier-sheet{background:#fff;margin-top:20px;border:1px solid var(--trace);border-radius:15px;padding:18px;min-width:0}
+.supplier-sheet h2{font-size:1.45rem;margin:0}
+.supplier-scroll{display:grid;grid-auto-flow:column;grid-auto-columns:min(84%,310px);overflow-x:auto;scroll-snap-type:x proximity;gap:0 12px}
+.supplier-scroll>div{scroll-snap-align:start;display:grid;grid-row:span 7;grid-template-rows:subgrid;background:#f4f7f1;padding:14px;border-top:3px solid var(--forest)}
+.supplier-scroll dl{display:grid;grid-row:span 4;grid-template-rows:subgrid;margin:0}
+.supplier-scroll dl div{border-top:1px solid var(--line);padding:9px 0}
+.supplier-scroll dt{font-size:.78rem;color:#52634f}
+.supplier-scroll dd{margin:3px 0 0;font-weight:600}
+.supplier-scroll button{justify-self:start}
+@media(max-width:700px){
+ .hub-query{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .hub-query>input{grid-column:1/-1}
+ .hub-query select,.hub-pair select{padding-inline:6px;text-overflow:ellipsis}
+ .hub-tabs button{padding-inline:10px}
+ .supplier-sheet{padding:13px}
+ .supplier-scroll>div{padding:12px}
+}
+@media(max-width:430px){.hub-pair{grid-template-columns:minmax(0,1fr)}}

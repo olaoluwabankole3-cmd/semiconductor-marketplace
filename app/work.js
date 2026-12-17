@@ -202,7 +202,7 @@ function homePicks(items,p,library){
 }
 
 function resourceShelf(){
- if(tour||filters.news||filters.explore||filters.latest||offset||filters.mine||filters.companyId||filters.entryId||filters.following)return '';
+ if(filters.shelf||filters.courses||filters.track_type||filters.track_mode||tour||filters.news||filters.explore||filters.latest||offset||filters.mine||filters.companyId||filters.entryId||filters.following)return '';
  const home=section==='Home',saved=section==='Saved';
 
  const query=(filters.search||'').trim().toLowerCase();
@@ -591,7 +591,58 @@ function comparison(p){
  '<footer>'+(!b.assigned&&!b.closed&&['New','Shortlisted'].includes(p.stage)?btn('toggleShortlist',p.stage==='New'?'Shortlist':'Remove from shortlist',p.id):'')+btn('thread','Review proposal →',p.id,'primary')+'</footer></article>';
 }
 
+const trackOptions = {
+ Academy:[['Beginner','Intermediate','Advanced'],['Under an hour','1–4 hours','5–10 hours','Over 10 hours']],
+ Careers:[['Full-time','Part-time','Internship','Contract','Fellowship'],['Remote','Hybrid','On-site']],
+ Industry:[['Fabrication','Packaging','Testing','Design','Equipment','Materials'],['Prototype','Pilot production','Volume production','All scales']]
+};
+const hubs={
+ Academy:['Level','Study time','Prerequisites','My courses','Course or resource','Enroll in a course to continue from your last lesson here.'],
+ Careers:['Employment','Workplace','Salary range and benefits','Applications','Job opening','Applications submitted through SAGE and employer decisions appear here.'],
+ Industry:['Capability','Production scale','Order minimum and lead time','Enquiries','Supplier listing','Your requests for quotes and supplier responses appear here.']
+};
+function hubOptions(kind,search){
+ const [type,mode]=hubs[kind],current=search?filters:{};
+ return ['track_type','track_mode'].map((key,i)=>{
+  const label=i?mode:type;
+  const select=choice(key,label,[['',search?label+' · Any':'Optional'],...trackOptions[kind][i]],current[key]);
+  return search?select:'<label>'+label+select+'</label>';
+ }).join('');
+}
+function hubFields(){
+ if(!hubs[section])return '';
+ return '<div class="hub-pair">'+hubOptions(section,false)+'</div>'+
+ (section==='Academy'?'':field('track_place',section==='Careers'?'Location and hiring regions':'Facility location and service regions',100))+
+ field('track_note',hubs[section][2],240);
+}
+function hubTools(){
+ const industry=section==='Industry',learning=section==='Academy';
+ const tabs=[['','Explore'],['activity',hubs[section][3]],['saved',industry?'Shortlist':'Saved'],['mine',learning?'Teaching':'My listings']];
+ return '<div class="hub-tabs">'+tabs.map(([key,label])=>btn('hubTab',label,key,(filters.shelf||'')===key?'selected':'')).join('')+'</div>'+
+ '<form class="hub-query" role="search" data-action="hubSearch"><input name="search" type="search" aria-label="Search '+section+'" maxlength="64" placeholder="'+(learning?'Search courses and prerequisites':industry?'Search suppliers or regions':'Search roles, skills or locations')+'" value="'+esc(filters.search)+'">'+hubOptions(section,true)+
+ '<div>'+(learning?'<label><input type="checkbox" name="courses" '+(filters.courses?'checked':'')+'> Courses only</label>':'')+
+ btn('hubTab','Reset',filters.shelf||'')+'<button class="primary">Search</button></div></form>';
+}
+function hubDetails(r){
+ if(!hubs[r.kind])return '';
+ const facts=[r.track_type,r.track_mode,r.track_place].filter(Boolean);
+ const response=r.owner!==me.uid&&r.proposals?.[0];
+ const status=response&&(r.kind==='Careers'||r.kind==='Industry')?stageLabel({...response,entries:r}):'';
+ return (facts.length?'<div class="hub-spec">'+facts.map(v=>'<span>'+esc(v)+'</span>').join('')+'</div>':'')+
+ (r.track_note?'<p class="hub-note"><b>'+hubs[r.kind][2]+'</b> · '+esc(r.track_note)+'</p>':'')+
+ (status?'<div class="hub-status">'+(r.kind==='Careers'?'Application':'Enquiry')+' · '+esc(status)+'</div>':'');
+}
+function supplierSheet(rows){
+ if(section!=='Industry'||filters.shelf!=='saved'||!rows.length)return '';
+ const cell=(name,value)=>'<div><dt>'+name+'</dt><dd>'+esc(value||'Ask supplier')+'</dd></div>';
+ return '<section class="supplier-sheet"><h2>Compare suppliers</h2><p>Member-provided terms. Confirm capacity and pricing directly.</p><div class="supplier-scroll" tabindex="0" aria-label="Shortlisted suppliers on this page">'+rows.map(r=>
+ '<div><small>'+esc(r.companies?.name||r.profiles.name)+'</small><h3>'+esc(r.title)+'</h3><dl>'+
+ cell('Capability',r.track_type)+cell('Production scale',r.track_mode)+cell('Region',r.track_place)+cell('Minimum and lead time',r.track_note)+'</dl>'+
+ (r.closed?'Closed':r.owner===me.uid?'Your listing':listingActions(r,false))+'</div>').join('')+'</div></section>';
+}
+
 function searchBar(){
+ if(hubs[section])return hubTools();
  if(section==='Inbox')return stageTools();
  if(section==='Profile')return '';
  const network=['Network','Companies'].includes(section);
@@ -599,7 +650,6 @@ function searchBar(){
  return `<form data-action="search" class="filters ${filters.search||filters.companyId||filters.entryId?'expanded':''}" role="search">
  <input name="search" type="search" placeholder="Search ${section==='Home'?'posts and projects':section}" aria-label="Search ${section}" maxlength="64" value="${esc(filters.search)}">
  ${section==='Network'?specialtySelect(filters.discipline,true):''}
- ${section==='Industry'?'<select name="specialty" aria-label="Capability"><option value="">All capabilities</option>'+['Fabrication','Packaging','Testing','Design','Equipment'].map(v=>'<option '+(filters.specialty===v?'selected':'')+'>'+v+'</option>').join('')+'</select>':''}
  ${network||section==='Home'||section==='Saved'||filters.companyId?'':`<label><input type="checkbox" name="mine" ${filters.mine?'checked':''}>My listings</label>`}
  <button class="primary">Search</button>${filters.search||filters.discipline||filters.specialty||filters.category||filters.mine||filters.companyId||filters.entryId?btn('tab','Clear',section):''}</form>`;
 }
@@ -609,6 +659,7 @@ function amount(p){
 }
 function stageLabel(p){
  if(p.chosen&&p.pending_review)return 'Awaiting review';
+ if(p.entries.kind==='Industry')return ({New:'Sent',Shortlisted:'Under review','In progress':'Discussing terms',Completed:'Resolved'})[p.stage]||p.stage;
  if(p.entries.kind==='Careers')return ({New:'Applied','In progress':'Interviewing',Completed:'Hired'})[p.stage]||p.stage;
  return p.stage;
 }
@@ -670,11 +721,12 @@ async function course(id,step){
  const result=await api('lesson',{id,step});
  const {lessons,done}=result,author=done==null;
  const header=author?'Instructor overview':done===lessons.length?'Course completed':done+' of '+lessons.length+' completed';
- openEditor('<small>Academy / '+header+'</small>'+
+ const title=feedRows.find(r=>r.id===id)?.title;
+ openEditor('<small>Academy / '+header+'</small>'+(title?'<h2>'+esc(title)+'</h2>':'')+
  (author?'<h2>'+result.enrolled+' enrolled · '+result.finished+' finished</h2>':'<progress max="'+lessons.length+'" value="'+done+'"></progress>')+
  lessons.map((lesson,i)=>{
   const [title,...body]=lesson.split('\n');
-  return '<details class="lesson" '+(i===(author?0:done)?'open':'')+'><summary>'+(i+1)+'. '+esc(title)+(i<done?' ✓':'')+'</summary><p>'+esc(body.join('\n'))+'</p>'+
+  return '<details class="lesson" '+(i===(author||done===lessons.length?0:done)?'open':'')+'><summary>'+(i+1)+'. '+esc(title)+(i<done?' ✓':'')+'</summary><p>'+esc(body.join('\n'))+'</p>'+
   (i===done?form('lesson','<input type="hidden" name="step" value="'+i+'">',i+1===lessons.length?'Finish course':'Complete and continue',id):'')+'</details>';
  }).join(''));
  if(!author)await render();
@@ -682,9 +734,9 @@ async function course(id,step){
 function progress(r){
  if(r.lesson_count&&r.course_progress?.length)return '';
  const current=r.tracking?.[0]?.status;
- const steps=r.lesson_count?[]:{Academy:['Learning','Completed'],Careers:['Applied','Interviewing'],Industry:['Contacted','Evaluating']}[r.kind]||[];
+ const steps=r.lesson_count||r.proposals?.length&&r.owner!==me.uid&&['Industry','Careers'].includes(r.kind)?[]:{Academy:['Learning','Completed'],Careers:['Applied','Interviewing'],Industry:['Contacted','Evaluating']}[r.kind]||[];
  if(!current)return btn('save','Save +',r.id);
- return `<form data-action="track" data-id="${r.id}" class="progress"><select name="status" aria-label="My progress">${['Saved',...steps,'Remove'].map(v=>`<option value="${v==='Remove'?'':v}" ${current===v?'selected':''}>${v}</option>`).join('')}</select><button>Update</button></form>`;
+ return `<form data-action="track" data-id="${r.id}" class="progress"><select name="status" aria-label="My progress">${Array.from(new Set(['Saved',...steps,current,'Remove'])).map(v=>`<option value="${v==='Remove'?'':v}" ${current===v?'selected':''}>${v}</option>`).join('')}</select><button>Update</button></form>`;
 }
 function bidReview(p){
  const buyer=p.entries.owner===me.uid,index=p.checkpoint||0;
@@ -886,6 +938,8 @@ function overview(){
  return '<div class="feedhead"><h1>Feed</h1><button class="compose" aria-label="Share a post" type="button" data-action="create"><span>New post</span><b aria-hidden="true">＋</b></button></div>';
 }
 function empty(){
+ if(hubs[section]&&(filters.track_type||filters.track_mode||filters.courses||filters.search))return '<article><h3>No matches</h3>'+btn('hubTab','Clear filters',filters.shelf||'')+'</article>';
+ if(hubs[section]&&filters.shelf&&filters.shelf!=='mine')return '<article><h3>'+(filters.shelf==='activity'?hubs[section][3]:'Nothing saved yet')+'</h3><p>'+(filters.shelf==='activity'?hubs[section][5]:section==='Industry'?'Save suppliers to compare their capabilities and production terms here.':'Save a listing to find it here.')+'</p>'+btn('hubTab','Explore '+section)+'</article>';
  if(filters.compare)return '<article><h3>'+(filters.shortlist?'No shortlisted proposals':'No proposals yet')+'</h3>'+btn('tab','Back to marketplace','Marketplace')+'</article>';
  if(section==='Inbox'&&filters.direct)return '<article><h3>Direct messages</h3><p>Open a member profile to introduce yourself.</p>'+btn('tab','Find people','Network')+'</article>';
  if(filters.following&&!filters.search)return '<article><h3>Build your feed</h3><p>Updates from people you follow will appear here.</p>'+btn('tab','Find people →','Network')+'</article>';
@@ -933,11 +987,11 @@ function card(r){
  if(['Network','Companies'].includes(section))return directory(r);
  if(section==='Inbox')return filters.compare?comparison(r):filters.direct?dmRow(r):conversation(r);
  const own=r.owner===me.uid;
- const label={Request:'Design brief',Academy:'Learning resource',Industry:'Supplier',Careers:'Job opening'}[r.kind]||r.kind;
+ const label={Request:'Design brief',Academy:r.lesson_count?'Course':'Learning resource',Industry:'Supplier',Careers:'Job opening'}[r.kind]||r.kind;
  const linkLabel={Academy:'Start learning',Careers:'Apply externally',Industry:'Visit supplier',Portfolio:'Explore project'}[r.kind]||'View details';
  return `<article class="entry"><div class="by">${face(r.profiles)}<div>${r.companies?btn('companyPosts',r.companies.name,r.company)+(r.companies.reviewed_at?'<small>Company page reviewed</small>':''):btn('person',r.profiles.name,r.owner)}<time>${r.created_at?esc(stamp(r.created_at)):''}</time></div>${own?'':follow({...r.profiles,id:r.owner})}</div>
  ${r.reason?'<span class="match-reason">'+esc(r.reason)+'</span>':''}
- <small class="${r.kind==='Post'&&!r.closed?'post-kind':''}">${esc(label)} ${r.closed?' · Closed':''}</small><h3>${esc(r.title)}</h3>
+ <small class="${r.kind==='Post'&&!r.closed?'post-kind':''}">${esc(label)} ${r.closed?' · Closed':''}</small><h3>${esc(r.title)}</h3>${hubDetails(r)}
  <p>${esc(r.details)}</p>${listingTerms(r)}${attachments(r)}${external(r.link,linkLabel)}${courseButton(r)}
  <footer>${reactions(r)}
  ${r.kind==='Post'&&!own&&!r.repost_of&&!r.closed?btn('quotePost','Repost',r.id):''}
@@ -965,7 +1019,7 @@ async function render(){
  view.innerHTML=(tour?guide():'')+heading+
  (home?'<div class="stream home"><div>'+overview()+feedTools():'')+
  (p?professionalProfile(p,owner===me.uid):'')+
- searchBar()+'<div class="grid'+(profile?' project-gallery':'')+'">'+body+'</div>'+
+ searchBar()+supplierSheet(rows)+'<div class="grid'+(profile?' project-gallery':'')+'">'+body+'</div>'+
  '<div class="row inbox-pages">'+(offset?btn('prev','← Previous'):'')+(more&&!filters.news?btn('next','Next →'):'')+'</div>'+
  (p?'<div class="profile-records">'+timeline('Experience',owner===me.uid)+timeline('Education',owner===me.uid)+'</div>'+(profileHistory.length?'<p class="record-note">Experience and education are provided by the member.</p>':''):'')+
  (home?'</div></div><details class="member-tools"><summary>My activity and suggestions</summary>'+sidebar(spotlight||{})+'</details>':'')+resourceShelf();
@@ -1142,6 +1196,8 @@ async function act(action,id,data){
    await api(action,{id});return render();
  case 'projectEditor':return projectForm(feedRows.find(row=>row.id===id));
  case 'edit':return openEditor(profileEditor(me.profile));
+ case 'hubTab':filters={shelf:id,mine:id==='mine'};offset=0;break;
+ case 'hubSearch':filters={shelf:filters.shelf,mine:filters.mine,search:data.search.trim(),track_type:data.track_type,track_mode:data.track_mode,courses:data.courses==='on'};offset=0;break;
  case 'marketType':filters={...filters,category:id};offset=0;break;
  case 'marketSearch':filters={category:filters.category,search:data.search,market_area:data.market_area,unit:data.unit,sort:data.sort,firms:data.firms==='on',mine:data.mine==='on'};offset=0;break;
  case 'compare':section='Inbox';filters={compare:true,entryId:id};offset=0;break;
@@ -1151,8 +1207,8 @@ async function act(action,id,data){
    await api('stage',{id,stage:bid.stage==='New'?'Shortlisted':'New'});break;
  }
  case 'projectFilter':filters={projects:true,turn:data.turn};offset=0;break;
- case 'create':if(section==='Marketplace')return createListing();if(section==='Profile')return projectForm();return openEditor(`<small>${section}</small><h2>Share with members</h2><p>${({Home:'Ask a question or share a milestone.',Marketplace:'Outline scope, deliverables, timeline and how success will be measured.',Profile:'Describe the challenge, your contribution, tools and outcome.',Academy:'Describe prerequisites and learning outcomes.',Careers:'Include location and requirements. Members can apply privately here.',Industry:'Describe capabilities, location and service constraints.'})[section]} Only share nonconfidential information.</p>`+
- form('publish',`${me.company&&section!=='Profile'?`<label>Publish as<select name="company"><option value="no">My profile</option><option value="yes">${esc(me.company.name)}</option></select></label>`:''}<label>Type<select name="kind">${options[section].map(k=>`<option>${k}</option>`).join('')}</select></label>`+field('title','Title',120,4)+field('details','Details (10 characters minimum)',1600,10,'','area')+(section==='Home'?postExtras():'')+(section==='Academy'?'<p>For a course, write each lesson title on its own line followed by its text. Separate lessons with --- on a line by itself. Leave blank to share a resource.</p>'+field('lessons','Course content · up to ten lessons',16000,0,'','area'):'')+(tour?'':field('link','Resource or application link (optional)',500,0,'','url')),'Publish'));
+ case 'create':if(section==='Marketplace')return createListing();if(section==='Profile')return projectForm();return openEditor(`<small>${section}</small><h2>${hubs[section]?.[4]||'Share with members'}</h2><p>${({Home:'Ask a question or share a milestone.',Marketplace:'Outline scope, deliverables, timeline and how success will be measured.',Profile:'Describe the challenge, your contribution, tools and outcome.',Academy:'Describe prerequisites and learning outcomes.',Careers:'Include location and requirements. Members can apply privately here.',Industry:'Describe capabilities, location and service constraints.'})[section]} Only share nonconfidential information.</p>`+
+ form('publish',`${me.company&&section!=='Profile'?`<label>Publish as<select name="company"><option value="no">My profile</option><option value="yes">${esc(me.company.name)}</option></select></label>`:''}<label>Type<select name="kind">${options[section].map(k=>`<option>${k}</option>`).join('')}</select></label>`+field('title','Title',120,4)+hubFields()+field('details','Details (10 characters minimum)',1600,10,'','area')+(section==='Home'?postExtras():'')+(section==='Academy'?'<p>For a course, write each lesson title on its own line followed by its text. Separate lessons with --- on a line by itself. Leave blank to share a resource.</p>'+field('lessons','Course content · up to ten lessons',16000,0,'','area'):'')+(tour?'':field('link','Resource or application link (optional)',500,0,'','url')),'Publish'));
  case 'responses':section='Inbox';filters={entryId:id};offset=0;break;
  case 'projects':section='Inbox';filters={projects:true};offset=0;break;
  case 'course':return course(id,-1);
@@ -1172,9 +1228,9 @@ async function act(action,id,data){
  case 'bid':return openEditor('<small>Marketplace / Private</small><h2>Submit a proposal</h2>'+listingTerms(feedRows.find(r=>r.id===id))+'<p>Quote the total price and delivery time. Agree on contracts and payments separately.</p>'+
   form('reply','<div class="quote"><label>Currency'+choice('currency','Currency',units,feedRows.find(r=>r.id===id)?.price_unit)+'</label><label>Price<input name="amount" type="number" step="0.01" min="0.01" max="999999999.99" required></label><label>Days<input name="days" type="number" min="1" max="1095" required></label></div>'+
    field('plan','Milestones · one per line, up to six',730,3,'','area')+field('message','Approach and acceptance criteria',1200,10,'','area'),'Send proposal',id));
- case 'applyJob':return openEditor('<h2>Apply privately</h2><p>Only the listing owner can read your application in SAGE. Check the sharing settings on your CV link.</p>'+
+ case 'applyJob':return openEditor('<h2>Apply privately</h2>'+hubDetails(feedRows.find(r=>r.id===id)||{})+'<p>Only the listing owner can read your application in SAGE. Check the sharing settings on your CV link.</p>'+
   form('reply',field('portfolio_url','CV or portfolio link (HTTPS, optional)',500,0,'','url')+field('message','Relevant experience and availability',1200,10,'','area'),'Submit application',id));
- case 'rfq':return openEditor('<h2>Request a supplier quote</h2><p>Keep proprietary specifications out of this request.</p>'+
+ case 'rfq':return openEditor('<h2>Request a supplier quote</h2>'+hubDetails(feedRows.find(r=>r.id===id)||{})+'<p>Keep proprietary specifications out of this request.</p>'+
   form('inquiry',field('quantity','Quantity and units',90,1)+field('deadline','Delivery window',90,2)+field('message','Requirements and destination',900,10,'','area'),'Send enquiry',id));
  case 'inquiry':return act('reply',id,{message:'Quantity · '+data.quantity+'\nDelivery · '+data.deadline+'\n'+data.message});
  case 'respond':return openEditor('<h2>Private response</h2><p>'+(tour?'Try a sample response. It stays in this tab.':'Only you and the author can read this. Continue the conversation in your inbox.')+'</p>'+form('reply',field('message','Message (10 characters minimum)',1200,10,'','area'),tour?'Try response':'Send privately',id));

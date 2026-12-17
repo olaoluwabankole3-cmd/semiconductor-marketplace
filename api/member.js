@@ -1,6 +1,7 @@
 const c = require('../lib/intake-server.cjs');
 const feed=require('../lib/feed.cjs');
 const inbox=require('../lib/inbox.cjs');
+const opportunities=require('../lib/opportunities.cjs');
 const market=require('../lib/market.cjs');
 const kinds = ['Post','Portfolio','Request','Service','IP','Academy','Careers','Industry'];
 module.exports = async (req,res) => {
@@ -191,7 +192,7 @@ module.exports = async (req,res) => {
         }
         const following=b.following===true&&view==='Home';
         params.set('liked.member','eq.'+uid);
-        params.set('select','id,owner,kind,title,details,market_area,guide_price,price_unit,lead_days,deliverables,license_terms,company,closed,link,contribution,tooling,outcome,illustration,alt_text,snippet,repost_of,created_at,assigned,lesson_count,course_progress(done),proposals(id,chosen,stage),appreciations(count),liked:appreciations(member,reaction),discussion(count),profiles!entries_owner_fkey'+(following?'!inner':'')+'(name,photo,follows!follows_target_fkey'+(following?'!inner':'')+'(target)),companies!entries_company_fkey(name,reviewed_at),tracking'+(view==='Saved'?'!inner':'')+'(status)');
+        params.set('select','id,owner,kind,title,details,track_type,track_mode,track_place,track_note,market_area,guide_price,price_unit,lead_days,deliverables,license_terms,company,closed,link,contribution,tooling,outcome,illustration,alt_text,snippet,repost_of,created_at,assigned,lesson_count,course_progress(done),proposals(id,chosen,stage),appreciations(count),liked:appreciations(member,reaction),discussion(count),profiles!entries_owner_fkey'+(following?'!inner':'')+'(name,photo,follows!follows_target_fkey'+(following?'!inner':'')+'(target)),companies!entries_company_fkey(name,reviewed_at),tracking'+(view==='Saved'?'!inner':'')+'(status)');
         if(view==='Home'){
           params.set('select',params.get('select')+',preview:discussion(body,profiles(name))');
           params.set('preview.order','created_at.desc,id.desc');
@@ -213,11 +214,12 @@ module.exports = async (req,res) => {
         if(!['Fabrication','Packaging','Testing','Design','Equipment'].includes(term))return send(400,'Invalid specialty.');
         params.set('and','(or(title.ilike.*'+term+'*,details.ilike.*'+term+'*))');
       }
+      opportunities.filter(params,b,uid);
       if(view==='Marketplace')market.filter(params,b);
       if(b.search && view!=='Inbox'){
         const term=c.field(b.search,64).replace(/[^\p{L}\p{N} -]/gu,' ').trim();
         if(!term)return send(400,'Search by keyword or name.');
-        const columns=view==='Network'?['name','skills','headline','bio','location','availability','discipline']:view==='Companies'?['name','specialty','description']:view==='Marketplace'?['title','details','market_area','deliverables','license_terms']:['title','details'];
+        const columns=opportunities.supports(view)?['title','details','track_place','track_note','track_type','track_mode']:view==='Network'?['name','skills','headline','bio','location','availability','discipline']:view==='Companies'?['name','specialty','description']:view==='Marketplace'?['title','details','market_area','deliverables','license_terms']:['title','details'];
         params.set('or','('+columns.map(k=>k+'.ilike.*'+term+'*').join(',')+')');
       }
       // Load only ranked IDs here. The existing member query still enforces RLS for each post.
@@ -257,7 +259,7 @@ module.exports = async (req,res) => {
       if(lessons.length>10||lessons.some(v=>v.length<15||v.length>4000))return send(400,'Use up to ten lessons, each 15–4,000 characters.');
       const media=['Post','Portfolio'].includes(b.kind)?feed.media(b):{};
       if(media.illustration&&!await c.rate(req,cfg,'login',8,'post-media'))return send(429,'Please wait before uploading another image.');
-      await db('entries','POST',{...market.terms(b),...media,...(b.kind==='Portfolio'?projectFields():{}),lessons,kind:b.kind,company:b.kind!=='Portfolio'&&b.company==='yes'?uid:null,title:c.field(b.title,120,4),details:c.field(b.details,1600,10),link});
+      await db('entries','POST',{...opportunities.attributes(b.kind,b),...market.terms(b),...media,...(b.kind==='Portfolio'?projectFields():{}),lessons,kind:b.kind,company:b.kind!=='Portfolio'&&b.company==='yes'?uid:null,title:c.field(b.title,120,4),details:c.field(b.details,1600,10),link});
       return ok();
     }
     if(!c.uuid.test(b.id))return send(400,'Invalid reference.');
