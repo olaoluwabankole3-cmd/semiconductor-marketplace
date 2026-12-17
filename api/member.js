@@ -68,6 +68,19 @@ module.exports = async (req,res) => {
       if(typeof b.asof!=='string'||!Number.isFinite(Date.parse(b.asof)))return send(400,'Invalid time.');
       await db('rpc/see_activity','POST',{until_at:b.asof});return ok();
     }
+    if(b.action==='logoutAll'){
+      const result=await c.request(cfg,'/auth/v1/logout?scope=global',{method:'POST',auth:true,token:t});
+      if(!result.ok)return send(503,'Could not verify sign-out across devices. Please retry.');
+      c.cookie(res,'',0);
+      return ok();
+    }
+    if(b.action==='reportEntry'){
+      if(!c.uuid.test(b.id))return send(400,'Invalid item.');
+      const reason=c.field(b.message,1000,5);
+      if(!await c.rate(req,cfg,'login',12,'entry-report'))return send(429,'Too many reports. Try again later.');
+      const result=await db('rpc/sage_report_entry','POST',{target:b.id,reason});
+      return result===true?ok():send(400,'This item cannot be reported.');
+    }
     if(b.action==='requests')return ok({items:await db('member_requests?owner=eq.'+uid+'&order=created_at.desc&limit=20')});
     if(b.action==='request'){
       await db('member_requests','POST',{topic:c.field(b.topic,40,2),message:c.field(b.message,1000,5)});
@@ -192,7 +205,7 @@ module.exports = async (req,res) => {
         }
         const following=b.following===true&&view==='Home';
         params.set('liked.member','eq.'+uid);
-        params.set('select','id,owner,kind,title,details,track_type,track_mode,track_place,track_note,market_area,guide_price,price_unit,lead_days,deliverables,license_terms,company,closed,link,contribution,tooling,outcome,illustration,alt_text,snippet,repost_of,created_at,assigned,lesson_count,course_progress(done),proposals(id,chosen,stage),appreciations(count),liked:appreciations(member,reaction),discussion(count),profiles!entries_owner_fkey'+(following?'!inner':'')+'(name,photo,follows!follows_target_fkey'+(following?'!inner':'')+'(target)),companies!entries_company_fkey(name,reviewed_at),tracking'+(view==='Saved'?'!inner':'')+'(status)');
+        params.set('select','id,owner,kind,title,details,track_type,track_mode,track_place,track_note,market_area,guide_price,price_unit,lead_days,deliverables,license_terms,company,closed,review_hold,link,contribution,tooling,outcome,illustration,alt_text,snippet,repost_of,created_at,assigned,lesson_count,course_progress(done),proposals(id,chosen,stage),appreciations(count),liked:appreciations(member,reaction),discussion(count),profiles!entries_owner_fkey'+(following?'!inner':'')+'(name,photo,follows!follows_target_fkey'+(following?'!inner':'')+'(target)),companies!entries_company_fkey(name,reviewed_at),tracking'+(view==='Saved'?'!inner':'')+'(status)');
         if(view==='Home'){
           params.set('select',params.get('select')+',preview:discussion(body,profiles(name))');
           params.set('preview.order','created_at.desc,id.desc');
@@ -242,7 +255,7 @@ module.exports = async (req,res) => {
         return db(table+'?'+params);
       });
       const history=view==='Portfolio'&&owner?db('profile_history?member=eq.'+owner+'&order=started.desc,id.asc'):null;
-      const [rows,counts,suggestions,background]=await Promise.all([entries,db('rpc/sage_center','POST',{detailed:false}),view==='Home'&&!offset?db('rpc/member_spotlight','POST',{}).catch(()=>null):null,history]);
+      const [rows,counts,suggestions,background]=await Promise.all([entries,db('rpc/sage_center','POST',{detailed:false}),view==='Home'&&!offset&&!b.news&&!b.search&&!b.following&&!b.mine&&!b.entryId&&!b.companyId&&!b.latest?db('rpc/member_spotlight','POST',{}).catch(()=>null):null,history]);
       const spotlight=matches?{...suggestions,people:matches.people,picks:matches.picks,following:matches.following}:personalized?{firms:suggestions?.firms,fallback:true}:suggestions;
       if(matches?.page){
         const rank=new Map(matches.page.map((item,i)=>[item.id,{i,reason:item.reason}]));
@@ -381,7 +394,7 @@ module.exports = async (req,res) => {
   }catch(e){
     if(e.status===413)return send(413,'Image allowance reached. Remove the image to publish text only.');
     if(b.action==='repost'&&e.status===409)return send(409,'Already reposted or the original is unavailable.');
-    if(e.status===409)return send(409,b.action==='request'?'There is an open request for this topic. Check your recent requests.':'Already submitted. Check your inbox.');
+    if(e.status===409)return send(409,b.action==='reportEntry'?'You already reported this item. Check Help for replies.':b.action==='request'?'There is an open request for this topic. Check your recent requests.':'Already submitted. Check your inbox.');
     if(e.status===403)return send(403,'This action is unavailable.');
     if(e.status===400||e.message.startsWith('Invalid field'))return send(400,'Check the required fields and lengths.');
     return send(503,'Service unavailable. Please try again.');

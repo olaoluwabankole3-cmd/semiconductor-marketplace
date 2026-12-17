@@ -26,7 +26,11 @@ const origin='https://test.invalid';
     if(url.origin!==origin)return route.abort();
     if(url.pathname==='/api/wire')return route.fulfill({json:{items:[{title:'Test chip design',url:'https://example.org/',source:'Test publisher',topic:'Design',date:'2026-12-15'}]}});
     if(url.pathname==='/api/intake')return route.fulfill({json:{open:false}});
-    if(url.pathname==='/api/founder')return route.fulfill({json:{authenticated:false}});
+    if(url.pathname==='/api/founder'){
+      const b=route.request().postDataJSON();
+      const item={id:'sample',case_member:'Case user',reported_entry:'reported',topic:'Report abuse',message:'Review this example.',created_at:new Date().toISOString(),status:'Open',entry:{kind:'Post',title:'Example item',details:'Fictional post for founder review.'}};
+      return route.fulfill({json:{authenticated:true,items:[item],members:[],records:[],more:false}});
+    }
     if(url.pathname==='/api/member'){
       const b=route.request().postDataJSON();
       if(b.action==='inboxStatus')return route.fulfill({json:{
@@ -38,6 +42,7 @@ const origin='https://test.invalid';
        fresh=false;
        return route.fulfill({json:{name:'Test peer',rows:Array.from({length:seq},(_,i)=>({body:'Incoming '+(i+1),id:i+1,sent:false,created_at:new Date().toISOString()}))}});
       }
+      if(b.action==='browse'&&b.view==='Home'&&b.latest)return route.fulfill({json:{rows:[{id:'reported',owner:'peer',profiles:{name:'Test peer'},kind:'Post',title:'Example item',details:'Fictional post for review.'}]}});
       if(b.action==='requests')return route.fulfill({json:{items:[]}});
       if(b.action==='state'&&!user)return route.fulfill({status:401,json:{message:'Sign in to continue.'}});
       if(b.action==='login')user={uid:'me',admin:true};
@@ -116,10 +121,15 @@ const origin='https://test.invalid';
    wake();await page.getByText('Incoming 2',{exact:true}).waitFor();
    assert.equal(await page.inputValue('dialog textarea'),'Unsent text');
    await check('live chat');await click('#dismiss');
+   await open('Home');await click('.discover-tabs [data-id=latest]');await click('[data-action=reportView]');
+   await page.fill('dialog textarea','Review this example.');await check('report item');await click('dialog form button.primary');
+   await page.waitForSelector('#confirmation:has-text("Report sent")');
    await open('Profile');await click('[data-action=edit]');await check('preview');
    await page.fill('dialog [name=name]','New name');assert.equal(await page.textContent('#preview-name'),'New name');
    await click('#dismiss');await page.goto(origin+'/tour/index.html');
    await page.waitForSelector('.home');await check('tour');
+   await click('[data-action=tourMap]');await check('tour stops');
+   await click('[data-action=tourCompare]');await page.waitForSelector('.bid-option');await check('proposal shortcut');await open('Home');
    await click('.discover-tabs [data-id=explore]');await check('recommendations');
    await click('.discover-row [data-action=follow][data-id=rio]');
    assert.equal(await page.locator('.discover-row [data-action=follow][data-id=rio]').count(),0);
@@ -205,7 +215,12 @@ const origin='https://test.invalid';
    await page.waitForSelector('.direct-log .bubble');await check('direct reply');await click('#dismiss');
    await page.goto(origin+'/app/index.html?help=1');
    await page.waitForSelector('dialog [name=topic]');await check('support');
+   await click('.sessions summary');await check('account security');
+   page.once('dialog',d=>d.accept());await click('[data-action=logoutAll]');await page.waitForSelector('[name=email]');
    await page.goto(origin+'/founder/index.html');
+   await click('#ticket-list summary');await check('reported content');
+   page.once('dialog',d=>d.accept());await click('#ticket-list details button');
+   await page.waitForSelector('#ticket-list button:has-text("Restore to discovery")');
    await page.evaluate(()=>{document.querySelector('#dashboard').hidden=false;document.querySelector('#scenario').open=true;});
    await check('founder scenario');
    console.log('PASS SAGE width '+width);
