@@ -1153,11 +1153,14 @@ async function start(){
 }
 async function act(action,id,data){
  switch(action){
+ case 'dnaBrowse':case 'dnaPage':case 'dnaPick':case 'dnaCompare':case 'dnaPair':case 'dnaSingle':case 'dnaReturn':case 'dnaPerson':case 'toggleLogic':
+  if(!tour)return chipExplorer.handle(action,id);
+  return;
  case 'repPerson':case 'repHistory':case 'repProject':case 'repFind':case 'repSearch':case 'repWrite':case 'repRemove':case 'repReport':
   if(!tour)return reputationUI(action,id,data);
   return;
  }
- if(!tour&&typeof missionUI!=='undefined'&&['competitions','board','arenaProfile','hostForm','hostRound','endRound','leaveRound','enterRound','missions','passport','passportPage','buildLogic','addGate','undoGate','publishLogic','inspectLogic','toggleLogic'].includes(action))return missionUI.handle(action,id,data);
+ if(!tour&&typeof missionUI!=='undefined'&&['competitions','board','arenaProfile','hostForm','hostRound','endRound','leaveRound','enterRound','missions','passport','passportPage','buildLogic','addGate','undoGate','publishLogic','inspectLogic'].includes(action))return missionUI.handle(action,id,data);
  switch(action){
  case 'feedReply':{
    if(!data.message.trim())return notice('Write a comment first.');
