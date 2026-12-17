@@ -50,3 +50,15 @@ test('status always uses authenticated user and failed sends never signal',async
  await call(send,403);assert.equal(wakes,0);
  delivered=true;await call(send);assert.equal(wakes,1);
 });
+test('a refresh during an in-flight inbox read is not overwritten by idle polling',async()=>{
+ const noop=()=>{};
+ const window={addEventListener:noop,removeEventListener:noop};
+ let timer,finish;
+ require('node:vm').runInNewContext(require('node:fs').readFileSync('app/inbox.js','utf8'),{
+  window,document:window,setTimeout:(fn,delay)=>{timer={fn,delay};},clearTimeout:noop,clearInterval:noop
+ });
+ const watcher=window.watchInbox({peer:()=>null,read:()=>new Promise(resolve=>{finish=resolve;}),apply:noop,live:noop,failed:assert.fail});
+ const inFlight=timer.fn();watcher.refresh();finish({});await inFlight;
+ assert.ok(timer.delay<=1000,'new message must be checked promptly');
+ watcher.stop();
+});

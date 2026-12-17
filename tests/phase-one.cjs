@@ -12,7 +12,7 @@ const origin='https://test.invalid';
   const errors=[];
   page.setDefaultTimeout(2800);
   page.on('pageerror',e=>errors.push(e.message));
-  let enrollment=true,circuit,entered=false;
+  let enrollment=true,circuit,entered=false,review;
   let user=null,seq=0,fresh=false,ws,joined=false;
   const wake=()=>{seq++;fresh=true;ws.send(JSON.stringify({topic:'realtime:test',event:'broadcast',payload:{event:'refresh'}}));};
   await page.routeWebSocket('**/realtime/v1/websocket*',socket=>{
@@ -48,6 +48,13 @@ const origin='https://test.invalid';
       if(b.action==='publishLogic'){
        circuit={...require(process.cwd()+'/app/logic.js').record(b.key,b.gates),id:'testlogic',owner:'me',details:b.details};
        return route.fulfill({json:{}});
+      }
+      if(b.action==='reputation'){
+       const skill={skill:'Digital logic',specialist:true,peers:2,projects:2};
+       if(b.op==='write')review={reviewer:'me',name:'QA Member',...b,id:'note',created_at:new Date().toISOString()};
+       if(b.op==='remove')review=null;
+       const response={people:[{...skill,id:'peer',name:'Example',headline:'RTL',evidence:'example-project'}],name:'Example',skills:[skill],events:[],owner:'peer',title:'Example design',details:'A test project.',version:'sample',canReview:!review,reviews:review?[review]:[]};
+       return route.fulfill({json:response});
       }
       const solved=[{key:'alarm',id:'testlogic',gates:2}];
       if(b.action==='passport')return route.fulfill({json:{items:circuit?[circuit]:[],progress:{solved,level:'I'}}});
@@ -159,6 +166,15 @@ const origin='https://test.invalid';
    await page.fill('dialog textarea','Review this example.');await check('report item');await click('dialog form button.primary');
    await page.waitForSelector('#confirmation:has-text("Report sent")');
    await open('Profile');
+   await click('.profile-intro [data-action=repHistory]');await check('specialist');
+   await click('dialog [data-action=repFind]');await check('skill search');
+   await click('dialog [data-action=repProject]');await click('.write-review summary');
+   await page.fill('dialog [name=note]','Checked every state and confirmed the output table.');
+   await page.check('dialog [name=endorsed]');await check('write review');
+   await click('form[data-action=repWrite] button.primary');
+   await page.waitForSelector('dialog strong:has-text("Endorsed")');await check('published review');
+   page.once('dialog',d=>d.accept());await click('[data-action=repRemove]');
+   await page.waitForSelector('.write-review');await click('#dismiss');
    await click('.profile-intro [data-action=missions]');await check('mission catalogue');
    await click('[data-action=buildLogic][data-id=alarm]');await check('gate editor');
    await page.selectOption('[name=Gate]','NOT');await page.selectOption('[name=Left]','B');
