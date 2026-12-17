@@ -292,15 +292,16 @@ function activityPanel(unreadOnly=false){
   (item.fresh?'New · ':'')+esc(stamp(date))+'</small><strong>'+esc(label)+'</strong><span>'+esc(item.name)+'</span>'+
   btn(action,item.title+' →',item.id)+'</article>';
  const incoming=threads.filter(show).map(t=>line(t,'thread',activityLabel(t),t.activity_at)).join('');
- const social=events.filter(show).map(e=>line(e,'openDiscussion',e.kind==='Like'?'Liked your post':'Commented on your post',e.at_time)).join('');
+ const labels={Like:'Liked your post',Helpful:'Found your post helpful',Insightful:'Found your post insightful',Celebrate:'Celebrated your post',Reply:'Replied to your comment',Repost:'Reposted your post',Comment:'Commented on your post'};
+ const social=events.filter(show).map(e=>line(e,e.kind==='Repost'?'openRepost':'openDiscussion',labels[e.kind]||'Reacted to your post',e.at_time)).join('');
  openEditor('<small>Member activity</small><h2>Notifications</h2><div class="feedtools">'+
  btn('activityFilter','Recent','all',unreadOnly?'':'selected')+btn('activityFilter','Unread','unread',unreadOnly?'selected':'')+
  btn('updates','Refresh')+'</div><h3>Private conversations</h3>'+
  (center.dmUnread?btn('dmList',center.dmUnread+' unread direct conversations →','','primary'):'')+
  (incoming||'<p>No '+(unreadOnly?'unread ':'')+'listing conversations to show.</p>')+
  btn('openInbox',center.unread?center.unread+' unread · Open inbox →':'Open inbox →')+
- '<h3>Likes and comments</h3>'+(events.some(e=>e.fresh)?btn('seen','Mark reactions as read'):'')+
- (social||'<p>No '+(unreadOnly?'unread ':'')+'reactions to show.</p>'));
+ '<h3>Community activity</h3>'+(events.some(e=>e.fresh)?btn('seen','Mark community activity as read'):'')+
+ (social||'<p>No '+(unreadOnly?'unread ':'')+'community updates to show.</p>'));
 }
 async function updates(){
  center=await api('updates');showTools();activityPanel();
@@ -804,6 +805,7 @@ function stageForm(p,stages){
  return `<form data-action="stage" class="progress" data-id="${p.id}"><select name="stage" aria-label="Proposal stage">${stages.map(v=>`<option value="${v}" ${v===p.stage?'selected':''}>${esc(stageLabel({...p,stage:v}))}</option>`).join('')}</select><button>Update stage</button></form>`;
 }
 let wireCache=null,wireTime=0,wireRequest;
+const newsDiscussions=new WeakMap();
 async function populateNews(slot){
  if(!slot||tour||typeof fetch!=='function')return;
  try{
@@ -823,6 +825,16 @@ async function populateNews(slot){
   return;
  }
  paintNews(slot);
+ const member=me,articles=wireCache;
+ try{
+  const {items}=await requestData('storyThreads',{links:articles.map(x=>x.url)});
+  if(!slot.isConnected||member!==me||articles!==wireCache||!items?.length)return;
+  newsDiscussions.set(slot,new Map(items.map(x=>[x.link,x.id])));
+  for(const button of slot.querySelectorAll('[data-action=discussStory]')){
+   const id=newsDiscussions.get(slot).get(articles[Number(button.dataset.id)]?.url);
+   if(id&&button!==document.activeElement)button.outerHTML=btn('showPost','Join discussion',id);
+  }
+ }catch{} // News and posting remain available if the lookup fails.
 }
 const newsInterests={
  Design:['Verification','Digital design','Physical design','FPGA','EDA & software','Architecture','Analog & mixed signal','RTL','UVM','Verilog','VHDL','RISC-V','ASIC'],
@@ -847,10 +859,10 @@ function paintNews(slot){
  const items=ranked.filter(r=>!topic||r.item.topic===topic);
  const limit=filters.news?28:slot.dataset.posts==='0'?4:2;
  const choices=filters.news?'<div class="news-topics">'+['',...new Set(wireCache.map(x=>x.topic))].map(t=>btn('newsTopic',t||'All',t,(topic||'')===t?'selected':'')).join('')+'</div>':'';
- slot.innerHTML='<div class="wire-label">Industry news</div>'+choices+items.slice(0,limit).map(({item,index,reason},i)=>story(item,index,i===0&&slot.dataset.posts==='0',reason)).join('')+
+ slot.innerHTML='<div class="wire-label">Industry news</div>'+choices+items.slice(0,limit).map(({item,index,reason},i)=>story(item,index,i===0&&slot.dataset.posts==='0',reason,newsDiscussions.get(slot)?.get(item.url))).join('')+
  (!items.length?'<p>No recent headlines in this topic.</p>':'')+(limit<items.length?btn('feed','More industry headlines →','news','more-wire'):'');
 }
-function story(item,index,lead,reason){
+function story(item,index,lead,reason,postId){
  const {source,title,topic,date,url}=item;
  if(!url.startsWith('https://'))return '';
  const day=new Date(date).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
@@ -858,7 +870,7 @@ function story(item,index,lead,reason){
  return '<article class="story '+(lead?'lead':'')+'"><a href="'+esc(url)+'" rel="noopener noreferrer" target="_blank">'+
  (lead?'<img alt="" width="640" height="208" src="/assets/'+art+'.webp">':'')+
  '<span class="source">'+esc(source)+' <time>'+esc(day)+'</time></span><h3>'+esc(title)+' ↗</h3></a>'+
- '<footer><small>'+esc(topic)+(reason?' · '+esc(reason):'')+'</small>'+btn('discussStory','Start a discussion',String(index))+'</footer></article>';
+ '<footer><small>'+esc(topic)+(reason?' · '+esc(reason):'')+'</small>'+(postId?btn('showPost','Join discussion',postId):btn('discussStory','Start a discussion',String(index)))+'</footer></article>';
 }
 function community(rows,spotlight){
  if(filters.explore)return (spotlight?.fallback?'<p>Suggestions are temporarily unavailable. Browse the network or try again later.</p>':'')+discovery(spotlight);
@@ -1187,6 +1199,7 @@ async function act(action,id,data){
  case 'activityFilter':return activityPanel(id==='unread');
  case 'seen':await api('seen',{asof:center.asof});return updates();
  case 'openInbox':modal.close();return act('tab','Inbox');
+ case 'openRepost':modal.close();return act('showPost',id);
  case 'openDiscussion':return comments(id);
  case 'bookmark':case 'library':{
    const y=window.scrollY;
