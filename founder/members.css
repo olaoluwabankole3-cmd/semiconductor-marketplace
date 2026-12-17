@@ -64,3 +64,11 @@
 #study-notes p{white-space:pre-line}
 #study .access-row{flex-wrap:wrap;gap:8px}
 #study details{margin-top:10px}
+
+#team-trials{margin:24px 0;padding-block:16px;border-block:1px solid #d7ded2}
+#trial-counts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,138px),1fr));gap:8px;margin:16px 0}
+#trial-counts div{background:#edf1e8;color:#27312a;font-size:14px;padding:12px;border-radius:10px}
+#trial-counts strong{display:block;font-size:24px}
+#trial-model{margin-top:18px}
+#trial-model label,#trial-model output{display:block;margin:12px 0}
+#trial-model input,#trial-model select{width:100%;min-width:0}

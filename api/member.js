@@ -63,6 +63,12 @@ module.exports = async (req,res) => {
       const state=await db('rpc/sage_inbox_status','POST',{peer:b.peer||null,subscribe:false});
       return ok({...state,...(b.connect===true?{connection:inbox.connection(cfg,uid)}:{})});
     }
+    if(b.action==='plan'){
+      if(!['state','start','cancel','resume','report','interest','withdraw'].includes(b.op)||
+         (b.op==='start'&&b.confirm!==true))return send(400,'Choose a plan action.');
+      const result=await db('rpc/sage_team_plan','POST',{op:b.op});
+      return result?ok(result):send(403,'Check your company review and trial status in Plans & access.');
+    }
     if(b.action==='intelligence')return await require('../lib/intelligence.cjs').handle(b,db,uid,c,ok,send);
     if(b.action==='organization')return await require('../lib/organizations.cjs').handle(b,db,c,req,cfg,ok,send);
     if(b.action==='design')return await require('../lib/collaboration.cjs').handle(b,db,c,req,cfg,ok,send);

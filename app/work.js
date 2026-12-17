@@ -532,7 +532,7 @@ function professionalProfile(p,own){
  return '<section class="profile-intro">'+(p.discipline?'<strong>'+esc(p.discipline)+'</strong>':'')+
  '<p>'+esc([p.location,p.availability].filter(Boolean).join(' · '))+'</p>'+(p.bio?'<p>'+esc(p.bio)+'</p>':'')+
  chips(p.skills||'')+external(p.website,'Personal website')+
- (!tour&&typeof missionUI!=='undefined'?(own?labActions():btn('passport','Silicon Passport',person)+btn('teamChoose','Invite to project',person))+btn('repHistory','Engineering reputation',own?me.uid:person):'')+'</section>'+
+ (!tour&&typeof missionUI!=='undefined'?(own?labActions()+btn('plans','Plans & access'):btn('passport','Silicon Passport',person)+btn('teamChoose','Invite to project',person))+btn('repHistory','Engineering reputation',own?me.uid:person):'')+'</section>'+
  '<div class="portfolio-title"><h2>Technical portfolio</h2>'+(own?btn('create','Add project +','','primary'):'')+'</div>';
 }
 function projectForm(r={}){
@@ -1157,6 +1157,7 @@ async function start(){
 }
 async function act(action,id,data){
  switch(action){
+ case 'plans':case 'planAction':if(!tour)return planUI.handle(action,id);return;
  case 'intel':case 'intelApply':case 'intelHide':case 'intelRestore':case 'intelSave':case 'intelRole':case 'intelAnalyze':case 'intelBack':case 'intelPerson':case 'intelPost':
   if(!tour)return intelligenceUI.handle(action,id);
   return;

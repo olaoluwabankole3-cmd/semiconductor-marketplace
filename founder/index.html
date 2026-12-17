@@ -17,6 +17,18 @@
  <div class="access-top"><div><div class="overline">MEMBER BETA</div><h2 id="member-title">Member access</h2></div>
  <button type="button" id="copy-activation">Copy signup link</button></div>
  <p>Anyone with the signup link can join using an email or username. Review accounts and revoke access below. These accounts do not have verified email addresses.</p>
+ <section id="team-trials" aria-labelledby="trial-title">
+ <h3 id="trial-title">SAGE Teams trials</h3>
+ <p>Free for 30 days. Interest is optional and can overlap with any trial status. No payments collected.</p>
+ <div id="trial-counts" role="status"></div>
+ <button type="button" id="trial-refresh">Refresh trial counts</button>
+ <details id="trial-model"><summary>Estimate monthly subscription revenue</summary>
+ <p>Hypothetical only. These inputs stay in this tab and do not change prices.</p>
+ <label>Currency<select id="trial-currency"><option>USD</option><option>NGN</option></select></label>
+ <label>Paying companies<input type="number" id="trial-customers" min="0" max="1000000" step="1"></label>
+ <label>Monthly price per company<input type="number" id="trial-price" min="0" max="100000000" step=".01"></label>
+ <output id="trial-estimate"></output></details>
+ </section>
  <section id="study" aria-labelledby="study-title">
  <h3 id="study-title">Founding member study</h3>
  <p>Anyone with the current study link and a member account can opt in until the group fills. Pausing only stops new study enrollments. General signup stays open.</p>
