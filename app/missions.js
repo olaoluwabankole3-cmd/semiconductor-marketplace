@@ -1,12 +1,12 @@
 'use strict';
 const missionUI=(()=>{
  const engine=window.SageLogic;
- let design,activeProof,records=[],owner;
+ let design,records=[],owner;
  const draft=new Map();
  const wrap=body=>openEditor('<section class="silicon">'+body+'</section>');
- const actions=()=>btn('missions','Missions')+btn('passport','Silicon Passport',me.uid);
+ const actions=()=>btn('missions','Missions')+btn('dnaBrowse','Chip DNA Explorer')+btn('passport','Silicon Passport',me.uid);
  const catalogue=()=>wrap('<small>SAGE / Digital logic</small><h2>Missions</h2><p>Wire a circuit, test it and add the result to your Silicon Passport. Practice is private until you publish.</p>'+
-  btn('competitions','Competitions & teams →','','primary')+engine.missions.map((m,i)=>'<button class="mission-choice" data-action="buildLogic" data-id="'+m.key+'"><span>0'+(i+1)+'</span><span>'+m.title+'<small>'+m.pins.length+' inputs · Up to '+m.limit+' gates</small></span>→</button>').join('')+
+  btn('dnaBrowse','Chip DNA Explorer')+btn('competitions','Competitions & teams →','','primary')+engine.missions.map((m,i)=>'<button class="mission-choice" data-action="buildLogic" data-id="'+m.key+'"><span>0'+(i+1)+'</span><span>'+m.title+'<small>'+m.pins.length+' inputs · Up to '+m.limit+' gates</small></span>→</button>').join('')+
   btn('passport','My Silicon Passport →',me.uid));
  function select(name,options,value){
   return '<label>'+name+'<select name="'+name+'">'+options.map(x=>'<option'+(x===value?' selected':'')+'>'+x+'</option>').join('')+'</select></label>';
@@ -31,15 +31,6 @@ const missionUI=(()=>{
  function proofButton(row){
   const result=engine.inspect(row);
   return result?btn('inspectLogic','Chip DNA · '+result.passed+'/'+result.rows.length+' passed →',row.id,'dna-key'):'';
- }
- function inspect(index){
-  const {test,row}=activeProof;
-  const {m,gates,rows}=test,r=rows[index];
-  wrap('<small>Chip DNA / Logic simulation</small><h2>'+m.title+'</h2><p>'+m.brief+'</p>'+
-   '<div class="logic-stack"><small>Tap an input to toggle its value</small><div class="logic-pins">'+[...m.pins].map((pin,j)=>btn('toggleLogic',pin+' '+r.input[j],index^(1<<(m.pins.length-1-j)),r.input[j]==='1'?'on':'')).join('')+'</div>'+
-   gates.map(([op,a,b],i)=>'<div>G'+(i+1)+' · '+op+' ('+[a,b].filter(Boolean).join(', ')+') <b>'+r.values['G'+(i+1)]+'</b></div>').join('')+
-   '<div aria-live="polite">Output Y <b>'+r.out+'</b></div></div>'+table(test)+
-   '<p>'+esc(row.details)+'</p>'+btn('comments','Discuss design',row.id)+btn('buildLogic','Try this mission',m.key));
  }
  async function passport(id,skip=0){
   const data=await api('passport',{id,skip});
@@ -120,14 +111,14 @@ const missionUI=(()=>{
     const row=(modal.open?records:feedRows).find(r=>r.id===id);
     const test=engine.inspect(row);
     if(!test)throw Error('Circuit unavailable. Refresh this page.');
-    activeProof={test,row};return inspect(0);
+    return chipExplorer.inspect(row);
    }
-   case 'toggleLogic':return inspect(Number(id));
+
   }
  }
  document.addEventListener('change',e=>{
   const f=e.target.form;
   if(f?.dataset.action==='addGate'&&e.target.name==='Gate')f.elements.Right.disabled=e.target.value==='NOT';
  });
- return {actions,proofButton,handle,clear(){draft.clear();rounds=[];room=null;eligible=false;records=[];activeProof=design=owner=null;}};
+ return {actions,proofButton,handle,clear(){draft.clear();rounds=[];room=null;eligible=false;records=[];design=owner=null;chipExplorer.clear();}};
 })();
