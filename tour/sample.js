@@ -9,6 +9,13 @@ window.sampleWorkspace=(()=>{
   person('lin','Lin Park','Packaging specialist','Assembly, DFT, Reliability','Hsinchu, Taiwan','Helping teams prepare their first devices for manufacturing.'),
   person('sam','Sam Bello','Digital design instructor','Verilog, FPGA, Timing','Accra, Ghana','Teaching practical digital design with open-source tools.')
  ];
+ people[0].discipline='Verification';
+ people[1].discipline='Digital design';
+ people[2].discipline='Packaging & chiplets';
+ const background=[
+  {id:'exp',member:uid,category:'Experience',position:'Verification engineer',organization:'Aster Vale Silicon',started:2023,description:'Built reusable UVM components for sensor interfaces.'},
+  {id:'edu',member:uid,category:'Education',position:'BEng, Electrical Engineering',organization:'Meridian Institute of Technology',started:2017,ended:2022}
+ ];
  const companies=[
   {id:'rio',name:'Aster Vale Silicon',specialty:'Low-power ASIC, Verification',description:'A design team developing sensor interfaces for battery-powered devices.'},
   {id:'lin',name:'Luma Ferry Labs',specialty:'Packaging, Test',description:'Prototype assembly and reliability planning for small hardware teams.'}
@@ -30,6 +37,7 @@ window.sampleWorkspace=(()=>{
  const profile=id=>people.find(p=>p.id===id);
  const company=id=>companies.find(c=>c.id===id);
  const listing=id=>posts.find(e=>e.id===id);
+ Object.assign(listing('work'),{contribution:'Testbench design',tooling:'UVM, SystemVerilog',outcome:'Caught a framing error during back-to-back transfers.',snippet:'assert property (@(posedge clk) valid |-> !$isunknown(data));'});
  const progress=new Map();
  listing('class').lessons=[
  'Set the clock target\nA 100 MHz clock has a 10 ns period. Write the period for a 200 MHz clock before you run synthesis.',
@@ -82,6 +90,15 @@ window.sampleWorkspace=(()=>{
    }
    case 'state':return {uid,profile:profile(uid),company:company(uid)};
    case 'person':return {profile:profile(b.id)};
+   case 'historySave':{
+    if(b.id){const item=background.find(r=>r.id===b.id&&r.member===uid);Object.assign(item,b,{member:uid,category:item.category});}
+    else background.unshift({...b,id:'history'+ ++serial,member:uid});
+    break;
+   }
+   case 'historyDelete':{
+    const at=background.findIndex(r=>r.id===b.id&&r.member===uid);if(at>=0)background.splice(at,1);break;
+   }
+   case 'projectEdit':if(e?.owner!==uid||e.kind!=='Portfolio')throw Error('Project unavailable.');Object.assign(e,b,{owner:uid,kind:'Portfolio'});break;
    case 'profile':Object.assign(profile(uid),b,{id:uid});break;
    case 'company':
     if(!company(uid))companies.unshift({id:uid});
@@ -104,12 +121,13 @@ window.sampleWorkspace=(()=>{
      if(b.view==='Marketplace')return ['Request','Service','IP'].includes(item.kind)&&(!b.category||item.kind===b.category);
      return b.view==='Home'||b.view===item.kind;
     }).map(expand);
+    if(b.view==='Network'&&b.discipline)rows=rows.filter(r=>r.discipline===b.discipline);
     if(b.search)rows=rows.filter(row=>Object.values(row).join(' ').toLowerCase().includes(b.search.toLowerCase()));
-    return {rows:rows.slice(b.offset,b.offset+12),more:rows.length>b.offset+12,counts:counts(),spotlight:{
+    return {background:background.filter(r=>r.member===b.owner),rows:rows.slice(b.offset,b.offset+12),more:rows.length>b.offset+12,counts:counts(),spotlight:{
      following:people.filter(p=>p.follows?.length).length,people:people.filter(p=>p.id!==uid&&!p.follows?.length),firms:companies.filter(c=>c.id!==uid),picks:posts.filter(p=>p.owner!==uid&&!p.closed).slice(0,3)}};
    }
    case 'publish':posts.unshift(entry('p'+ ++serial,b.kind,uid,b.title,b.details,b.company==='yes'?uid:null));
-    Object.assign(posts[0],{created_at:ago(0),illustration:b.illustration,alt_text:b.alt_text,snippet:b.snippet});
+    Object.assign(posts[0],{created_at:ago(0),illustration:b.illustration,alt_text:b.alt_text,snippet:b.snippet,contribution:b.contribution,tooling:b.tooling,outcome:b.outcome,link:b.link||''});
     if(b.kind==='Academy'&&b.lessons)posts[0].lessons=b.lessons.split(/^---[ \t]*\r?$/m).map(v=>v.trim());
     break;
    case 'lesson':{

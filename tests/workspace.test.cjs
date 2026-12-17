@@ -57,7 +57,7 @@ for(const [role,target,kind] of [['Source','Marketplace','Request'],['Design','P
    await act('launch');
    assert.equal(section,target);
    assert.ok(modal.open);
-   assert.ok($('#editor').innerHTML.includes(kind==='company'?'data-action="company"':'<option>'+kind+'</option>'));
+   assert.ok($('#editor').innerHTML.includes(kind==='company'?'data-action="company"':kind==='Portfolio'?'name="kind" value="Portfolio"':'<option>'+kind+'</option>'));
   })()`,{role,target,kind,document,location:{pathname:'/app/',search:'?join=1&role='+role},URLSearchParams,window:{scrollTo(){},addEventListener(){}},assert});
  });
 }
