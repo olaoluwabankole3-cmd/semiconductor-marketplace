@@ -10,7 +10,7 @@ const orgUI=(()=>{
   const manager=company?.reviewed;
   const invited=teams.filter(t=>!t.accepted);
   center.orgInvites=invited.length;showTools();
-  wrap('<small>Organizations / SAGE</small><h2>Engineering teams</h2>'+
+  wrap('<small>Organizations / SAGE</small><h2>Engineering teams</h2>'+btn('plans','Plans & access')+
    (invited.length?'<h3>Team invitations</h3><p>Joining shares your name and role with the manager. You choose which project assignments to accept. An invitation is not an employment offer.</p>'+
     invited.map(t=>row(t.name,t.unit+' · '+t.job,btn('orgAccept','Join team',t.id,'primary')+btn('orgDecline','Decline',t.id))).join(''):'')+
    (company?'<h3>'+esc(company.name)+'</h3>'+(manager?btn('orgNew','New company project','','primary')+btn('navigate','Find engineers','Network')+'<p>Open a member’s Silicon Passport to invite them to your team. Assign accepted members inside a company project.</p>':'<p>Company review is required for invitations, editing and technical decisions.</p>')+

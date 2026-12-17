@@ -128,3 +128,22 @@ test('company approval replays stored gates and ignores caller supplied results'
  gates=[['NOT','B'],['AND','G1','A']];canReview=false;assert.equal(await check(),409);
  canReview=true;assert.equal(await check(),200);assert.equal(writes,1);
 });
+test('plan accepts explicit opt-in only and keeps identity, dates and founder access server-side',async t=>{
+ const s=setup(t),b={action:'plan',op:'start',company:id,expires:'2099-01-01'};
+ await s.call(member,b,400);
+ await s.call(member,{...b,confirm:true},200);
+ assert.deepEqual(s.calls.at(-1).body,{op:'start'});
+ await s.call(member,{action:'plan',op:'metrics'},400);
+ await s.call(founder,{action:'planMetrics'},401);
+ s.admin=true;await s.call(founder,{action:'planMetrics',op:'start'},200);
+ assert.deepEqual(s.calls.at(-1).body,{op:'metrics'});
+ s.allow=false;await s.call(member,{action:'plan',op:'report'},403);
+});
+test('review export accepts only known departments and integer counts',()=>{
+ const {summarize}=require('../app/plans.js');
+ const rows=['Design','Research','Systems','Verification'].map(unit=>({unit,projects:2,engineers:3,reviewers:1,revisions:3,pending:1,changes:0,approved:1}));
+ const {totals,csv}=summarize(rows);
+ assert.equal(totals.pending,4);assert.match(csv,/Design,3,1,2,3,1,0,1/);
+ rows[0].changes='=1';assert.throws(()=>summarize(rows));
+ rows[0].changes=0;rows[0].unit='=1';assert.throws(()=>summarize(rows));
+});

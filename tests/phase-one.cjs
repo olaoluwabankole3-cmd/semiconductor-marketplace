@@ -12,7 +12,7 @@ const origin='https://test.invalid';
   const errors=[];
   page.setDefaultTimeout(2800);
   page.on('pageerror',e=>errors.push(e.message));
-  let focusChoice="",hiddenChoice=0;
+  let trial='free';let focusChoice="",hiddenChoice=0;
   let decision,assigned=false,enrollment=true,circuit,entered=false,review,teamNotes=[],versions=[[]];
   let user=null,seq=0,fresh=false,ws,joined=false;
   const wake=()=>{seq++;fresh=true;ws.send(JSON.stringify({topic:'realtime:test',event:'broadcast',payload:{event:'refresh'}}));};
@@ -31,6 +31,7 @@ const origin='https://test.invalid';
     if(url.pathname==='/api/intake')return route.fulfill({json:{open:false}});
     if(url.pathname==='/api/founder'){
       const b=route.request().postDataJSON();
+      if(b.action==='planMetrics')return route.fulfill({json:{eligible:5,started:3,active:1,paused:0,cancelled:1,expired:1,interested:2}});
       if(b.action==='study'){
        if(b.op==='pause')enrollment=false;
        if(b.op==='resume')enrollment=true;
@@ -60,6 +61,12 @@ const origin='https://test.invalid';
       }
       const solved=[{key:'alarm',id:'testlogic',gates:2}];
       if(b.action==='explorer')return route.fulfill({json:{items:b.key&&b.key!=='alarm'?[]:[{...circuit,profiles:{name:'Example member'}}]}});
+      if(b.action==='plan'){
+       if(b.op==='start'&&b.confirm||b.op==='resume')trial='trial';
+       if(b.op==='cancel')trial='cancelled';
+       const report=['Design','Research','Systems','Verification'].map(unit=>({unit,projects:2,engineers:3,reviewers:1,revisions:3,pending:1,changes:0,approved:1}));
+       return route.fulfill({json:{company:'Example team',reviewed:true,status:trial,expires:'2027-03-01T12:00:00Z',asof:new Date().toISOString(),report}});
+      }
       if(b.action==='intelligence'){
        if(b.op==='focus')focusChoice=b.focus;
        if(b.op==='hide')hiddenChoice=1;
@@ -199,6 +206,12 @@ const origin='https://test.invalid';
    await page.waitForSelector('dialog strong:has-text("Endorsed")');await check('published review');
    page.once('dialog',d=>d.accept());await click('[data-action=repRemove]');
    await page.waitForSelector('.write-review');await click('#dismiss');
+   await click('.profile-intro [data-action=plans]');await check('trial offer');
+   await click('dialog [data-id=start]');await click('dialog [data-id=report]');
+   await page.waitForSelector('.team-plan strong:has-text("8 projects")');await check('trial report');
+   await click('dialog [data-action=plans]');page.once('dialog',d=>d.accept());
+   await click('dialog [data-id=cancel]');await click('dialog [data-id=resume]');
+   await page.waitForSelector('dialog [data-id=report]');await click('#dismiss');
    await click('.profile-intro [data-action=intel]');await check('intelligence');
    await page.selectOption('#intel-focus','Verification');await click('[data-action=intelApply]');
    await page.waitForSelector('.intel h2:has-text("Verification")');
@@ -379,6 +392,9 @@ const origin='https://test.invalid';
    await click('.sessions summary');await check('account security');
    page.once('dialog',d=>d.accept());await click('[data-action=logoutAll]');await page.waitForSelector('[name=email]');
    await page.goto(origin+'/founder/index.html');
+   await page.waitForSelector('#trial-counts strong');await click('#trial-model summary');
+   await page.fill('#trial-customers','5');await page.fill('#trial-price','30');
+   assert.match(await page.textContent('#trial-estimate'),/150/);await check('plan estimate');
    await click('#study summary:has-text("Private usability")');await page.waitForSelector('#study-notes article');
    await click('#study summary:has-text("Investor summary")');
    assert.doesNotMatch(await page.inputValue('#study-summary'),/Private test note/);
