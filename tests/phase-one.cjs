@@ -25,7 +25,7 @@ const origin='https://test.invalid';
   await page.route('**/*',async route=>{
     const url=new URL(route.request().url());
     if(url.origin!==origin)return route.abort();
-    if(url.pathname==='/api/wire')return route.fulfill({json:{items:[{title:'Test chip design',url:'https://example.org/',source:'Test publisher',topic:'Design',date:'2026-12-15'}]}});
+    if(url.pathname==='/api/wire')return route.fulfill({json:{items:[{title:'Packaging update',url:'https://example.org/fab',source:'Test publisher',topic:'Fabrication',date:'2026-12-14'},{title:'Test chip design',url:'https://example.org/',source:'Test publisher',topic:'Design',date:'2026-12-15'}]}});
     if(url.pathname==='/api/intake')return route.fulfill({json:{open:false}});
     if(url.pathname==='/api/founder'){
       const b=route.request().postDataJSON();
@@ -45,6 +45,8 @@ const origin='https://test.invalid';
        if(b.op==='leave')user.study={active:false};
        return route.fulfill({json:user.study});
       }
+      if(b.action==='storyThreads')return route.fulfill({json:{items:[{id:'existing',link:'https://example.org/fab'}]}});
+      if(b.action==='updates')return route.fulfill({json:{events:['Reply','Repost','Helpful'].map(kind=>({kind,id:'existing',title:'Chip news',fresh:true,name:'Peer',at_time:new Date().toISOString()}))}});
       if(b.action==='inboxStatus')return route.fulfill({json:{
        dmUnread:Number(fresh),incoming:fresh?String(seq):null,latest:seq?String(seq):null,thread:b.peer?String(seq):null,
        connection:{url:'wss://test.invalid/realtime/v1/websocket',topic:'test',key:'dummy'}
@@ -101,6 +103,15 @@ const origin='https://test.invalid';
    await page.waitForSelector('.home .story h3');await check('home');
    assert.match(await page.textContent('#confirmation'),/Profile saved/);
    assert.doesNotMatch(await page.innerText('#view'),/Welcome,/);
+   await page.waitForSelector('.story [data-action=showPost][data-id=existing]');
+   await check('join discussion');
+   if(width>=1100){
+    await click('#account [data-action=updates]');
+    await page.waitForSelector('dialog [data-action=openRepost]');
+    assert.match(await page.innerText('dialog'),/Replied to your comment/);
+    assert.match(await page.innerText('dialog'),/Found your post helpful/);
+    await check('notifications');await click('#dismiss');
+   }
    await click('.discover-tabs [data-id=news]');
    await click('[data-action=newsTopic][data-id=Design]');await check('news topic');
    await click('[data-action=discussStory]');

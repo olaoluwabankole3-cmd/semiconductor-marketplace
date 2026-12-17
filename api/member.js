@@ -63,6 +63,11 @@ module.exports = async (req,res) => {
       const state=await db('rpc/sage_inbox_status','POST',{peer:b.peer||null,subscribe:false});
       return ok({...state,...(b.connect===true?{connection:inbox.connection(cfg,uid)}:{})});
     }
+    if(b.action==='storyThreads'){
+      if(!Array.isArray(b.links)||!b.links.length||b.links.length>28||b.links.some(v=>typeof v!=='string'||v.length>500||!v.startsWith('https://')))
+        return send(400,'Invalid news links.');
+      return ok({items:await db('rpc/sage_story_threads','POST',{links:b.links})});
+    }
     if(b.action==='updates')return ok(await db('rpc/sage_center','POST',{detailed:b.summary!==true}));
     if(b.action==='seen'){
       if(typeof b.asof!=='string'||!Number.isFinite(Date.parse(b.asof)))return send(400,'Invalid time.');

@@ -28,3 +28,9 @@ test('demo direct messages stay local and blocking stops new sends',async()=>{
  await call('unblock');
  assert.equal((await call('send')).rows.length,3);
 });
+test('chip coverage excludes gaming noise and removes campaign IDs without losing article IDs',()=>{
+ const link='https://www.tomshardware.com/story?id=3&utm_source=rss#top';
+ const items=parse(['Gaming laptop with Nvidia RTX','AMD GPU save $500','HBM4 packaging plant','TSMC chips on Prime Day'].map(t=>rss(t,link)).join(''),feeds[3]);
+ assert.equal(items.length,1);
+ assert.equal(items[0].url,'https://www.tomshardware.com/story?id=3');
+});
