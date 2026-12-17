@@ -88,6 +88,7 @@ function toggleEmailFields(){
  }
 }
 function gate(mode='login'){
+ if(typeof intelligenceUI!=='undefined')intelligenceUI.clear();
  if(typeof teamUI!=='undefined')teamUI.clear();
  if(typeof missionUI!=='undefined')missionUI.clear();
  if(mode===true)mode='activate';
@@ -478,7 +479,7 @@ function discovery(data={},compact=false){
  if(compact&&!people.length&&!picks.length)return '';
  const profiles=people.map(p=>'<div class="discover-row">'+avatar(p.name)+'<button type="button" class="destination" data-action="person" data-id="'+esc(p.id)+'"><b>'+esc(p.name)+'</b><span>'+esc(p.headline)+'</span><em>'+esc(p.reason||'Network suggestion')+'</em></button>'+follow(p)+'</div>').join('');
  const items=picks.map(p=>'<div class="discover-row">'+icon(p.kind==='Academy'?'Academy':p.kind==='Careers'?'Careers':'Marketplace')+'<button type="button" class="destination" data-action="showPost" data-id="'+esc(p.id)+'"><em>'+esc(opportunities[p.kind]||p.kind)+'</em><b>'+esc(p.title)+'</b>'+(p.reason?'<span>'+esc(p.reason)+'</span>':'')+'</button></div>').join('');
- const title=compact?'<div class="row"><h2>Discover</h2>'+btn('feed','See all →','explore')+'</div>':'<div class="row"><h2>Explore</h2><div>'+btn('mine','My posts')+btn('edit','Edit interests')+'</div>'+'</div><p>Suggestions use your skills, specialization and goal. Following someone gives their posts priority.</p>';
+ const title=compact?'<div class="row"><h2>Discover</h2>'+btn('feed','See all →','explore')+'</div>':'<div class="row"><h2>Explore</h2><div>'+(tour?'':btn('intel','SAGE Intelligence'))+btn('mine','My posts')+btn('edit','Edit interests')+'</div>'+'</div><p>Suggestions use your skills, specialization and goal. Following someone gives their posts priority.</p>';
  return '<section class="discover">'+title+'<div class="discover-columns">'+
  (people.length||!compact?'<section><h3>People to follow</h3>'+(profiles||'<p>No new suggestions yet.</p>')+(compact?'':btn('tab','Browse network →','Network'))+'</section>':'')+
  (picks.length||!compact?'<section><h3>Open opportunities</h3>'+(items||'<p>New roles, projects and learning resources will appear here.</p>')+
@@ -521,7 +522,7 @@ function timeline(type,own){
  '<p>'+(type==='Experience'?'Include internships, research placements or industry roles.':'Include a degree, certification program or technical training.')+'</p>')+'</section>';
 }
 function labActions(){
- return !tour&&typeof missionUI!=='undefined'?missionUI.actions()+btn('teamList','Shared projects')+btn('orgHub','Engineering teams'):'';
+ return !tour&&typeof missionUI!=='undefined'?missionUI.actions()+btn('teamList','Shared projects')+btn('orgHub','Engineering teams')+btn('intel','SAGE Intelligence'):'';
 }
 function reviewLink(r){return !tour&&r.kind==='Portfolio'&&!r.closed?btn('repProject','Peer reviews',r.id):'';}
 function circuitKey(r){
@@ -854,7 +855,7 @@ const newsInterests={
  Industry:['Product & business','Research & education']
 };
 function rankedNews(articles,profile,latest=false){
- const terms=[profile.discipline,...(profile.skills||'').split(/[,;]/)].map(t=>t?.trim()).filter(t=>t?.length>=2);
+ const terms=[...(profile.privateTerms||[]),profile.discipline,...(profile.skills||'').split(/[,;]/)].map(t=>t?.trim()).filter(t=>t?.length>=2);
  return articles.map((item,index)=>{
    const title=' '+item.title.toLowerCase().replace(/[^a-z0-9+#-]+/g,' ')+' ';
    const exact=terms.find(t=>title.includes(' '+t.toLowerCase()+' '));
@@ -1102,6 +1103,7 @@ async function render(){
  const p=profile?(person?(await api('person',{id:person})).profile:me.profile):null;
  if(profile&&!p){person=null;section='Network';filters={};notice('This member profile is unavailable.');return render();}
  const {rows,more,counts={},spotlight,background,brief}=await api('browse',{personalized:section==='Home'&&forYou(),view:profile?'Portfolio':section,offset,owner,...filters});
+ if(section==='Home'&&(forYou()||filters.explore))me.profile.privateTerms=spotlight?.keywords||[];
  currentBrief=brief||null;profileHistory=background||[];center=counts;feedRows=rows;showTools();
  const composeKey=section==='Home'?'<button type="button" class="dock-post" data-action="create" aria-label="New post">＋</button>':'';
  nav.innerHTML=['Home','Network','Inbox','Saved','Marketplace','Academy','Careers','Industry','Companies','Profile'].map(k=>(k==='Inbox'?composeKey:'')+navigation(k,counts.unread)).join('')+navigation('More');
@@ -1155,6 +1157,9 @@ async function start(){
 }
 async function act(action,id,data){
  switch(action){
+ case 'intel':case 'intelApply':case 'intelHide':case 'intelRestore':case 'intelSave':case 'intelRole':case 'intelAnalyze':case 'intelBack':case 'intelPerson':case 'intelPost':
+  if(!tour)return intelligenceUI.handle(action,id);
+  return;
  case 'orgHub':case 'orgNew':case 'orgRecruit':case 'orgSend':case 'orgCreate':case 'orgAccept':case 'orgDecline':case 'orgRemove':case 'orgLeave':case 'orgAssign':case 'orgDecide':
   if(!tour)return orgUI.handle(action,id,data);
   return;

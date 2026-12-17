@@ -63,6 +63,7 @@ module.exports = async (req,res) => {
       const state=await db('rpc/sage_inbox_status','POST',{peer:b.peer||null,subscribe:false});
       return ok({...state,...(b.connect===true?{connection:inbox.connection(cfg,uid)}:{})});
     }
+    if(b.action==='intelligence')return await require('../lib/intelligence.cjs').handle(b,db,uid,c,ok,send);
     if(b.action==='organization')return await require('../lib/organizations.cjs').handle(b,db,c,req,cfg,ok,send);
     if(b.action==='design')return await require('../lib/collaboration.cjs').handle(b,db,c,req,cfg,ok,send);
     if(b.action==='explorer')return await require('../lib/explorer.cjs').browse(b,db,ok,send);
@@ -267,7 +268,7 @@ module.exports = async (req,res) => {
         params.set('or','('+columns.map(k=>k+'.ilike.*'+term+'*').join(',')+')');
       }
       // Load only ranked IDs here. The existing member query still enforces RLS for each post.
-      const personalized=view==='Home'&&b.personalized===true&&!b.mine&&!b.following&&!b.entryId&&!b.companyId&&!b.search&&!owner;
+      const personalized=view==='Home'&&(b.personalized===true||b.explore===true)&&!b.mine&&!b.following&&!b.entryId&&!b.companyId&&!b.search&&!owner;
       let matches=null;
       if(personalized){
         try{matches=await db('rpc/sage_discover','POST',{skip_rows:offset});}
@@ -287,7 +288,7 @@ module.exports = async (req,res) => {
       });
       const history=view==='Portfolio'&&owner?db('profile_history?member=eq.'+owner+'&order=started.desc,id.asc'):null;
       const [rows,counts,suggestions,background]=await Promise.all([entries,db('rpc/sage_center','POST',{detailed:false}),view==='Home'&&!offset&&!b.news&&!b.search&&!b.following&&!b.mine&&!b.entryId&&!b.companyId&&!b.latest?db('rpc/member_spotlight','POST',{}).catch(()=>null):null,history]);
-      const spotlight=matches?{...suggestions,people:matches.people,picks:matches.picks,following:matches.following}:personalized?{firms:suggestions?.firms,fallback:true}:suggestions;
+      const spotlight=matches?{...suggestions,keywords:matches.keywords,people:matches.people,picks:matches.picks,following:matches.following}:personalized?{firms:suggestions?.firms,fallback:true}:suggestions;
       if(matches?.page){
         const rank=new Map(matches.page.map((item,i)=>[item.id,{i,reason:item.reason}]));
         rows.sort((a,b)=>rank.get(a.id).i-rank.get(b.id).i);

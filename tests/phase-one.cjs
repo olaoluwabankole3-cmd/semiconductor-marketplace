@@ -12,6 +12,7 @@ const origin='https://test.invalid';
   const errors=[];
   page.setDefaultTimeout(2800);
   page.on('pageerror',e=>errors.push(e.message));
+  let focusChoice="",hiddenChoice=0;
   let decision,assigned=false,enrollment=true,circuit,entered=false,review,teamNotes=[],versions=[[]];
   let user=null,seq=0,fresh=false,ws,joined=false;
   const wake=()=>{seq++;fresh=true;ws.send(JSON.stringify({topic:'realtime:test',event:'broadcast',payload:{event:'refresh'}}));};
@@ -24,6 +25,7 @@ const origin='https://test.invalid';
   });
   await page.route('**/*',async route=>{
     const url=new URL(route.request().url());
+    if((route.request().postData()||'').includes('private-test-role')||url.href.includes('private-test-role'))errors.push('role text transmitted');
     if(url.origin!==origin)return route.abort();
     if(url.pathname==='/api/wire')return route.fulfill({json:{items:[{title:'Packaging update',url:'https://example.org/fab',source:'Test publisher',topic:'Fabrication',date:'2026-12-14'},{title:'Test chip design',url:'https://example.org/',source:'Test publisher',topic:'Design',date:'2026-12-15'}]}});
     if(url.pathname==='/api/intake')return route.fulfill({json:{open:false}});
@@ -58,6 +60,12 @@ const origin='https://test.invalid';
       }
       const solved=[{key:'alarm',id:'testlogic',gates:2}];
       if(b.action==='explorer')return route.fulfill({json:{items:b.key&&b.key!=='alarm'?[]:[{...circuit,profiles:{name:'Example member'}}]}});
+      if(b.action==='intelligence'){
+       if(b.op==='focus')focusChoice=b.focus;
+       if(b.op==='hide')hiddenChoice=1;
+       if(b.op==='restore')hiddenChoice=0;
+       return route.fulfill({json:{focus:focusChoice,hidden:hiddenChoice,keywords:['UVM'],evidence:[],progress:{solved:[]},picks:[],people:hiddenChoice?[]:[{name:'QA Peer',headline:'RTL',id:'peer',reason:'Shared interest'}]}});
+      }
       if(b.action==='organization'){
        if(b.op==='decide')decision={name:'QA',created:new Date().toISOString(),note:b.note,verdict:b.verdict};
        return route.fulfill({json:{id:'managed',company:{name:'Test team',reviewed:true},teams:[],members:[{name:'Test engineer',id:'engineer',accepted:true,job:'Engineer',unit:'Design'}],projects:[{id:'assigned',title:'Review example',head:2,name:'Partner lab',department:'Research',status:'Awaiting review'}]}});
@@ -191,6 +199,14 @@ const origin='https://test.invalid';
    await page.waitForSelector('dialog strong:has-text("Endorsed")');await check('published review');
    page.once('dialog',d=>d.accept());await click('[data-action=repRemove]');
    await page.waitForSelector('.write-review');await click('#dismiss');
+   await click('.profile-intro [data-action=intel]');await check('intelligence');
+   await page.selectOption('#intel-focus','Verification');await click('[data-action=intelApply]');
+   await page.waitForSelector('.intel h2:has-text("Verification")');
+   await click('[data-action=intelHide]');await page.waitForSelector('[data-action=intelRestore]');
+   await click('[data-action=intelRestore]');await page.waitForSelector('[data-action=intelHide]');
+   await click('[data-action=intelRole]');await page.fill('#intel-role','private-test-role FPGA and UVM');
+   await click('[data-action=intelAnalyze]');await page.waitForSelector('#intel-result strong:has-text("Verification")');
+   await check('role comparison');await click('#dismiss');
    await click('.profile-intro [data-action=orgHub]');await check('company team');
    await click('dialog [data-action=passport]');await click('[data-action=orgRecruit]');await check('recruitment');
    await click('dialog [data-action=orgHub]');await click('[data-action=orgNew]');
