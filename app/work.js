@@ -202,7 +202,7 @@ function homePicks(items,p,library){
 }
 
 function resourceShelf(){
- if(tour||offset||filters.mine||filters.companyId||filters.entryId||filters.following)return '';
+ if(tour||filters.news||filters.explore||filters.latest||offset||filters.mine||filters.companyId||filters.entryId||filters.following)return '';
  const home=section==='Home',saved=section==='Saved';
 
  const query=(filters.search||'').trim().toLowerCase();
@@ -337,7 +337,7 @@ function guide(){
  (i===stops.length-1?'<a href="/app/?join=1">Join SAGE →</a>':btn('tab','Next · '+stops[i+1][0]+' →',stops[i+1][0]))+'</div>';
 }
 
-function sidebar({people,firms,picks,following}={}){
+function sidebar({firms,following}={}){
  const p=me.profile;
  const fields=['name','headline','skills','bio','location','availability','website','photo'];
  const score=Math.round(100*fields.filter(k=>p[k]).length/fields.length);
@@ -347,9 +347,9 @@ function sidebar({people,firms,picks,following}={}){
  '<div class="pulse">'+[['mine','Posts','published','Home'],['tab','Saved','saved','Saved'],['tab','Inbox','threads','Inbox']].map(([a,l,k,id])=>'<button data-action="'+a+'" data-id="'+id+'"><strong>'+(center[k]??0)+'</strong>'+l+'</button>').join('')+'</div>'+
  '<label>Profile completion · '+score+'%<progress max="100" value="'+score+'"></progress></label>'+btn('edit','Edit profile →')+'</article>'+
  '<article><small>For you</small>'+line('launch',dest,label,'Based on your goal')+
- (picks||[]).map(e=>line('showPost',e.id,e.title,e.kind)).join('')+'</article>'+
+ btn('feed','Explore suggestions →','explore')+'</article>'+
  '<article><small>Network · Following '+(following||0)+'</small>'+
- (people||[]).map(m=>line('person',m.id,m.name,m.headline)).join('')+btn('tab','Browse members →','Network')+'</article>'+
+ btn('tab','Browse members →','Network')+'</article>'+
  '<article><small>Companies</small>'+(firms||[]).map(c=>line('companyPosts',c.id,c.name,c.specialty)).join('')+btn('tab','Company directory →','Companies')+'</article></aside>';
 }
 function postExtras(){
@@ -418,9 +418,27 @@ async function comments(id,skip=0){
  (discussionRows(rows)||'<p>Start the discussion.</p>')+
  (skip?btn('commentPage','← Newer',skip-10):'')+(more?btn('commentPage','Older →',skip+10):''));
 }
+function forYou(){
+ return !filters.latest&&!filters.mine&&!filters.following&&!filters.news&&!filters.search&&!filters.entryId&&!filters.companyId;
+}
 function feedTools(){
- const active=filters.news?'news':filters.following?'following':filters.mine?'mine':'all';
- return '<div class="feedtools">'+[['all','Threads'],['following','Following'],...(tour?[]:[['news','News']]),['mine','My posts']].map(([key,name])=>btn('feed',name,key,key===active?'selected':'')).join('')+'<button type="button" class="phone-only" data-action="searchToggle" aria-label="Search activity" aria-expanded="'+Boolean(filters.search||filters.companyId||filters.entryId)+'">'+icon('Search')+'</button></div>';
+ const active=filters.news?'news':filters.explore?'explore':filters.following?'following':filters.mine?'mine':filters.latest?'latest':forYou()?'all':'';
+ const sections=[['all','For you'],['latest','Latest'],['following','Following'],...(tour?[]:[['news','News']]),['explore','Explore']];
+ return '<div class="feedtools discover-tabs">'+sections.map(([key,name])=>btn('feed',name,key,key===active?'selected':'')).join('')+'<button type="button" class="phone-only" data-action="searchToggle" aria-label="Search activity" aria-expanded="'+Boolean(filters.search||filters.companyId||filters.entryId)+'">'+icon('Search')+'</button></div>';
+}
+const opportunities={Careers:'Job',Academy:'Learning',Industry:'Supplier',Service:'Service',Request:'Design brief',IP:'IP listing'};
+function discovery(data={},compact=false){
+ const people=(data?.people||[]).slice(0,compact?2:5);
+ const picks=(data?.picks||[]).slice(0,compact?2:6);
+ if(compact&&!people.length&&!picks.length)return '';
+ const profiles=people.map(p=>'<div class="discover-row">'+avatar(p.name)+'<button type="button" class="destination" data-action="person" data-id="'+esc(p.id)+'"><b>'+esc(p.name)+'</b><span>'+esc(p.headline)+'</span><em>'+esc(p.reason||'Network suggestion')+'</em></button>'+follow(p)+'</div>').join('');
+ const items=picks.map(p=>'<div class="discover-row">'+icon(p.kind==='Academy'?'Academy':p.kind==='Careers'?'Careers':'Marketplace')+'<button type="button" class="destination" data-action="showPost" data-id="'+esc(p.id)+'"><em>'+esc(opportunities[p.kind]||p.kind)+'</em><b>'+esc(p.title)+'</b>'+(p.reason?'<span>'+esc(p.reason)+'</span>':'')+'</button></div>').join('');
+ const title=compact?'<div class="row"><h2>Discover</h2>'+btn('feed','See all →','explore')+'</div>':'<div class="row"><h2>Explore</h2><div>'+btn('mine','My posts')+btn('edit','Edit interests')+'</div>'+'</div><p>Suggestions use your skills, specialization and goal. Following someone gives their posts priority.</p>';
+ return '<section class="discover">'+title+'<div class="discover-columns">'+
+ (people.length||!compact?'<section><h3>People to follow</h3>'+(profiles||'<p>No new suggestions yet.</p>')+(compact?'':btn('tab','Browse network →','Network'))+'</section>':'')+
+ (picks.length||!compact?'<section><h3>Open opportunities</h3>'+(items||'<p>New roles, projects and learning resources will appear here.</p>')+
+ (compact?'':'<div class="discover-links">'+['Marketplace','Careers','Academy','Industry'].map(k=>btn('tab',k,k)).join('')+'</div>')+'</section>':'')+
+ '</div></section>';
 }
 function stageTools(){
  const tabs='<div class="feedtools channels">'+btn('dmList','Direct'+(center.dmUnread?' · '+center.dmUnread:''),'',filters.direct?'selected':'')+
@@ -632,12 +650,35 @@ async function populateNews(slot){
   slot.innerHTML='<p>Industry headlines are temporarily unavailable. '+external('https://www.eetimes.com/','EE Times')+' '+external('https://spectrum.ieee.org/topic/semiconductors/','IEEE Spectrum')+'</p>'+btn('retryNews','Retry');
   return;
  }
- const limit=filters.news?28:slot.dataset.posts==='0'?10:3;
- const items=wireCache.slice(0,limit);
- slot.innerHTML='<div class="wire-label">Industry news</div>'+items.map((item,i)=>story(item,i,i===0&&slot.dataset.posts==='0')).join('')+
- (limit<wireCache.length?btn('feed','More industry headlines →','news','more-wire'):'');
+ paintNews(slot);
 }
-function story(item,index,lead){
+const newsInterests={
+ Design:['Verification','Digital design','Physical design','FPGA','EDA & software','Architecture','Analog & mixed signal','RTL','UVM','Verilog','VHDL','RISC-V','ASIC'],
+ Fabrication:['Device engineering','Process & fabrication','Packaging & chiplets','Test & reliability','Lithography','Packaging','Yield'],
+ Compute:['Architecture','Embedded systems','AI','GPU','CPU','RISC-V'],
+ Memory:['Memory','DRAM','HBM','NAND','SRAM'],
+ Industry:['Product & business','Research & education']
+};
+function rankedNews(articles,profile,latest=false){
+ const terms=[profile.discipline,...(profile.skills||'').split(/[,;]/)].map(t=>t?.trim()).filter(t=>t?.length>=2);
+ return articles.map((item,index)=>{
+   const title=' '+item.title.toLowerCase().replace(/[^a-z0-9+#-]+/g,' ')+' ';
+   const exact=terms.find(t=>title.includes(' '+t.toLowerCase()+' '));
+   const related=terms.find(t=>newsInterests[item.topic]?.some(v=>v.toLowerCase()===t.toLowerCase()));
+   const bonus=latest?0:exact?96:related?48:0;
+   return {item,index,reason:bonus?(exact||related):'',score:Date.parse(item.date)+bonus*3600000};
+ }).sort((a,b)=>b.score-a.score||a.index-b.index);
+}
+function paintNews(slot){
+ const topic=filters.news?filters.topic:'';
+ const ranked=rankedNews(wireCache,me.profile,filters.news||filters.latest);
+ const items=ranked.filter(r=>!topic||r.item.topic===topic);
+ const limit=filters.news?28:slot.dataset.posts==='0'?4:2;
+ const choices=filters.news?'<div class="news-topics">'+['',...new Set(wireCache.map(x=>x.topic))].map(t=>btn('newsTopic',t||'All',t,(topic||'')===t?'selected':'')).join('')+'</div>':'';
+ slot.innerHTML='<div class="wire-label">Industry news</div>'+choices+items.slice(0,limit).map(({item,index,reason},i)=>story(item,index,i===0&&slot.dataset.posts==='0',reason)).join('')+
+ (!items.length?'<p>No recent headlines in this topic.</p>':'')+(limit<items.length?btn('feed','More industry headlines →','news','more-wire'):'');
+}
+function story(item,index,lead,reason){
  const {source,title,topic,date,url}=item;
  if(!url.startsWith('https://'))return '';
  const day=new Date(date).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
@@ -645,16 +686,19 @@ function story(item,index,lead){
  return '<article class="story '+(lead?'lead':'')+'"><a href="'+esc(url)+'" rel="noopener noreferrer" target="_blank">'+
  (lead?'<img alt="" width="640" height="208" src="/assets/'+art+'.webp">':'')+
  '<span class="source">'+esc(source)+' <time>'+esc(day)+'</time></span><h3>'+esc(title)+' ↗</h3></a>'+
- '<footer><small>'+esc(topic)+'</small>'+btn('discussStory','Start a discussion',String(index))+'</footer></article>';
+ '<footer><small>'+esc(topic)+(reason?' · '+esc(reason):'')+'</small>'+btn('discussStory','Start a discussion',String(index))+'</footer></article>';
 }
-function community(rows){
- const show=!tour&&!filters.mine&&!filters.search&&!filters.following&&!filters.entryId&&!filters.companyId&&!offset;
- if(!show)return rows.map(card).join('')||empty();
+function community(rows,spotlight){
+ if(filters.explore)return (spotlight?.fallback?'<p>Suggestions are temporarily unavailable. Browse the network or try again later.</p>':'')+discovery(spotlight);
+ if(filters.mine||filters.search||filters.following||filters.entryId||filters.companyId||offset){
+   const back=filters.entryId?btn('feed','← Explore','explore'):filters.mine?'<h2>My posts</h2>':'';
+   return back+(rows.map(card).join('')||empty());
+ }
  const posts=filters.news?[]:rows;
- const count=posts.length;
- const wire='<section class="wire" aria-label="Industry news" data-posts="'+count+'"><p role="status">Loading industry headlines…</p></section>';
- const before=count?Math.min(count,3):0;
- return posts.slice(0,before).map(card).join('')+wire+posts.slice(before).map(card).join('');
+ const wire=tour?'':'<section class="wire" aria-label="Industry news" data-posts="'+posts.length+'"><p role="status">Loading industry headlines…</p></section>';
+ const recommendations=forYou()?discovery(spotlight,true):'';
+ const note=spotlight?.fallback?'<p>Showing the latest posts while suggestions are unavailable.</p>':'';
+ return note+posts.slice(0,2).map(card).join('')+wire+recommendations+posts.slice(2).map(card).join('');
 }
 function dmButton(id){
  return id&&id!==me.uid?btn('dm','Message',id,'dm-button'):'';
@@ -813,6 +857,7 @@ function card(r){
  const label={Request:'Design brief',Academy:'Learning resource',Industry:'Supplier',Careers:'Job opening'}[r.kind]||r.kind;
  const linkLabel={Academy:'Start learning',Careers:'Apply externally',Industry:'Visit supplier',Portfolio:'Explore project'}[r.kind]||'View details';
  return `<article class="entry"><div class="by">${face(r.profiles)}<div>${r.companies?btn('companyPosts',r.companies.name,r.company)+(r.companies.reviewed_at?'<small>Company page reviewed</small>':''):btn('person',r.profiles.name,r.owner)}<time>${r.created_at?esc(stamp(r.created_at)):''}</time></div>${own?'':follow({...r.profiles,id:r.owner})}</div>
+ ${r.reason?'<span class="match-reason">'+esc(r.reason)+'</span>':''}
  <small class="${r.kind==='Post'&&!r.closed?'post-kind':''}">${esc(label)} ${r.closed?' · Closed':''}</small><h3>${esc(r.title)}</h3>
  <p>${esc(r.details)}</p>${attachments(r)}${external(r.link,linkLabel)}${courseButton(r)}
  <footer>${reactions(r)}
@@ -824,7 +869,7 @@ async function render(){
  const profile=section==='Profile',owner=profile?(person||me.uid):null;
  const p=profile?(person?(await api('person',{id:person})).profile:me.profile):null;
  if(profile&&!p){person=null;section='Network';filters={};notice('This member profile is unavailable.');return render();}
- const {rows,more,counts={},spotlight,background}=await api('browse',{view:profile?'Portfolio':section,offset,owner,...filters});
+ const {rows,more,counts={},spotlight,background}=await api('browse',{personalized:section==='Home'&&forYou(),view:profile?'Portfolio':section,offset,owner,...filters});
  profileHistory=background||[];center=counts;feedRows=rows;showTools();
  const composeKey=section==='Home'?'<button type="button" class="dock-post" data-action="create" aria-label="New post">＋</button>':'';
  nav.innerHTML=['Home','Network','Inbox','Saved','Marketplace','Academy','Careers','Industry','Companies','Profile'].map(k=>(k==='Inbox'?composeKey:'')+navigation(k,counts.unread)).join('')+navigation('More');
@@ -836,7 +881,7 @@ async function render(){
  if(profile&&!tour)action+=btn('shareProfile','Share profile',owner);
  const home=section==='Home',title=p?p.name:section;
  const heading=home?'':'<div class="section-head '+(profile?'profile-head cover-'+(covers.includes(p.cover)?p.cover:'wafer'):'')+'">'+(p?face(p):'')+'<div class="identity"><h1>'+esc(title)+'</h1><p>'+esc(profile?p.headline:sections[section])+'</p></div><div class="section-actions">'+action+'</div></div>';
- const body=home?community(rows):rows.map(profile?projectTile:card).join('')||(!resourceShelf()?empty():'');
+ const body=home?community(rows,spotlight):rows.map(profile?projectTile:card).join('')||(!resourceShelf()?empty():'');
  view.innerHTML=(tour?guide():'')+heading+
  (home?'<div class="stream home"><div>'+overview()+feedTools():'')+
  (p?professionalProfile(p,owner===me.uid):'')+
@@ -871,6 +916,7 @@ async function start(){
 }
 async function act(action,id,data){
  switch(action){
+ case 'newsTopic':filters.topic=id;paintNews($('.wire'));return;
  case 'retryNews':return populateNews($('.wire'));
  case 'discussStory':{
    const story=wireCache?.[Number(id)];
@@ -920,7 +966,7 @@ async function act(action,id,data){
    await api('library',{id,status:action==='bookmark'?'Saved':data.status});
    await render();window.scrollTo(0,y);return;
  }
- case 'feed':filters=id==='news'?{news:true}:id==='following'?{following:true}:id==='mine'?{mine:true}:{};offset=0;break;
+ case 'feed':filters=id==='explore'?{explore:true}:id==='latest'?{latest:true}:id==='news'?{news:true}:id==='following'?{following:true}:id==='mine'?{mine:true}:{};offset=0;break;
  case 'showPost':filters={entryId:id};section='Home';offset=0;break;
  case 'pipeline':filters={...filters,stage:data.stage};offset=0;break;
  case 'clearAttachment':{
@@ -1070,7 +1116,7 @@ async function act(action,id,data){
      if(data.attachment.size)data.illustration=await compressPost(data.attachment);
      delete data.attachment;
    }
-   await api(action,{...data,id});if(action==='withdraw')drafts.delete(id);modal.close();offset=0;if(action==='publish'||action==='reply')filters={};if(action==='publish')person=null;
+   await api(action,{...data,id});if(action==='withdraw')drafts.delete(id);modal.close();offset=0;if(action==='publish'||action==='reply')filters={};if(action==='publish'){person=null;if(section==='Home')filters={latest:true};}
    if(action==='company'){filters={};return start();}
    if(action==='profile'){
      const initial=!me.profile;
