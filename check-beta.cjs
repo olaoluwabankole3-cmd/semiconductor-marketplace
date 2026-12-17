@@ -12,3 +12,27 @@ if(process.env.VERCEL_ENV==='production'||process.env.VERCEL_GIT_COMMIT_REF==='f
    console.log('SAGE database connection verified');
  }).catch(()=>{console.error('Database connection unavailable');process.exitCode=1;});
 }
+
+// Test delivery on a disposable address. Use no member sessions or stored messages.
+if(process.env.VERCEL_ENV==='production'){
+ const {randomUUID}=require('node:crypto');
+ const {connection,wake}=require('./lib/inbox.cjs');
+ const cfg={...require('./lib/intake-server.cjs').config(),salt:randomUUID()};
+ const actor=randomUUID(),settings=connection(cfg,actor);
+ if(!settings)throw Error('Expected a publishable realtime key');
+ const ws=new WebSocket(settings.url+'?vsn=1.0.0&apikey='+encodeURIComponent(settings.key));
+ const limit=setTimeout(()=>{console.error('Inbox signal not received');ws.close();process.exitCode=1;},12000);
+ const topic='realtime:'+settings.topic;
+ ws.onopen=()=>ws.send(JSON.stringify({topic,event:'phx_join',ref:'1',payload:{config:{broadcast:{ack:false,self:false},presence:{enabled:false},postgres_changes:[],private:false}}}));
+ ws.onmessage=async event=>{
+   const packet=JSON.parse(event.data);
+   if(packet.topic!==topic)return;
+   if(packet.event==='phx_reply'&&packet.payload.status==='ok'){
+     console.log('Transport joined');
+     if(!await wake(cfg,[actor]))console.error('Inbox signal unavailable');
+   }
+   if(packet.event==='broadcast'&&packet.payload.event==='refresh'){
+     clearTimeout(limit);console.log('PASS live signal received');ws.close();
+   }
+ };
+}

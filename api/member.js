@@ -1,5 +1,6 @@
 const c = require('../lib/intake-server.cjs');
 const feed=require('../lib/feed.cjs');
+const inbox=require('../lib/inbox.cjs');
 const kinds = ['Post','Portfolio','Request','Service','IP','Academy','Careers','Industry'];
 module.exports = async (req,res) => {
   const send=(status,message)=>c.send(res,status,{message});
@@ -54,6 +55,11 @@ module.exports = async (req,res) => {
         await db('reading_list','POST',{resource:b.id,member:uid,status:b.status},'resolution=merge-duplicates');
       else return send(400,'Invalid progress.');
       return ok();
+    }
+    if(b.action==='inboxStatus'){
+      if(b.peer!=null&&!c.uuid.test(b.peer))return send(400,'Invalid member.');
+      const state=await db('rpc/sage_inbox_status','POST',{peer:b.peer||null,subscribe:false});
+      return ok({...state,...(b.connect===true?{connection:inbox.connection(cfg,uid)}:{})});
     }
     if(b.action==='updates')return ok(await db('rpc/sage_center','POST',{detailed:b.summary!==true}));
     if(b.action==='seen'){
@@ -242,6 +248,7 @@ module.exports = async (req,res) => {
       const result=await db('rpc/sage_direct','POST',{mode,peer:b.id,content:mode==='send'?c.field(b.message,1200,1):null,skip_rows:skip});
       if(!result)return send(403,'Unable to message this member. Refresh to see the current conversation.');
       if(result.limited)return send(429,'Message limit reached. Please try again later.');
+      if(mode==='send')await inbox.wake(cfg,[uid,b.id]);
       return ok({...result,rows:result.rows.slice(0,30).reverse(),more:result.rows.length>30});
     }
     if(b.action==='reviewCompany'){
