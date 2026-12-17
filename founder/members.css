@@ -51,3 +51,6 @@
  #ticket-list article{padding:15px}
  #member-list article{grid-template-columns:minmax(0,1fr) auto}
 }
+#ticket-list details{padding:12px;background:#eef3ea;border-radius:9px;margin:12px 0}
+#ticket-list summary{font-weight:600;cursor:pointer;min-height:38px}
+#ticket-list img{display:block;max-width:100%}

@@ -108,6 +108,34 @@ $("copy-activation").onclick=async()=>{
 };
 window.addEventListener("pageshow",event=>{if(event.persisted)location.reload();});
 
+function reportedItem(item){
+ const box=document.createElement('details'),title=document.createElement('summary'),entry=item.entry;
+ title.textContent=entry?entry.kind+' · '+entry.title:'Reported item removed';
+ box.append(title);
+ if(!entry)return box;
+ const text=document.createElement('p');
+ text.textContent=[entry.details,entry.snippet,entry.link].filter(Boolean).join(' · ');box.append(text);
+ if(entry.illustration?.startsWith('data:image/jpeg;base64,')){
+  const image=document.createElement('img');image.src=entry.illustration;image.width=200;image.loading='lazy';image.alt='Reported attachment';box.append(image);
+ }
+ const action=document.createElement('button'),note=document.createElement('p');
+ action.type='button';
+ function update(){
+  action.textContent=entry.review_hold?'Restore to discovery':'Remove from discovery';
+  note.textContent=entry.review_hold?'Held for review. Existing conversations remain accessible.':entry.closed?'Already closed by the author or assigned.':'Removal closes this item. It remains available in saved items and existing conversations.';
+  action.hidden=entry.closed&&!entry.review_hold;
+ }
+ action.onclick=async()=>{
+  if(!confirm(action.textContent+'?'))return;
+  action.disabled=true;
+  try{
+   await api('reviewEntry',{ticket:item.id,hold:!entry.review_hold});
+   entry.closed=entry.review_hold=!entry.review_hold;update();
+  }catch(e){memberError(e);}
+  finally{action.disabled=false;}
+ };
+ update();box.append(note,action);return box;
+}
 let ticketOffset=0;
 async function tickets(){
  const list=$('ticket-list');
@@ -127,7 +155,7 @@ async function tickets(){
      statusInput.value=item.status;
      answer.setAttribute('aria-label','Reply to member');answer.maxLength=1000;answer.value=item.response||'';
      submit.textContent='Save response';
-     form.append(answer,statusInput,submit);row.append(head,body,form);list.append(row);
+     form.append(answer,statusInput,submit);row.append(head,body);if(item.reported_entry)row.append(reportedItem(item));row.append(form);list.append(row);
      form.onsubmit=async event=>{
        event.preventDefault();submit.disabled=true;
        try{await api('resolve',{id:item.id,response:answer.value,status:statusInput.value});submit.textContent='Saved ✓';}

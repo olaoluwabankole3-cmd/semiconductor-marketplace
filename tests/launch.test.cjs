@@ -1,0 +1,61 @@
+const test=require('node:test'),assert=require('node:assert/strict');
+const member=require('../api/member'),founder=require('../api/founder');
+const uid='00000000-0000-4000-8000-000000000001',id='00000000-0000-4000-8000-000000000002';
+const token='header.'+Buffer.from(JSON.stringify({sub:uid})).toString('base64url')+'.signature';
+function setup(t){
+ Object.assign(process.env,{FUSEIN_SUPABASE_URL:'https://demo.supabase.co',FUSEIN_PUBLISHABLE_KEY:'example',FUSEIN_RATE_SECRET:'a'.repeat(40)});
+ const state={admin:false,allow:true,valid:true,quota:true,calls:[]};
+ t.mock.method(global,'fetch',async(url,init)=>{
+  const body=init.body&&JSON.parse(init.body);
+  if(url.endsWith('/member_access'))return Response.json(state.valid&&(!body.admin_only||state.admin));
+  if(url.endsWith('/gateway_rate'))return Response.json(state.quota);
+  state.calls.push({url,body});
+  if(url.includes('/logout?'))return new Response(null,{status:state.allow?204:503});
+  if(url.includes('/member_requests?'))return Response.json([{reported_entry:id},{topic:'Feedback'}]);
+  if(url.includes('/entries?'))return Response.json([{id,title:'Sample',closed:false}]);
+  return Response.json(state.allow);
+ });
+ state.call=async(handler,body,expected)=>{
+  const req={method:'POST',headers:{cookie:'__Host-fusein='+token,host:'demo.test',origin:'https://demo.test','content-type':'application/json','x-vercel-forwarded-for':'192.0.2.1'},body};
+  const res={setHeader(k,v){this[k]=v},status(n){this.code=n;return this},json(b){this.data=b}};
+  await handler(req,res);assert.equal(res.code,expected,JSON.stringify(res.data));
+  assert.equal(res['Cache-Control'],'no-store');return res;
+ };
+ return state;
+}
+test('global sign-out needs an active member and only clears the cookie on confirmation',async t=>{
+ const s=setup(t),body={action:'logoutAll'};
+ s.valid=false;await s.call(member,body,401);assert.equal(s.calls.length,0);
+ s.valid=true;s.allow=false;assert.equal((await s.call(member,body,503))['Set-Cookie'],undefined);
+ s.allow=true;assert.match((await s.call(member,body,200))['Set-Cookie'],/Max-Age=0/);
+ assert.match(s.calls.at(-1).url,/logout\?scope=global$/);
+ await s.call(member,{action:'logout'},200);assert.match(s.calls.at(-1).url,/logout\?scope=local$/);
+});
+test('reports bind a validated item and reason, enforce rate limits and ignore supplied identity',async t=>{
+ const s=setup(t),body={action:'reportEntry',message:'Please review this',id,owner:'spoof'};
+ await s.call(member,{...body,id:'bad'},400);
+ await s.call(member,{...body,message:'x'},400);
+ s.quota=false;await s.call(member,body,429);assert.equal(s.calls.length,0);
+ s.quota=true;await s.call(member,body,200);
+ assert.deepEqual(s.calls[0].body,{target:id,reason:body.message});
+ s.allow=false;await s.call(member,body,400);
+});
+test('only founders review tickets and decisions reference the ticket, never a supplied post ID',async t=>{
+ const s=setup(t),body={action:'reviewEntry',ticket:uid,id,hold:true};
+ await s.call(founder,body,401);assert.equal(s.calls.length,0);
+ s.admin=true;
+ await s.call(founder,{...body,hold:'false'},400);
+ await s.call(founder,body,200);assert.deepEqual(s.calls[0].body,{ticket:uid,hold:true});
+ s.allow=false;await s.call(founder,{...body,hold:false},409);
+ const {data}=await s.call(founder,{action:'tickets'},200);
+ assert.equal(data.items[0].entry.id,id);assert.equal(data.items[1].entry,undefined);
+ assert.ok(s.calls.at(-1).url.endsWith('id=in.('+id+')'));
+});
+test('member and tour routes deny unused hardware, preserve frame restrictions and isolate tour',()=>{
+ for(const rule of require('../vercel.json').headers){
+  const policy=Object.fromEntries(rule.headers.map(h=>[h.key,h.value]));
+  assert.match(policy['Permissions-Policy'],/microphone=\(\)/);
+  assert.match(policy['Content-Security-Policy'],/frame-ancestors 'none'/);
+  if(rule.source.startsWith('/tour'))assert.match(policy['Content-Security-Policy'],/connect-src 'none'/);
+ }
+});

@@ -30,7 +30,7 @@ const tour=typeof window.sampleWorkspace==='function'||(typeof location!=='undef
 const confirmations={
  historySave:'Profile updated.',historyDelete:'Record removed.',projectEdit:'Project updated.',profile:'Profile saved.',company:'Company page saved.',publish:'Published to SAGE.',save:'Saved.',track:'Saved items updated.',
  reply:'Sent. Continue the conversation in Inbox.',message:'Reply sent.',comment:'Comment posted.',removeComment:'Comment removed.',
- request:'Request received. Check Help for a reply.',stage:'Stage updated.',project:'Project updated.',withdraw:'Response withdrawn.',
+ reportEntry:'Report sent. Check Help for a reply.',request:'Request received. Check Help for a reply.',stage:'Stage updated.',project:'Project updated.',withdraw:'Response withdrawn.',
  remove:'Listing removed.',close:'Listing closed.',reopen:'Listing reopened.',library:'Resource list updated.',reviewCompany:'Review updated.'
 };
 let confirmationTimer,pendingConfirmation='';
@@ -90,7 +90,7 @@ function toggleEmailFields(){
 function gate(mode='login'){
  if(mode===true)mode='activate';
  if(!mode)mode='login';
- stopInbox();center={};discussionId=null;drafts.clear();document.title=baseTitle;
+ stopInbox();threadRows=[];feedRows=[];profileHistory=[];currentBrief=null;center={};discussionId=null;drafts.clear();document.title=baseTitle;
  modal.close();$('#editor').innerHTML='';filters={};me=null;person=null;account.innerHTML=nav.innerHTML='';section='Home';offset=0;
  const register=mode==='register',recover=mode==='recover',legacy=mode==='activate',login=mode==='login';
  const [heading,description,label]={
@@ -139,11 +139,12 @@ async function support(){
  const topics=['Account help','Data access','Delete my account','Report abuse','Feedback'];
  openEditor('<small>Member support</small><h2>Help & privacy</h2><p>Only you and the founder can view these requests. Return here for replies. Never share passwords or recovery codes.</p>'+
  form('request','<label>What do you need?<select name="topic">'+topics.map(t=>'<option>'+t+'</option>').join('')+'</select></label>'+field('message','Details (5 characters minimum)',1000,5,'','area'),'Send request')+
+ '<details class="sessions"><summary>Account security</summary><p>Sign out on every device, including this one. Save any unfinished drafts first. You’ll need your password to sign in again.</p>'+btn('logoutAll','Sign out everywhere')+'</details>'+
  '<p><a href="/app/privacy.html" target="_blank" rel="noopener">Member data notice ↗</a></p><h3>Recent requests</h3>'+
  (items.map(i=>`<article><small>${esc(i.topic)} · ${esc(i.status)}</small><p>${esc(i.message)}</p>${i.response?'<strong>Founder reply</strong><p>'+esc(i.response)+'</p>':''}</article>`).join('')||'<p>No requests yet.</p>'));
 }
 const covers=['wafer','die','engineering','fabrication','city'];
-const face=p=>p.photo?.startsWith('data:image/jpeg;base64,')?'<img class="avatar" alt="" src="'+esc(p.photo)+'">':avatar(p.name);
+const face=p=>p.photo?.startsWith('data:image/jpeg;base64,')?'<img loading="lazy" decoding="async" class="avatar" alt="" src="'+esc(p.photo)+'">':avatar(p.name);
 function follow(p){
  if(!p||p.id===me.uid)return '';
  return p.follows?.length?btn('unfollow','Unfollow',p.id):btn('follow','+ Follow',p.id);
@@ -327,14 +328,15 @@ const stops=[
  ['Companies','Meet suppliers','Browse Luma Ferry Labs and its listings.'],
  ['Academy','Track learning','Enroll in the timing workshop and complete a lesson.'],
  ['Careers','Track applications','Apply for the FPGA role with a fictional profile.'],
- ['Industry','Evaluate a supplier','Save a packaging service for later.'],
+ ['Industry','Compare suppliers','Save both suppliers, then open Shortlist to compare production terms.'],
  ['Profile','Show your work','View the UART testbench or add a sample project.']
 ];
 function guide(){
  const i=stops.findIndex(s=>s[0]===section);
  if(i===-1)return '';
  return '<div class="guide"><div><small>Tour '+(i+1)+' / '+stops.length+' · '+stops[i][1]+'</small><p>'+stops[i][2]+'</p></div>'+
- (i===stops.length-1?'<a href="/app/?join=1">Join SAGE →</a>':btn('tab','Next · '+stops[i+1][0]+' →',stops[i+1][0]))+'</div>';
+ '<div class="tour-actions">'+btn('tourMap','Tour stops')+
+ (i===stops.length-1?'<a href="/app/?join=1">Join SAGE →</a>':btn('tab','Next · '+stops[i+1][0]+' →',stops[i+1][0]))+'</div></div>';
 }
 
 function sidebar({firms,following}={}){
@@ -501,7 +503,7 @@ function projectTile(r){
  (r.outcome?'<p class="outcome"><b>Results</b> '+esc(r.outcome)+'</p>':'')+
  (r.snippet?'<details><summary>Code and output</summary><pre class="excerpt" tabindex="0"><code>'+esc(r.snippet)+'</code></pre></details>':'')+
  external(r.link,'Project link')+'<footer>'+reactions(r)+btn('comments','Discuss · '+(r.discussion?.[0]?.count||0),r.id)+
- (own?btn('projectEditor','Edit project',r.id)+listingActions(r,true):progress(r))+'</footer></div></article>';
+ (own?btn('projectEditor','Edit project',r.id)+listingActions(r,true):progress(r)+reportButton(r))+'</footer></div></article>';
 }
 
 function profileEditor(p={}){
@@ -966,11 +968,15 @@ function empty(){
  const [heading,body,dest,label]=prompts[section]||['No more results','Try a different search.'];
  return `<article><h3>${heading}</h3><p>${body}</p>${dest?btn('tab',label,dest):''}</article>`;
 }
+function reportButton(r){
+ return tour||r.owner===me.uid?'':btn('reportView','Report',r.id,'report-link');
+}
 function listingActions(r,own){
  const responses=r.proposals||[];
  if(own){
   const reviewLabels={Request:'Compare bids',Careers:'Review applicants',Industry:'View enquiries',Service:'View enquiries',IP:'View enquiries'};
   const review=reviewLabels[r.kind]?btn(r.kind==='Request'?'compare':'responses',reviewLabels[r.kind]+' · '+responses.length,r.id):'';
+  if(r.review_hold)return review+'<small>Removed from discovery · Contact Help for review</small>'+btn('remove','Delete',r.id);
   return review+(r.assigned?'':btn(r.closed?'reopen':'close',r.closed?'Reopen':'Close',r.id)+btn('remove','Delete',r.id));
  }
  if(responses.length)return btn('thread','Open conversation →',responses[0].id);
@@ -996,7 +1002,7 @@ function card(r){
  <footer>${reactions(r)}
  ${r.kind==='Post'&&!own&&!r.repost_of&&!r.closed?btn('quotePost','Repost',r.id):''}
  ${btn('comments','Comments · '+(r.discussion?.[0]?.count||0),r.id)}
- ${listingActions(r,own)} ${progress(r)}</footer>${latestReply(r)}</article>`;
+ ${listingActions(r,own)} ${progress(r)}${reportButton(r)}</footer>${latestReply(r)}</article>`;
 }
 async function render(){
  const profile=section==='Profile',owner=profile?(person||me.uid):null;
@@ -1015,14 +1021,15 @@ async function render(){
  if(section==='Marketplace')action+=btn('projects','My projects')+btn('tab','Companies','Companies');
  const home=section==='Home',title=p?p.name:filters.compare?'Compare proposals':filters.projects?'My projects':section;
  const heading=home?'':'<div class="section-head '+(profile?'profile-head cover-'+(covers.includes(p.cover)?p.cover:'wafer'):'')+'">'+(p?face(p):'')+'<div class="identity"><h1>'+esc(title)+'</h1><p>'+esc(profile?p.headline:sections[section])+'</p></div><div class="section-actions">'+action+'</div></div>';
- const body=home?community(rows,spotlight):rows.map(profile?projectTile:card).join('')||(!resourceShelf()?empty():'');
+ const shelf=resourceShelf();
+ const body=home?community(rows,spotlight):rows.map(profile?projectTile:card).join('')||(!shelf?empty():'');
  view.innerHTML=(tour?guide():'')+heading+
  (home?'<div class="stream home"><div>'+overview()+feedTools():'')+
  (p?professionalProfile(p,owner===me.uid):'')+
  searchBar()+supplierSheet(rows)+'<div class="grid'+(profile?' project-gallery':'')+'">'+body+'</div>'+
  '<div class="row inbox-pages">'+(offset?btn('prev','← Previous'):'')+(more&&!filters.news?btn('next','Next →'):'')+'</div>'+
  (p?'<div class="profile-records">'+timeline('Experience',owner===me.uid)+timeline('Education',owner===me.uid)+'</div>'+(profileHistory.length?'<p class="record-note">Experience and education are provided by the member.</p>':''):'')+
- (home?'</div></div><details class="member-tools"><summary>My activity and suggestions</summary>'+sidebar(spotlight||{})+'</details>':'')+resourceShelf();
+ (home?'</div></div><details class="member-tools"><summary>My activity and suggestions</summary>'+sidebar(spotlight||{})+'</details>':'')+shelf;
  if(home)void populateNews(view.querySelector?.('.wire'));
  const active=nav.querySelector?.('.active');
  active?.setAttribute('aria-current','page');
@@ -1144,6 +1151,24 @@ async function act(action,id,data){
  case 'like':case 'unlike':case 'follow':case 'unfollow':{
    const y=window.scrollY;await api(action,{id});await render();window.scrollTo(0,y);return;
  }
+ case 'tourMap':
+   if(!tour)return;
+   return openEditor('<h2>Explore SAGE</h2><p>Fictional members and listings. Changes stay in this tab and reset when you reload.</p><div class="tour-map">'+
+    stops.map(([dest,title],i)=>btn('navigate',(i+1)+' · '+title,dest)).join('')+'</div>'+
+    btn('tourCompare','Compare sample proposals →','','primary'));
+ case 'tourCompare':
+   if(!tour)return;
+   modal.close();return act('compare','mine');
+ case 'reportView':{
+   const row=feedRows.find(r=>r.id===id);
+   if(!row||row.owner===me.uid||tour)return;
+   return openEditor('<small>Private report</small><h2>Report this item</h2><p>'+esc(row.title)+'</p><p>The founder can see your identity and the reported item. The author won’t see your report. Leave out passwords, private messages and confidential designs.</p>'+
+     form('reportEntry',field('message','What should we review?',1000,5,'','area'),'Send report',id));
+ }
+ case 'reportEntry':await api('reportEntry',{id,message:data.message});modal.close();return;
+ case 'logoutAll':
+   if(!confirm('Sign out on all devices and discard unsaved drafts?'))return;
+   await api('logoutAll');invitedGoal='Explore';gate();notice('Signed out on all devices.');return;
  case 'restart':return location.reload();
  case 'help':return support();
  case 'request':await api('request',data);return support();
