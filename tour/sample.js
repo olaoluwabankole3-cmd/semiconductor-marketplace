@@ -43,6 +43,10 @@ window.sampleWorkspace=(()=>{
  Object.assign(listing('service'),{market_area:'Test & reliability',guide_price:750,price_unit:'USD',lead_days:7});
  Object.assign(listing('ip'),{market_area:'Digital design',guide_price:1250,price_unit:'USD',lead_days:2,license_terms:'Single project. Evaluation access by request.'});
  threads.push({...threads[0],id:'competing',sender:'lin',amount:520,days:3,message:'I can reproduce each lab and provide annotated corrections in three days.',plan:['Reproduce labs','Document corrections'],replies:[],receipts:[]});
+ posts.push({...entry('probe','Industry','rio','Wafer probe and test planning','Plan device screening, test coverage and probe setup.','rio'),track_type:'Testing',track_mode:'Pilot production',track_place:'Bengaluru, India',track_note:'50 units minimum · 3 weeks'});
+ Object.assign(listing('lab'),{track_type:'Packaging',track_mode:'Prototype',track_place:'Hsinchu, Taiwan',track_note:'10 units minimum · 15 working days'});
+ Object.assign(listing('role'),{track_type:'Full-time',track_mode:'Remote',track_place:'India',track_note:'Salary by experience · Equipment allowance'});
+ Object.assign(listing('class'),{track_type:'Intermediate',track_mode:'Under an hour',track_note:'Basic Verilog and synchronous design'});
  const progress=new Map();
  listing('class').lessons=[
  'Set the clock target\nA 100 MHz clock has a 10 ns period. Write the period for a 200 MHz clock before you run synthesis.',
@@ -130,7 +134,10 @@ window.sampleWorkspace=(()=>{
      if(b.mine&&item.owner!==uid)return false;
      if(b.owner&&item.owner!==b.owner)return false;
      if(b.view==='Saved')return tracking.has(item.id);
-     if(!b.mine&&!b.owner&&item.closed)return false;
+     if(b.track_type&&item.track_type!==b.track_type||b.track_mode&&item.track_mode!==b.track_mode||b.courses&&!item.lessons?.length)return false;
+     if(b.shelf==='saved'&&!tracking.has(item.id))return false;
+     if(b.shelf==='activity'&&!(b.view==='Academy'?progress.has(item.id):threads.some(t=>t.entry===item.id&&t.sender===uid)))return false;
+     if(!b.mine&&!b.owner&&!['saved','activity'].includes(b.shelf)&&item.closed)return false;
      if(b.view==='Marketplace')return ['Request','Service','IP'].includes(item.kind)&&(!b.category||item.kind===b.category||b.category==='Suppliers'&&item.kind!=='Request')&&(!b.market_area||item.market_area===b.market_area)&&(!b.unit||item.price_unit===b.unit)&&(!b.firms||item.company);
      return b.view==='Home'||b.view===item.kind;
     }).map(expand);
@@ -155,7 +162,7 @@ window.sampleWorkspace=(()=>{
      following:people.filter(p=>p.follows?.length).length,people:peers,firms:companies.filter(c=>c.id!==uid),picks:rows.filter(p=>p.owner!==uid&&!p.closed&&!['Post','Portfolio'].includes(p.kind)).slice(0,6)}};
    }
    case 'publish':posts.unshift(entry('p'+ ++serial,b.kind,uid,b.title,b.details,b.company==='yes'?uid:null));
-    Object.assign(posts[0],{market_area:b.market_area,price_unit:b.guide_price?b.price_unit:null,guide_price:b.guide_price||null,lead_days:b.lead_days||null,deliverables:b.deliverables,license_terms:b.license_terms,created_at:ago(0),illustration:b.illustration,alt_text:b.alt_text,snippet:b.snippet,contribution:b.contribution,tooling:b.tooling,outcome:b.outcome,link:b.link||''});
+    Object.assign(posts[0],{track_type:b.track_type,track_mode:b.track_mode,track_place:b.track_place,track_note:b.track_note,market_area:b.market_area,price_unit:b.guide_price?b.price_unit:null,guide_price:b.guide_price||null,lead_days:b.lead_days||null,deliverables:b.deliverables,license_terms:b.license_terms,created_at:ago(0),illustration:b.illustration,alt_text:b.alt_text,snippet:b.snippet,contribution:b.contribution,tooling:b.tooling,outcome:b.outcome,link:b.link||''});
     if(b.kind==='Academy'&&b.lessons)posts[0].lessons=b.lessons.split(/^---[ \t]*\r?$/m).map(v=>v.trim());
     break;
    case 'lesson':{
