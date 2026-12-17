@@ -57,6 +57,7 @@ const origin='https://test.invalid';
        return route.fulfill({json:response});
       }
       const solved=[{key:'alarm',id:'testlogic',gates:2}];
+      if(b.action==='explorer')return route.fulfill({json:{items:b.key&&b.key!=='alarm'?[]:[{...circuit,profiles:{name:'Example member'}}]}});
       if(b.action==='passport')return route.fulfill({json:{items:circuit?[circuit]:[],progress:{solved,level:'I'}}});
       if(b.action==='arena'){
        if(b.op==='enter')entered=true;
@@ -194,7 +195,19 @@ const origin='https://test.invalid';
    await click('#dismiss');await click('.profile-intro [data-action=passport]');
    await click('dialog [data-action=inspectLogic]');await check('chip dna');
    await click('dialog [data-action=toggleLogic]');
-   await page.waitForSelector('.logic-stack [aria-live] b:has-text("1")');await click('#dismiss');
+   await page.waitForSelector('.dna-control output b:has-text("1")');
+   await page.selectOption('#dna-trace','G1');
+   await page.waitForSelector('.component.chosen');
+   await click('[data-action=dnaCompare]');await click('.dna-tile:has-text("SAGE alternate")');
+   await page.waitForSelector('.dna-layout.two');await check('compare circuits');
+   await click('dialog [data-action=dnaBrowse]');await check('design library');
+   await page.selectOption('#dna-family','sum');await page.waitForSelector('.dna-tile:has-text("Two-bit comparator")',{state:'detached'});
+   await click('.dna-tile:has-text("Sum bit")');await click('[data-action=dnaPair]');
+   await click('.dna-tile:has-text("Carry detector")');
+   await page.waitForSelector('.dna-layout.two');await check('full adder');
+   await click('[data-pin=A]');await click('[data-pin=C]');
+   await page.waitForSelector('.dna-control output b:has-text("2")');
+   await click('#dismiss');
    await click('[data-action=edit]');await check('preview');
    await page.fill('dialog [name=name]','New name');assert.equal(await page.textContent('#preview-name'),'New name');
    await click('#dismiss');await page.goto(origin+'/tour/index.html');

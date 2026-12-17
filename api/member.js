@@ -63,6 +63,7 @@ module.exports = async (req,res) => {
       const state=await db('rpc/sage_inbox_status','POST',{peer:b.peer||null,subscribe:false});
       return ok({...state,...(b.connect===true?{connection:inbox.connection(cfg,uid)}:{})});
     }
+    if(b.action==='explorer')return await require('../lib/explorer.cjs').browse(b,db,ok,send);
     if(b.action==='reputation')return await require('../lib/reputation.cjs').handle(b,db,c,req,cfg,ok,send);
     if(b.action==='arena')return await require('../lib/arena.cjs').arena(b,db,uid,c,req,cfg,ok,send);
     if(b.action==='publishLogic'){
@@ -75,7 +76,7 @@ module.exports = async (req,res) => {
     }
     if(b.action==='passport'){
       if(!c.uuid.test(b.id)||!Number.isSafeInteger(b.skip)||b.skip<0||b.skip>12000)return send(400,'Invalid passport.');
-      const query=new URLSearchParams({select:'id,kind,title,details,snippet,created_at',owner:'eq.'+b.id,
+      const query=new URLSearchParams({select:'id,owner,kind,title,details,snippet,created_at,profiles!entries_owner_fkey(name)',owner:'eq.'+b.id,
         kind:'eq.Portfolio',closed:'eq.false',review_hold:'eq.false',snippet:'like.SAGE/1 *',order:'created_at.desc,id.desc',limit:13,offset:b.skip});
       const [rows,progress]=await Promise.all([db('entries?'+query),require('../lib/arena.cjs').portfolio(db,b.id)]);
       return ok({items:rows.slice(0,12).filter(require('../app/logic.js').inspect),more:rows.length>12,progress});
