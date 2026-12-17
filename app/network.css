@@ -359,3 +359,109 @@ nav .dock-post,.home .post-kind{display:none}
 .study-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#e7efdf;border-left:3px solid var(--forest);color:var(--forest);margin:0 0 14px;padding:5px 14px;font-size:.9rem;font-weight:600}
 .study-bar button{min-height:44px;color:var(--forest);text-decoration:underline;text-underline-offset:4px}
 @media(max-width:470px){.study-bar{padding:5px 9px;font-size:.82rem}.study-bar button{font-size:.82rem;padding:4px;min-width:100px}}
+/* The desktop feed keeps conversation in the center and discovery alongside. */
+.pc-only{display:none}
+@media(min-width:701px){
+ body:has(nav:not(:empty)){--canvas:min(1230px,94vw);background:#f3f5f2;padding:0;--line:#dce3dc;--forest:#254839}
+ body:has(nav:not(:empty)) header{width:100%;height:66px;padding:0 calc((100% - var(--canvas))/2);position:sticky;top:0;background:#1c2622;z-index:7;justify-content:space-between;border:none;flex-wrap:nowrap}
+ body:has(nav:not(:empty)) header>a{position:static}
+ body:has(nav:not(:empty)) header>a img{width:112px}
+ body:has(nav:not(:empty)) #account{gap:10px}
+ body:has(nav:not(:empty)) #account>:not(.phone-only){display:none}
+ body:has(nav:not(:empty)) #account button.phone-only{display:grid;place-items:center;padding:0;position:relative;color:#fff;background:none;width:40px;height:40px}
+ #account .bell svg,#account .bell .phone-badge{display:block}
+ #account .bell .phone-badge{position:absolute;right:0;top:0;font-size:11px;background:#cbe6a8;color:#183e32;line-height:17px;min-width:17px;border-radius:15px}
+ #account .profile-key .avatar{width:36px;min-width:36px;height:36px;font-size:14px;background:#cfdfc3}
+ main:has(nav:not(:empty)){width:var(--canvas);margin:22px auto 0}
+ nav:not(:empty){position:fixed;top:0;left:50%;transform:translateX(-50%);width:auto;height:66px;display:flex;flex-direction:row;align-items:stretch;gap:6px;z-index:8;padding:0;overflow:visible;background:transparent}
+ nav:not(:empty):before,nav:not(:empty):after{content:none}
+ nav:not(:empty) button[data-id]{display:none}
+ nav:not(:empty) button:is([data-id=Home],[data-id=Inbox],[data-id=Network],[data-id=Saved],.all-menu){display:flex;flex-direction:row;align-items:center;justify-content:center;gap:8px;color:#e0e7df;min-width:60px;min-height:0;padding:0 15px;font-size:14px;border-radius:0;white-space:nowrap;border-bottom:3px solid transparent;scroll-margin:0}
+ nav:not(:empty) button[data-id].active{background:none;border-color:#bad69e;color:#e0f8c9}
+ nav:not(:empty) button[data-id]:hover{background:#ffffff0d;text-decoration:none}
+ .original-compose,.home .feedhead b,.home .filters:not(.expanded),.home .in-stream-suggestions{display:none}
+ .pc-only{display:block}
+ .stream.home{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.65fr) minmax(0,1.23fr);gap:clamp(16px,1.8vw,26px);align-items:start}
+ .home>.timeline{display:flex;flex-direction:column;min-width:0}
+ .home .feedhead,.home .grid article.entry,.home .grid .wire article.story,.feed-profile,.community-column section,.home .grid .discover{border:1px solid var(--line);background:white;border-radius:15px;box-shadow:0 2px 4px #19302304}
+ .home .feedhead{margin:0;display:block;padding:16px 20px 8px}
+ .home .compose{background:none;width:100%;padding:0;min-height:0;border-radius:0;flex-direction:row}
+ .home .compose-prompt{display:flex;align-items:center;gap:13px;color:#53645a;font-weight:400;min-width:0}
+ .home .compose-prompt:after{content:"";width:17px;height:17px;border:1.5px solid #5d765f;border-radius:5px;margin-left:auto;background:linear-gradient(#5d765f,#5d765f) center/9px 1px no-repeat,linear-gradient(#5d765f,#5d765f) center/1px 9px no-repeat}
+ .home .compose-prompt{width:100%}
+ .home .compose-options{display:flex;align-items:center;gap:22px;margin:10px 0 0 53px;border-top:1px solid #eef0eb}
+ .compose-options button{font-size:13px;padding:9px 0 4px;color:var(--forest);display:flex;align-items:center;gap:7px}
+ .compose-options button:before{content:"";width:17px;height:14px;border:1.5px solid;border-radius:4px;background:radial-gradient(circle at 70% 30%,currentColor 1.5px,transparent 2px),linear-gradient(135deg,transparent 47%,currentColor 48% 56%,transparent 57%) left bottom/11px 10px no-repeat}
+ .compose-options button[data-id=code]:before{content:"</>";font:600 13px monospace;background:none;border:none;width:auto}
+ .compose-options button[data-id=question]:before{content:"?";display:grid;place-items:center;font:600 12px/1 sans-serif;background:none;border-radius:50%;width:15px;height:15px}
+ .home .feedtools.discover-tabs{margin:4px 0 12px;gap:clamp(13px,1.8vw,30px);border:0;flex-wrap:nowrap}
+ .home .feedtools button{font-size:14px;min-height:42px;white-space:nowrap}
+ .home .feedtools button.selected:after{height:2px;bottom:1px}
+ .home .feedtools [data-action=searchToggle]{display:flex;margin-left:auto;align-items:center;justify-content:center;width:32px}
+ .home .feedtools .mobile-mark{display:block;width:19px}
+ .home .filters.expanded{padding:0 0 14px}
+ .stream.home .grid,.stream.home .wire{gap:15px}
+ .stream.home .grid article.entry,.home .grid .wire article.story,.home .grid .discover{padding:20px 22px;--indent:0px}
+ .home .entry .by{margin-bottom:14px}
+ .home .entry .by>button,.peer [data-action=follow]{font-weight:700;color:#356440;padding:5px 9px;background:#eff5eb;border-radius:24px;min-height:31px}
+ .home .entry h3,.home .story h3,.home .story.lead h3{font-size:21px;line-height:1.26;letter-spacing:-.025em}
+ .home .entry p{font-size:16px;line-height:1.5;margin-bottom:12px}
+ .home .entry footer{border-top:1px solid #e7ece4;gap:2px 12px;padding:6px 0 0;margin:14px 0 0}
+ .home .entry footer button{min-height:35px;font-size:13px;padding:4px}
+ .home .entry footer button.report-link{font-weight:400;margin-left:auto;color:#64736a}
+ .home .entry footer button[data-action=comments]:before,.home .entry footer button[data-action=chooseReaction]:before,.home .entry footer button[data-action=quotePost]:before{content:"";display:inline-block;width:14px;height:10px;border:1.5px solid;border-radius:5px 5px 5px 0;margin-right:6px;vertical-align:-1px}
+ .home .entry footer button[data-action=chooseReaction]:before,.home .entry footer button[data-action=quotePost]:before{content:"♡";font:19px/1 sans-serif;height:auto;border:none;vertical-align:-2px}
+ .home .entry footer button[data-action=quotePost]:before{content:"↻"}
+ .home .entry .latest-reply{background:#f4f6f3;border-radius:10px;padding:12px 15px}
+ .home .latest-reply:before,.home .latest-reply:after{content:none}
+ .home .latest-reply p,.home .latest-reply .by{margin:0 0 4px}
+ .home .latest-reply button{padding:4px 0;font-size:13px}
+ .feed-reply{display:flex;align-items:center;gap:10px;margin-top:12px}
+ .feed-reply .avatar{width:32px;height:32px;min-width:32px;font-size:12px}
+ .feed-reply input{margin:0;border:1px solid #dae2d8;border-radius:32px;min-width:0;padding:9px 14px;font-size:14px;background:#fafbf9}
+ .feed-reply button{padding:6px 0}
+ .home .story a img{border-radius:9px;height:clamp(180px,18vw,288px)}
+ .home .wire-label{margin:0}
+ .home .entry .match-reason{font-size:12px}
+ .identity-column,.community-column{min-width:0;overflow-wrap:anywhere}
+ .identity-column{position:sticky;top:88px}
+ .feed-profile{padding:0 18px 20px;text-align:left;width:100%;overflow:hidden;color:var(--ink)}
+ .feed-profile:before{content:"";display:block;height:84px;margin:0 -18px -30px;background:#1d382e url(wafer.svg) 145% 38%/95% auto no-repeat}
+ .feed-profile .avatar{width:64px;height:64px;min-width:64px;border:4px solid white;margin-bottom:8px;font-size:19px}
+ .feed-profile strong{display:block;font:700 21px/1.18 "Space Grotesk",sans-serif;letter-spacing:-.03em}
+ .feed-profile span:not(.avatar),.peer-name span,.conversation-link span{display:block;font-size:13px;line-height:1.4;color:#536357;font-weight:400;margin-top:5px}
+ .feed-links{display:flex;gap:12px;padding:9px 0;border-bottom:1px solid #d6dfd3;margin:0 8px}
+ .feed-links button,.my-topics button{font-size:14px;padding:7px 0;text-align:left;max-width:100%;overflow-wrap:anywhere}
+ .my-topics{padding:18px 8px}
+ .my-topics button{display:block;font-weight:500}
+ .stream.home aside h2{font:700 18px/1.25 "Space Grotesk",sans-serif;letter-spacing:-.025em;margin:0 0 10px}
+ .community-column section{padding:18px;margin-bottom:16px}
+ .peer,.deep-links button{display:flex;align-items:center;gap:9px;padding:10px 0;width:100%;font-size:14px;color:#34483a}
+ .peer .avatar{width:35px;height:35px;min-width:35px;font-size:13px}
+ .peer-name,.conversation-link{min-width:0;text-align:left;flex:1;padding:0;border-radius:0;font-size:14px;color:#202a24;overflow-wrap:anywhere}
+ .peer-name span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:2px}
+ .peer [data-action=follow]{font-size:12px;flex:none;padding:4px 8px}
+ .community-column section>button:not(.conversation-link){padding-left:0}
+ .conversation-link{width:100%;border-top:1px solid var(--line);padding:10px 0}
+ .deep-links .mobile-mark{display:block;width:18px;height:18px}
+ .stream.home .inbox-pages:empty{display:none}
+ .home .grid .entry:has(.latest-reply){background:white}
+ .stream.home .grid .wire .story>a{padding:0}
+ .member-tools,.member-tools+.library{max-width:720px;margin:auto}
+}
+@media(min-width:701px) and (max-width:1099px){
+ .stream.home{grid-template-columns:minmax(0,1fr) minmax(220px,30%)}
+ .identity-column{display:none}
+ .community-column section{padding:14px}
+ .peer{display:grid;grid-template-columns:auto minmax(0,1fr)}
+ .peer [data-action=follow]{grid-column:2;justify-self:start}
+ nav:not(:empty) button:is([data-id=Home],[data-id=Inbox],[data-id=Network],[data-id=Saved],.all-menu){padding:0 9px}
+}
+@media(min-width:701px) and (max-width:920px){
+ nav:not(:empty) button .full-label{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
+ nav:not(:empty) button{min-width:48px}
+ .home .feedtools.discover-tabs{gap:12px}
+ .home .feedtools button{font-size:13px}
+ .home .compose-options{margin-left:0}
+ .stream.home .grid article.entry,.home .grid .wire article.story,.home .feedhead{padding:15px}
+}
