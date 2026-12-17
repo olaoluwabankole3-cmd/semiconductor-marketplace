@@ -103,6 +103,7 @@ nav .dock-post,.home .post-kind{display:none}
  body:has(nav:not(:empty)) header>a{position:fixed;left:3vw;top:28px;z-index:6}
  body:has(nav:not(:empty)) header>a img{width:min(145px,17vw)}
  body:has(nav:not(:empty)) #account :is(a,button){color:var(--forest)}
+ body:has(nav:not(:empty)) #account button[data-action=updates]{background:#e6efdf;color:#183e32}
  main:has(nav:not(:empty)){width:min(840px,100% - 2 * var(--space));margin:20px auto 0;padding-bottom:64px}
  nav:not(:empty){position:fixed;inset:0 auto 0 0;width:var(--rail);height:100dvh;max-height:none;display:flex;flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:2px;background:var(--forest);border:none;border-radius:0;overflow:auto;padding:94px 18px 0 0;margin:0;box-shadow:none}
  nav:not(:empty):before{content:"";position:fixed;top:0;left:0;width:var(--rail);height:88px;background:var(--forest);z-index:1}
