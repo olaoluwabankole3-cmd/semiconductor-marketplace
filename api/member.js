@@ -63,6 +63,21 @@ module.exports = async (req,res) => {
       const state=await db('rpc/sage_inbox_status','POST',{peer:b.peer||null,subscribe:false});
       return ok({...state,...(b.connect===true?{connection:inbox.connection(cfg,uid)}:{})});
     }
+    if(b.action==='publishLogic'){
+      const record=require('../app/logic.js').record(b.key,b.gates);
+      if(!record)return send(400,'Test every input combination before publishing.');
+      const details=c.field(b.details,500,10);
+      if(!await c.rate(req,cfg,'login',8,'logic-publish'))return send(429,'Wait before publishing another circuit.');
+      await db('entries','POST',{...record,details});
+      return ok();
+    }
+    if(b.action==='passport'){
+      if(!c.uuid.test(b.id)||!Number.isSafeInteger(b.skip)||b.skip<0||b.skip>12000)return send(400,'Invalid passport.');
+      const query=new URLSearchParams({select:'id,kind,title,details,snippet,created_at',owner:'eq.'+b.id,
+        kind:'eq.Portfolio',closed:'eq.false',review_hold:'eq.false',snippet:'like.SAGE/1 *',order:'created_at.desc,id.desc',limit:13,offset:b.skip});
+      const rows=await db('entries?'+query);
+      return ok({items:rows.slice(0,12).filter(require('../app/logic.js').inspect),more:rows.length>12});
+    }
     if(b.action==='storyThreads'){
       if(!Array.isArray(b.links)||!b.links.length||b.links.length>28||b.links.some(v=>typeof v!=='string'||v.length>500||!v.startsWith('https://')))
         return send(400,'Invalid news links.');
