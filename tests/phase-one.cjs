@@ -12,7 +12,7 @@ const origin='https://test.invalid';
   const errors=[];
   page.setDefaultTimeout(2800);
   page.on('pageerror',e=>errors.push(e.message));
-  let enrollment=true,circuit;
+  let enrollment=true,circuit,entered=false;
   let user=null,seq=0,fresh=false,ws,joined=false;
   const wake=()=>{seq++;fresh=true;ws.send(JSON.stringify({topic:'realtime:test',event:'broadcast',payload:{event:'refresh'}}));};
   await page.routeWebSocket('**/realtime/v1/websocket*',socket=>{
@@ -49,7 +49,13 @@ const origin='https://test.invalid';
        circuit={...require(process.cwd()+'/app/logic.js').record(b.key,b.gates),id:'testlogic',owner:'me',details:b.details};
        return route.fulfill({json:{}});
       }
-      if(b.action==='passport')return route.fulfill({json:{items:circuit?[circuit]:[]}});
+      const solved=[{key:'alarm',id:'testlogic',gates:2}];
+      if(b.action==='passport')return route.fulfill({json:{items:circuit?[circuit]:[],progress:{solved,level:'I'}}});
+      if(b.action==='arena'){
+       if(b.op==='enter')entered=true;
+       if(b.op==='list')return route.fulfill({json:{eligible:true,rounds:[{id:'example',sponsor:'other',name:'Example lab',task:'equal',offer:'Portfolio feedback',ends:'2027-01-01'}]}});
+       return route.fulfill({json:{entered,solved,task:b.room==='relay'?'sum':'alarm',open:[],total:Number(entered),ranked:entered?[{members:[{name:'QA Member',member:'me'}],gates:2,rank:1}]:[]}});
+      }
       if(b.action==='storyThreads')return route.fulfill({json:{items:[{id:'existing',link:'https://example.org/fab'}]}});
       if(b.action==='updates')return route.fulfill({json:{events:['Reply','Repost','Helpful'].map(kind=>({kind,id:'existing',title:'Chip news',fresh:true,name:'Peer',at_time:new Date().toISOString()}))}});
       if(b.action==='inboxStatus')return route.fulfill({json:{
@@ -162,6 +168,14 @@ const origin='https://test.invalid';
    await page.fill('dialog [name=details]','Invert mute before combining signals.');
    await check('logic review');await click('form[data-action=publishLogic] button.primary');
    await click('.profile-intro [data-action=passport]');await check('passport');
+   await click('dialog [data-action=competitions]');await check('competitions');
+   await click('[data-action=hostForm]');await check('company opportunity');
+   await click('dialog [data-action=competitions]');
+   await click('[data-action=board][data-id=relay]');await check('team');
+   await click('dialog [data-action=competitions]');
+   await click('[data-action=board][data-id=alarm]');
+   await click('[data-action=enterRound]');await page.waitForSelector('.standing');await check('standings');
+   await click('#dismiss');await click('.profile-intro [data-action=passport]');
    await click('dialog [data-action=inspectLogic]');await check('chip dna');
    await click('dialog [data-action=toggleLogic]');
    await page.waitForSelector('.logic-stack [aria-live] b:has-text("1")');await click('#dismiss');

@@ -71,3 +71,12 @@ test('mission checks run on server and ignore forged ownership and results',asyn
  await s.call(member,{action:'passport',id,skip:0},200);
  assert.ok(s.calls.at(-1).url.includes('owner=eq.'+id));
 });
+test('competition routes reject unauthenticated and forged entries',async t=>{
+ const s=setup(t),body={action:'arena',op:'enter',room:'sum',project:id};
+ s.valid=false;await s.call(member,body,401);
+ s.valid=true;await s.call(member,{...body,partner:id},400);
+ await s.call(member,{...body,room:'bad'},400);
+ await s.call(member,{...body,op:'host',offer:'cash',task:'sum'},400);
+ await s.call(member,body,400);
+ assert.ok(!s.calls.some(r=>r.url.includes('rpc/sage_logic_arena')));
+});

@@ -1147,7 +1147,7 @@ async function start(){
  if(supportRequested){supportRequested=false;await support();}
 }
 async function act(action,id,data){
- if(!tour&&typeof missionUI!=='undefined'&&['missions','passport','passportPage','buildLogic','addGate','undoGate','publishLogic','inspectLogic','toggleLogic'].includes(action))return missionUI.handle(action,id,data);
+ if(!tour&&typeof missionUI!=='undefined'&&['competitions','board','arenaProfile','hostForm','hostRound','endRound','leaveRound','enterRound','missions','passport','passportPage','buildLogic','addGate','undoGate','publishLogic','inspectLogic','toggleLogic'].includes(action))return missionUI.handle(action,id,data);
  switch(action){
  case 'feedReply':{
    if(!data.message.trim())return notice('Write a comment first.');

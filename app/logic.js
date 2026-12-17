@@ -4,7 +4,9 @@
  const missions=[
   {key:'alarm',title:'Sensor alarm',pins:'AB',limit:2,brief:'Sound the alarm when sensor A is high and mute B is low.',hint:'Invert the mute signal first. Combine it with the sensor.',target:'0010'},
   {key:'mux',title:'Two-way selector',pins:'ABS',limit:4,brief:'Route A to the output when S is 0. Route B when S is 1.',hint:'Make one path for each input. Enable opposite paths with S and its inverse, then merge them.',target:'00011011'},
-  {key:'carry',title:'Carry detector',pins:'ABC',limit:5,brief:'Set the carry bit when at least two of A, B and C are high.',hint:'Test the three possible pairs. Any matching pair should set the output.',target:'00010111'}
+  {key:'carry',title:'Carry detector',pins:'ABC',limit:5,brief:'Set the carry bit when at least two of A, B and C are high.',hint:'Test the three possible pairs. Any matching pair should set the output.',target:'00010111'},
+  {key:'sum',title:'Sum bit',pins:'ABC',limit:5,brief:'Build the sum output of a full adder. Set Y when exactly one or three inputs are high.',hint:'XOR checks whether two bits differ. Apply it again to include the third bit.',target:'01101001'},
+  {key:'equal',title:'Two-bit comparator',pins:'ABCD',limit:6,brief:'Set Y when the two-bit numbers AB and CD are equal.',hint:'Look for a difference in either bit position. Invert that result.',target:'1000010000100001'}
  ];
  const ops={AND:(a,b)=>a&b,OR:(a,b)=>a|b,XOR:(a,b)=>a^b,NOT:a=>1-a,NAND:(a,b)=>1-(a&b)};
  function simulate(key,gates){
