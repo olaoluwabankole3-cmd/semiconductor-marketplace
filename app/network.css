@@ -355,3 +355,7 @@ nav .dock-post,.home .post-kind{display:none}
 .guide .tour-actions button{min-height:44px}
 .tour-map{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:6px;margin:14px 0}
 .tour-map button{text-align:left;background:#eff4ec;border-radius:8px;min-height:44px}
+
+.study-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#e7efdf;border-left:3px solid var(--forest);color:var(--forest);margin:0 0 14px;padding:5px 14px;font-size:.9rem;font-weight:600}
+.study-bar button{min-height:44px;color:var(--forest);text-decoration:underline;text-underline-offset:4px}
+@media(max-width:470px){.study-bar{padding:5px 9px;font-size:.82rem}.study-bar button{font-size:.82rem;padding:4px;min-width:100px}}

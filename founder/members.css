@@ -54,3 +54,13 @@
 #ticket-list details{padding:12px;background:#eef3ea;border-radius:9px;margin:12px 0}
 #ticket-list summary{font-weight:600;cursor:pointer;min-height:38px}
 #ticket-list img{display:block;max-width:100%}
+
+#study{border-block:1px solid var(--line);padding:18px 0;margin:18px 0}
+#study-totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(124px,100%),1fr));gap:9px;margin:15px 0}
+#study-totals div{background:#eef3ea;color:#304f40;padding:14px;font-size:.86rem;border-radius:10px}
+#study-totals strong{display:block;font-size:1.7rem}
+#study textarea{width:100%;padding:12px;font:inherit;border:1px solid var(--line);border-radius:8px;margin:12px 0}
+#study-notes article{padding:14px 0;border-top:1px solid var(--line)}
+#study-notes p{white-space:pre-line}
+#study .access-row{flex-wrap:wrap;gap:8px}
+#study details{margin-top:10px}
