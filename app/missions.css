@@ -24,3 +24,9 @@
 .identity-column .feed-links button:last-child{grid-column:1/-1}
 .identity-column .feed-links button:nth-child(3){grid-column:1/-1}
 .silicon .logic-stack .logic-pins{display:flex}
+.silicon .standing{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px}
+.silicon .standing button{max-width:100%;white-space:normal;overflow-wrap:anywhere;padding:6px 9px}
+.silicon .standing strong{font:600 16px monospace;color:#456543}
+.silicon .standing b{font-size:13px}
+.silicon .host-check{width:20px;height:20px;vertical-align:middle}
+.silicon .logic-stack div{overflow-wrap:anywhere}
