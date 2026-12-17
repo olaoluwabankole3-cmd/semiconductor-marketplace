@@ -320,6 +320,46 @@ function initialGoal(){
  return Object.hasOwn(goals,role)?role:'Explore';
 }
 let invitedGoal=initialGoal();
+const studyTasks={
+ Source:['Marketplace','Find a supplier','Open Suppliers and filter by a technical area. Can you tell what a supplier delivers and how to contact them? Stop before sending a message.'],
+ Design:['Profile','Build a portfolio entry','Open Add project and enter a sample title and your contribution. Check what else the editor asks for, then close without publishing.'],
+ Teach:['Academy','Draft a lesson','Open the course editor. Find where to set the level, prerequisites and first lesson. Close without publishing.'],
+ Learn:['Academy','Choose an exercise','Find a learning resource, save it and check that you can find it again in Saved. You can remove it afterward.'],
+ Supply:['Industry','Describe a capability','Open List supplier and find where to specify capacity, region and order minimum. Close without publishing.'],
+ Careers:['Careers','Find a remote role','Filter for remote work. Check how to save a role and where to track applications. Do not submit an application.'],
+ Hire:['Careers','Draft a role','Open Post role. Locate the workplace and compensation fields and check how candidates would apply. Close without publishing.'],
+ Explore:['Network','Find a peer','Search for a semiconductor specialty. Open a profile and find how to start a conversation. Stop before sending anything.']
+};
+let studyKey=!tour&&typeof location!=='undefined'?new URLSearchParams((location.hash||'').slice(1)).get('study'):null;
+function studyBar(){
+ if(tour||!me?.profile||me.admin)return '';
+ const current=me.study;
+ if(!current?.active&&!studyKey)return '';
+ const label=current?.active?(current.outcome?'Response saved':studyTasks[current.track][1]):'Optional founding member study';
+ return '<div class="study-bar"><span>'+esc(label)+'</span>'+btn('studyOpen',current?.active?(current.outcome?'Review response':'Task & feedback'):'View invitation')+'</div>';
+}
+function studyPanel(){
+ const state=me.study;
+ if(!state?.active){
+  if(!studyKey)return;
+  const role=Object.hasOwn(studyTasks,invitedGoal)&&invitedGoal!=='Explore'?invitedGoal:me.profile.goal;
+  openEditor('<small>Founding member study</small><h2>Try one task</h2><p>Choose a task, try it in SAGE and tell us where you got stuck. You can use SAGE without joining.</p>'+
+   '<p>Your task, device choice, rating and feedback are stored with your account. The founder sees answers without account names. Comments could identify you. Only group totals are prepared for investors. Withdraw here to remove your study record.</p>'+
+   form('studyJoin','<label>Task'+choice('track','Task',Object.entries(studyTasks).map(([key,t])=>[key,t[1]]),role)+'</label>'+
+   '<label class="consent"><input type="checkbox" name="consent" value="yes" required> I agree to participate and share my feedback as described.</label>','Join study')+btn('studyDismiss','Continue without joining'));
+  return;
+ }
+ const [dest,title,note]=studyTasks[state.track];
+ openEditor('<small>Founding member study · '+esc(dest)+'</small><h2>'+esc(title)+'</h2><p>'+esc(note)+'</p>'+
+  btn('studyTry','Open '+dest+' →')+'<p>Return using Task & feedback above the page. If there are no matching listings, choose Blocked.</p>'+
+  form('studyAnswer','<label>How far did you get?'+choice('outcome','Task result',[['','Choose a result'],'Completed','Partial','Blocked'],state.outcome)+'</label>'+
+   '<div class="hub-pair"><label>Device'+choice('device','Device',[['','Choose device'],'Phone','Tablet','Computer'],state.device)+'</label>'+
+   '<label>Ease of use'+choice('ease','Ease of use',[['','Choose rating'],['1','1 · Very difficult'],['2','2 · Difficult'],['3','3 · Neutral'],['4','4 · Easy'],['5','5 · Very easy']],String(state.ease))+'</label></div>'+
+   field('note','What helped or got in the way? Leave out names, contact details and private designs.',600,0,state.note||'','area'),state.outcome?'Update feedback':'Save feedback')+
+  '<details class="sessions"><summary>Leave study</summary><p>This removes your study answers. Your account and other SAGE activity stay intact.</p>'+btn('studyLeave','Withdraw and delete feedback')+'</details>');
+ for(const el of document.querySelectorAll('dialog [data-action=studyAnswer] select'))el.required=true;
+}
+
 const stops=[
  ['Home','Community','Follow a designer or open a discussion on a brief.'],
  ['Marketplace','Find a brief','Send a sample proposal to the sensor interface team.'],
@@ -1023,7 +1063,7 @@ async function render(){
  const heading=home?'':'<div class="section-head '+(profile?'profile-head cover-'+(covers.includes(p.cover)?p.cover:'wafer'):'')+'">'+(p?face(p):'')+'<div class="identity"><h1>'+esc(title)+'</h1><p>'+esc(profile?p.headline:sections[section])+'</p></div><div class="section-actions">'+action+'</div></div>';
  const shelf=resourceShelf();
  const body=home?community(rows,spotlight):rows.map(profile?projectTile:card).join('')||(!shelf?empty():'');
- view.innerHTML=(tour?guide():'')+heading+
+ view.innerHTML=(tour?guide():studyBar())+heading+
  (home?'<div class="stream home"><div>'+overview()+feedTools():'')+
  (p?professionalProfile(p,owner===me.uid):'')+
  searchBar()+supplierSheet(rows)+'<div class="grid'+(profile?' project-gallery':'')+'">'+body+'</div>'+
@@ -1052,6 +1092,9 @@ async function start(){
      history.replaceState(null,'','/app/');
    }
    await render();startInbox();
+   if(studyKey&&typeof history!=='undefined')history.replaceState(null,'','/app/');
+   if(studyKey&&(me.study?.active||me.admin))studyKey=null;
+   if(studyKey&&!me.admin&&!supportRequested)studyPanel();
  }
  if(supportRequested){supportRequested=false;await support();}
 }
@@ -1151,6 +1194,18 @@ async function act(action,id,data){
  case 'like':case 'unlike':case 'follow':case 'unfollow':{
    const y=window.scrollY;await api(action,{id});await render();window.scrollTo(0,y);return;
  }
+ case 'studyOpen':return studyPanel();
+ case 'studyDismiss':studyKey=null;modal.close();return render();
+ case 'studyJoin':
+   me.study=await api('study',{op:'join',invite:studyKey,track:data.track,consent:data.consent});
+   studyKey=null;await render();return studyPanel();
+ case 'studyTry':modal.close();return act('tab',studyTasks[me.study.track][0]);
+ case 'studyAnswer':
+   me.study=await api('study',{op:'answer',outcome:data.outcome,device:data.device,ease:Number(data.ease),note:data.note});
+   modal.close();pendingConfirmation='Feedback saved. Thank you for testing SAGE.';return render();
+ case 'studyLeave':
+   if(!confirm('Permanently remove your study response and leave the study?'))return;
+   me.study=await api('study',{op:'leave'});studyKey=null;modal.close();pendingConfirmation='Study response removed.';return render();
  case 'tourMap':
    if(!tour)return;
    return openEditor('<h2>Explore SAGE</h2><p>Fictional members and listings. Changes stay in this tab and reset when you reload.</p><div class="tour-map">'+
@@ -1168,7 +1223,7 @@ async function act(action,id,data){
  case 'reportEntry':await api('reportEntry',{id,message:data.message});modal.close();return;
  case 'logoutAll':
    if(!confirm('Sign out on all devices and discard unsaved drafts?'))return;
-   await api('logoutAll');invitedGoal='Explore';gate();notice('Signed out on all devices.');return;
+   await api('logoutAll');studyKey=null;invitedGoal='Explore';gate();notice('Signed out on all devices.');return;
  case 'restart':return location.reload();
  case 'help':return support();
  case 'request':await api('request',data);return support();
@@ -1194,7 +1249,7 @@ async function act(action,id,data){
  case 'gate':history.replaceState(null,'','/app/');return gate();
  case 'login':await api(action,data);history.replaceState(null,'','/app/');return start();
  case 'activate':{const r=await api(action,data);gate();return notice(r.message);}
- case 'logout':invitedGoal='Explore';try{await api(action);}finally{gate();}return;
+ case 'logout':studyKey=null;invitedGoal='Explore';try{await api(action);}finally{gate();}return;
  case 'companyEditor':return openEditor(companyForm(me.company));
  case 'mine':filters={mine:true};section='Home';offset=0;break;
  case 'companyPosts':filters={companyId:id};section='Home';offset=0;break;

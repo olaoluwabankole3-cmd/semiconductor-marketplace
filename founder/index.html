@@ -17,8 +17,23 @@
  <div class="access-top"><div><div class="overline">MEMBER BETA</div><h2 id="member-title">Member access</h2></div>
  <button type="button" id="copy-activation">Copy signup link</button></div>
  <p>Anyone with the signup link can join using an email or username. Review accounts and revoke access below. These accounts do not have verified email addresses.</p>
+ <section id="study" aria-labelledby="study-title">
+ <h3 id="study-title">Founding member study</h3>
+ <p>Anyone with the current study link and a member account can opt in until the group fills. Pausing only stops new study enrollments. General signup stays open.</p>
+ <div class="access-row"><strong id="study-status" role="status"></strong><button id="study-refresh" type="button">Refresh results</button></div>
+ <div id="study-panel" hidden>
+ <div id="study-totals"></div>
+ <div class="access-row"><button type="button" id="study-toggle">Pause enrollment</button><button type="button" id="study-rotate">Replace link</button></div>
+ <details><summary>Private usability feedback</summary>
+ <label>Show responses<select id="study-filter"><option value="">All results</option><option>Blocked</option><option>Partial</option><option>Completed</option></select></label>
+ <div id="study-notes"></div></details>
+ <details><summary>Investor summary · totals only</summary>
+ <textarea aria-label="Aggregate study results" id="study-summary" rows="7" readonly></textarea>
+ <button type="button" id="study-copy">Copy summary</button></details>
+ </div>
+ </section>
  <details><summary>Founding member invitation drafts</summary>
- <label>Audience<select id="pilot-role"><option value="Source">Buyer / design lead</option><option value="Design">Designer / verification engineer</option><option value="Teach">Educator</option><option value="Supply">Company representative</option></select></label>
+ <label>Audience<select id="pilot-role"><option value="Source">Buyer / design lead</option><option value="Design">Designer / verification engineer</option><option value="Teach">Educator</option><option value="Supply">Company representative</option><option value="Learn">Learner</option><option value="Careers">Job seeker</option><option value="Hire">Hiring manager</option><option value="Explore">Community member</option></select></label>
  <label>Invitation draft<textarea rows="10" id="pilot-message"></textarea></label>
  <p>Edits stay on this page until you switch audiences, sign out or reload.</p>
  <button type="button" id="copy-pilot">Copy draft</button><p id="pilot-note" role="status"></p></details>

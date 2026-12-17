@@ -20,6 +20,12 @@ const c=require("../lib/intake-server.cjs");module.exports=async(req,res)=>{if(r
    "Access was unchanged. Refresh the list and check the current status."});
  return c.send(res,200,{ok:true});
 }
+if(b.action==="study"){
+ if(!['overview','pause','resume','rotate'].includes(b.op))return c.send(res,400,{message:"Choose a study action."});
+ const r=await c.request(cfg,'/rest/v1/rpc/sage_study',{method:'POST',data:{op:b.op,payload:{}}});
+ if(!r.ok||!r.data||!Array.isArray(r.data.results))throw Error();
+ return c.send(res,200,r.data);
+}
 if(b.action==="reviewEntry"){
  if(!c.uuid.test(b.ticket)||typeof b.hold!=="boolean")return c.send(res,400,{message:"Choose a reported item and decision."});
  const result=await c.request(cfg,"/rest/v1/rpc/sage_review_entry",{method:"POST",data:{ticket:b.ticket,hold:b.hold}});

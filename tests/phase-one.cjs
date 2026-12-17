@@ -12,6 +12,7 @@ const origin='https://test.invalid';
   const errors=[];
   page.setDefaultTimeout(2800);
   page.on('pageerror',e=>errors.push(e.message));
+  let enrollment=true;
   let user=null,seq=0,fresh=false,ws,joined=false;
   const wake=()=>{seq++;fresh=true;ws.send(JSON.stringify({topic:'realtime:test',event:'broadcast',payload:{event:'refresh'}}));};
   await page.routeWebSocket('**/realtime/v1/websocket*',socket=>{
@@ -28,11 +29,22 @@ const origin='https://test.invalid';
     if(url.pathname==='/api/intake')return route.fulfill({json:{open:false}});
     if(url.pathname==='/api/founder'){
       const b=route.request().postDataJSON();
+      if(b.action==='study'){
+       if(b.op==='pause')enrollment=false;
+       if(b.op==='resume')enrollment=true;
+       return route.fulfill({json:{capacity:20,invite:'sample-invite',accepting:enrollment,results:[{track:'Design',device:'Phone',outcome:'Blocked',ease:2,note:'Private test note'}]}});
+      }
       const item={id:'sample',case_member:'Case user',reported_entry:'reported',topic:'Report abuse',message:'Review this example.',created_at:new Date().toISOString(),status:'Open',entry:{kind:'Post',title:'Example item',details:'Fictional post for founder review.'}};
       return route.fulfill({json:{authenticated:true,items:[item],members:[],records:[],more:false}});
     }
     if(url.pathname==='/api/member'){
       const b=route.request().postDataJSON();
+      if(b.action==='study'){
+       if(b.op==='join')user.study={active:true,track:b.track};
+       if(b.op==='answer')Object.assign(user.study,b);
+       if(b.op==='leave')user.study={active:false};
+       return route.fulfill({json:user.study});
+      }
       if(b.action==='inboxStatus')return route.fulfill({json:{
        dmUnread:Number(fresh),incoming:fresh?String(seq):null,latest:seq?String(seq):null,thread:b.peer?String(seq):null,
        connection:{url:'wss://test.invalid/realtime/v1/websocket',topic:'test',key:'dummy'}
@@ -213,11 +225,31 @@ const origin='https://test.invalid';
    await open('Network');await click('[data-action=dm]');
    await page.fill('dialog textarea','Sample direct message');await click('dialog form button.primary');
    await page.waitForSelector('.direct-log .bubble');await check('direct reply');await click('#dismiss');
+   user.admin=false;
+   await page.goto(origin+'/app/index.html?join=1&role=Design#study=sample-invite');
+   await page.waitForSelector('dialog [name=consent]');await check('study consent');
+   assert.equal(await page.inputValue('dialog [name=track]'),'Design');
+   await page.check('dialog [name=consent]');await click('[data-action=studyJoin] button.primary');
+   await click('[data-action=studyTry]');await page.waitForSelector('.profile-head');
+   await click('.study-bar button');await page.selectOption('dialog [name=outcome]','Partial');
+   await page.selectOption('dialog [name=device]','Phone');await page.selectOption('dialog [name=ease]','3');
+   await page.fill('dialog [name=note]','Fictional response');await check('study feedback');
+   await click('[data-action=studyAnswer] button.primary');await page.waitForSelector('.study-bar:has-text("Response saved")');
+   await page.goto(origin+'/app/index.html');await click('.study-bar button');
+   assert.equal(await page.inputValue('dialog [name=note]'),'Fictional response');
+   await click('.sessions summary');page.once('dialog',d=>d.accept());await click('[data-action=studyLeave]');
+   await page.waitForSelector('.study-bar',{state:'detached'});
    await page.goto(origin+'/app/index.html?help=1');
    await page.waitForSelector('dialog [name=topic]');await check('support');
    await click('.sessions summary');await check('account security');
    page.once('dialog',d=>d.accept());await click('[data-action=logoutAll]');await page.waitForSelector('[name=email]');
    await page.goto(origin+'/founder/index.html');
+   await click('#study summary:has-text("Private usability")');await page.waitForSelector('#study-notes article');
+   await click('#study summary:has-text("Investor summary")');
+   assert.doesNotMatch(await page.inputValue('#study-summary'),/Private test note/);
+   assert.match(await page.inputValue('#pilot-message'),/#study=sample-invite/);
+   await check('study results');await click('#study-toggle');await page.waitForSelector('#study-toggle:has-text("Resume")');
+   assert.equal(await page.inputValue('#pilot-message'),'');
    await click('#ticket-list summary');await check('reported content');
    page.once('dialog',d=>d.accept());await click('#ticket-list details button');
    await page.waitForSelector('#ticket-list button:has-text("Restore to discovery")');

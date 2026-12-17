@@ -91,9 +91,15 @@ module.exports = async (req,res) => {
       await db('companies','POST',company,'resolution=merge-duplicates');
       return ok();
     }
+    if(b.action==='study'){
+      const payload=require('../lib/study.cjs').input(b);
+      if(!payload)return send(400,'Check your study choices and consent.');
+      const result=await db('rpc/sage_study','POST',{op:b.op,payload});
+      return result?ok(result):send(409,'Study unavailable. Enrollment may be closed or the link may have changed. Your SAGE account is unaffected.');
+    }
     if(b.action==='state'){
-      const [company,me,admin]=await Promise.all([db("companies?id=eq."+uid),db('profiles?id=eq.'+uid),c.access(cfg,t,true)]);
-      return ok({uid,company:company[0],profile:me[0],admin});
+      const [company,me,admin,study]=await Promise.all([db("companies?id=eq."+uid),db('profiles?id=eq.'+uid),c.access(cfg,t,true),db('rpc/sage_study','POST',{op:'state',payload:{}}).catch(()=>null)]);
+      return ok({uid,company:company[0],profile:me[0],admin,study});
     }
     const projectFields=()=>({
       contribution:c.field(b.contribution??'',140),tooling:c.field(b.tooling??'',180),outcome:c.field(b.outcome??'',400)
