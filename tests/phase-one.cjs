@@ -16,6 +16,7 @@ const origin='https://test.invalid';
   await page.route('**/*',async route=>{
     const url=new URL(route.request().url());
     if(url.origin!==origin)return route.abort();
+    if(url.pathname==='/api/wire')return route.fulfill({json:{items:[{title:'Test chip design',url:'https://example.org/',source:'Test publisher',topic:'Design',date:'2026-12-15'}]}});
     if(url.pathname==='/api/founder')return route.fulfill({json:{authenticated:false}});
     if(url.pathname==='/api/member'){
       const b=route.request().postDataJSON();
@@ -50,8 +51,12 @@ const origin='https://test.invalid';
    await click('form button.primary');await page.waitForSelector('[name=skills]');
    await check('onboarding');await page.fill('[name=name]','QA Member');
    await page.fill('[name=headline]','Verification engineer');await click('[data-action=skill]');
-   await click('form button.primary');await click('#view [data-id=Home]');
-   await page.waitForSelector('.home');await check('home');
+   await click('form button.primary');
+   await page.waitForSelector('.home .story h3');await check('home');
+   assert.doesNotMatch(await page.innerText('#view'),/Welcome,/);
+   await click('[data-action=discussStory]');
+   assert.equal(await page.inputValue('dialog [name=link]'),'https://example.org/');
+   await click('#dismiss');
    if(width<=700){
     const layout=await page.evaluate(()=>({
      feed:document.querySelector('.feedhead').getBoundingClientRect().bottom,
@@ -83,6 +88,9 @@ const origin='https://test.invalid';
    await click('#dismiss');await click('[data-action=thread]');
    assert.equal(await page.inputValue('dialog textarea'),'Draft text');await check('thread');
    await click('#dismiss');
+   await open('Network');await click('[data-action=dm]');
+   await page.fill('dialog textarea','Sample direct message');await click('dialog form button.primary');
+   await page.waitForSelector('.direct-log .bubble');await check('direct reply');await click('#dismiss');
    await page.goto(origin+'/founder/index.html');
    await page.evaluate(()=>{document.querySelector('#dashboard').hidden=false;document.querySelector('#scenario').open=true;});
    await check('founder scenario');

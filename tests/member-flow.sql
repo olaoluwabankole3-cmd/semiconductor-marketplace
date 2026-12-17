@@ -25,6 +25,19 @@ begin
   insert into public.profiles(name,headline,skills) values('QA','Disposable test','RTL');
  end loop;
  perform set_config('request.jwt.claims',buyer,true);
+ if public.sage_direct('send',auth.uid(),'Test',0) is not null then raise exception 'self contact';end if;
+ if (public.sage_direct('send',(engineer::jsonb->>'sub')::uuid,'Test request',0)->>'waiting')::boolean is not true then raise exception 'introduction';end if;
+ if public.sage_direct('send',(engineer::jsonb->>'sub')::uuid,'Repeat',0) is not null then raise exception 'repeat';end if;
+ perform set_config('request.jwt.claims',other,true);
+ if jsonb_array_length(public.sage_direct('list',null,null,0))<>0 or jsonb_array_length(public.sage_direct('open',(buyer::jsonb->>'sub')::uuid,null,0)->'rows')<>0 then raise exception 'private message exposed';end if;
+ perform set_config('request.jwt.claims',engineer,true);
+ if (public.sage_center(true)->>'dmUnread')::int is distinct from 1 then raise exception 'dm notification';end if;
+ if public.sage_direct('open',(buyer::jsonb->>'sub')::uuid,null,0)->'rows'->0->>'body' is distinct from 'Test request' then raise exception 'read';end if;
+ if (public.sage_center(false)->>'dmUnread')::int is distinct from 0 then raise exception 'mark read';end if;
+ if jsonb_array_length(public.sage_direct('send',(buyer::jsonb->>'sub')::uuid,'Hello',0)->'rows') is distinct from 2 then raise exception 'reply';end if;
+ perform public.sage_direct('block',(buyer::jsonb->>'sub')::uuid,null,0);
+ perform set_config('request.jwt.claims',buyer,true);
+ if public.sage_direct('send',(engineer::jsonb->>'sub')::uuid,'Blocked',0) is not null then raise exception 'block';end if;
  insert into public.entries(kind,title,details) values('Request','Brief','Test only brief') returning id into brief;
  insert into public.entries(kind,title,details) values('Careers','Role','Test only role') returning id into job;
  insert into public.entries(kind,title,details,lessons) values('Academy','Course','Test only course',array['Test lesson one here','Test lesson two here']) returning id into course_id;
@@ -65,5 +78,5 @@ begin
  if jsonb_array_length(public.sage_activity()->'conversations')<>1 then raise exception 'unrelated alerts';end if;
  if exists(select from public.replies where proposal=bid) or not exists(select from public.proposals where id=second_bid and stage='Declined') then raise exception 'losing bidder';end if;
 end $checks$;
-select '3 actors, bids, revisions, completion, privacy, course, applicant, alerts, receipts, founder boundary passed' as checks;
+select '3 actors, direct requests, privacy, blocks, bids, revisions, completion, privacy, course, applicant, alerts, receipts, founder boundary passed' as checks;
 rollback;

@@ -54,7 +54,7 @@ module.exports = async (req,res) => {
       else return send(400,'Invalid progress.');
       return ok();
     }
-    if(b.action==='updates')return ok(await db(b.summary===true?'rpc/member_center':'rpc/sage_activity','POST',{}));
+    if(b.action==='updates')return ok(await db('rpc/sage_center','POST',{detailed:b.summary!==true}));
     if(b.action==='seen'){
       if(typeof b.asof!=='string'||!Number.isFinite(Date.parse(b.asof)))return send(400,'Invalid time.');
       await db('rpc/see_activity','POST',{until_at:b.asof});return ok();
@@ -103,6 +103,10 @@ module.exports = async (req,res) => {
     if(b.action==='browse'){
       const {view,owner,offset=0}=b;
       if(!Number.isSafeInteger(offset)||offset<0||offset>100000||(owner&&!c.uuid.test(owner)))return send(400,'Invalid page.');
+      if(view==='Inbox'&&b.direct===true){
+        const [rows,counts]=await Promise.all([db('rpc/sage_direct','POST',{mode:'list',peer:null,content:null,skip_rows:offset}),db('rpc/sage_center','POST',{detailed:false})]);
+        return ok({rows:rows.slice(0,12),more:rows.length>12,counts});
+      }
       const params=new URLSearchParams({order:'created_at.desc,id.desc',limit:'13',offset});
       let table='entries';
       if(view==='Network'){
@@ -159,7 +163,7 @@ module.exports = async (req,res) => {
         const columns=view==='Network'?['name','skills','headline','bio','location','availability']:view==='Companies'?['name','specialty','description']:['title','details'];
         params.set('or','('+columns.map(k=>k+'.ilike.*'+term+'*').join(',')+')');
       }
-      const [rows,counts,spotlight]=await Promise.all([db(table+'?'+params),db('rpc/member_center','POST',{}),view==='Home'?db('rpc/member_spotlight','POST',{}):null]);
+      const [rows,counts,spotlight]=await Promise.all([db(table+'?'+params),db('rpc/sage_center','POST',{detailed:false}),view==='Home'?db('rpc/member_spotlight','POST',{}):null]);
       return ok({counts,spotlight,rows:rows.slice(0,12),more:rows.length>12});
     }
     if(b.action==='publish'&&kinds.includes(b.kind)){
@@ -202,6 +206,14 @@ module.exports = async (req,res) => {
         await db('tracking','POST',{member:uid,entry:b.id,status:b.status},'resolution=merge-duplicates');
       }
       return ok();
+    }
+    if(b.action==='direct'){
+      const mode=b.mode,skip=b.offset??0;
+      if(!['send','open','block','unblock'].includes(mode)||!Number.isInteger(skip)||skip<0||skip>100000||(skip&&mode!=='open'))return send(400,'Invalid conversation request.');
+      const result=await db('rpc/sage_direct','POST',{mode,peer:b.id,content:mode==='send'?c.field(b.message,1200,1):null,skip_rows:skip});
+      if(!result)return send(403,'Unable to message this member. Refresh to see the current conversation.');
+      if(result.limited)return send(429,'Message limit reached. Please try again later.');
+      return ok({...result,rows:result.rows.slice(0,30).reverse(),more:result.rows.length>30});
     }
     if(b.action==='reviewCompany'){
       if(!await c.access(cfg,t,true)||uid===b.id)return send(403,'Founder review required.');

@@ -1,0 +1,106 @@
+/* Board traces share their anchors with navigation and feed controls. */
+:root{--trace:#b5c5ad;--forest:#304f40;--pad:#dfebd6}
+body:has(nav:not(:empty)){background-color:#f4f6f2;background-image:radial-gradient(#b8c9b55e .8px,transparent .9px);background-size:18px 18px;min-height:100dvh}
+nav:not(:empty){counter-reset:port}
+nav button{counter-increment:port}
+#view{min-width:0}
+.stream.home{padding:0;margin:0;background:none}
+.feedhead{display:flex;align-items:center;gap:16px;margin:0 0 8px}
+.feedhead h1{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
+.compose{padding:11px 14px;display:flex;gap:13px;align-items:center;width:100%;border:1px solid var(--line);background:white;color:#455648;text-align:left;border-radius:14px;font-size:1rem}
+.compose:hover{text-decoration:none;border-color:var(--green)}
+.compose .avatar{height:40px;width:40px;min-width:40px}
+.compose b{margin-left:auto;display:grid;place-items:center;background:var(--forest);color:white;font-size:25px;width:44px;height:44px;flex-shrink:0;border-radius:12px}
+.stream .feedtools,.channels{border-bottom:1px solid var(--trace);align-items:center;gap:3px;flex-wrap:wrap}
+.stream .feedtools button,.channels button{position:relative;min-height:46px;border-radius:0;background:none;color:#516055;padding:8px 14px}
+.stream .feedtools button.selected,.channels button.selected{background:transparent;box-shadow:none;color:#18382b}
+.stream .feedtools button.selected:after,.channels button.selected:after{content:"";position:absolute;bottom:-2px;left:6%;width:88%;height:6px;background:radial-gradient(circle at center,#30583f 3px,transparent 3.5px),linear-gradient(#30583f,#30583f) center/100% 2px no-repeat}
+.stream .grid{min-width:0;grid-template-columns:minmax(0,1fr)}
+.stream .entry,.story,.rail article,.grid article{border-radius:14px;min-width:0;box-shadow:0 2px 4px #192e1a03}
+.stream .entry,.story{position:relative}
+.stream .entry:before,.story:before{content:"";position:absolute;left:-1px;top:24px;width:3px;height:24px;background:var(--forest);border-radius:0 3px 3px 0}
+.story:before{background:#a1b68c}
+.pulse{width:100%;display:flex;border-block:1px solid var(--line);margin-top:16px}
+.pulse button{flex:1;display:grid;gap:4px;padding:12px 0;font-size:13px;color:#5c6a5f}
+.pulse strong{font-size:1.18rem;color:var(--ink)}
+.section-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:14px 0 20px;border-bottom:1px solid var(--trace);margin-bottom:16px}
+.section-head>div{min-width:0}
+.section-head h1{font-size:clamp(28px,3.2vw,42px);margin:0 0 6px}
+.section-head p{font-size:.94rem}
+.section-actions{display:flex;flex-wrap:wrap;gap:8px}
+.section-actions:empty{display:none}
+.profile-head{background:linear-gradient(92deg,#17221dfa,#1b2d24a8),var(--cover,url('/assets/wafer.webp')) center/cover;color:white;border-radius:16px;padding:24px}
+.profile-head p,.profile-head button{color:#fff}
+.profile-head .primary,.profile-head .dm-button{background:var(--pad);color:#20372b}
+.dm-button{background:#ebf1e8;padding:10px 16px;border-radius:10px}
+.dm-row{gap:10px}
+.dm-row p{margin:0}
+.direct-log:empty{display:none}
+#editor .direct-log{max-height:43dvh;overflow:auto;overscroll-behavior:contain}
+#editor .direct-log+.row{margin-top:10px}
+.wire{display:grid;gap:12px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.wire-label{font:600 11px/1.4 'DM Mono',monospace;letter-spacing:.13em;color:#455e4b;text-transform:uppercase;display:flex;gap:10px;align-items:center}
+.wire-label:after{content:"";flex:1;height:9px;background:linear-gradient(var(--trace),var(--trace)) left center/calc(100% - 5px) 1px no-repeat,radial-gradient(circle at calc(100% - 5px) center,#52634f 2px,#c9d6bf 2px 4px,transparent 4px)}
+.wire .story{padding:0;background:white;overflow:hidden}
+.story>a{display:block;width:100%;padding:18px 22px 0;color:var(--ink);font-weight:400}
+.story a img{display:block;margin:-18px -22px 15px;width:calc(100% + 44px);object-fit:cover;height:clamp(132px,24vw,220px)}
+.story a:hover{text-decoration:none}
+.story a:hover h3{text-decoration:underline;text-underline-offset:.16em;text-decoration-thickness:1px}
+.story .source{display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap;color:var(--forest);font-size:.9rem;font-weight:700}
+.story h3{font-size:clamp(1.25rem,2vw,1.5rem);line-height:1.22;margin:9px 0 12px;letter-spacing:-.035em}
+.story.lead h3{font-size:clamp(1.4rem,2.4vw,1.9rem)}
+.story footer{padding:0 22px 6px;width:100%;justify-content:space-between;gap:5px}
+.story footer button{padding:9px 0;font-size:14px}
+.story small{font-size:10px;letter-spacing:.08em}
+.more-wire{justify-self:center}
+@media(min-width:701px){
+ body:has(nav:not(:empty)) header{padding:14px max(3%,(100% - 1300px)/2)}
+ main:has(nav:not(:empty)){width:min(94%,1300px);display:grid;grid-template-columns:clamp(172px,16vw,212px) minmax(0,1fr);gap:0 clamp(22px,3vw,44px);margin-top:26px}
+ main:has(nav:not(:empty)) #status,main:has(nav:not(:empty)) #view{grid-column:2}
+ nav:not(:empty){grid-column:1;grid-row:1/3;position:sticky;top:16px;align-self:start;display:flex;flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:3px;background:#202a25;border:0;border-radius:16px;max-height:calc(100dvh - 32px);overflow:auto;justify-content:start;padding:14px 9px;box-shadow:0 12px 24px #2023210d}
+ nav button[data-id]:not(.all-menu){display:flex;gap:11px;align-items:center;text-align:left;position:relative;color:#eef3eb;border-radius:8px;padding:10px 8px;font-size:14px;min-height:46px;white-space:normal}
+ nav button[data-id]:not(.all-menu):hover{background:#3a463e;text-decoration:none}
+ nav button[data-id].active:not(.all-menu){background:#d4e6c5;color:#1c3326}
+ nav .mobile-mark{display:block;flex:0 0 20px;width:20px;height:20px}
+ nav button:after{content:"";margin-left:auto;width:14px;height:10px;flex:none;background:radial-gradient(circle at 4px center,currentColor 2px,transparent 2.5px),linear-gradient(currentColor,currentColor) right center/10px 1px no-repeat;opacity:.45}
+ nav button.active:after{opacity:1}
+ nav button[data-id=Network]{order:-3}
+ nav button[data-id=Home]{order:-4}
+ nav button[data-id=Inbox]{order:-2}
+ nav button[data-id=Saved]{order:-1}
+ nav button[data-id=Companies]{border-top:1px solid #506052;margin-top:6px;padding-top:16px}
+ nav button:focus-visible{outline-color:#c3dcb7}
+ .stream.home{grid-template-columns:minmax(0,1fr) minmax(246px,31%);gap:24px}
+ .stream .feedtools [data-action=searchToggle]{display:inline-flex;margin-left:auto}
+ .stream .feedtools .mobile-mark{display:block}
+ .stream form[role=search]:not(.expanded){display:none}
+ .rail article{padding:18px}
+ .rail .by{flex-wrap:nowrap}
+ .rail .by p{font-size:13px}
+ .stream .grid{position:relative;border-left:1px solid var(--trace);padding-left:18px;margin-left:4px}
+ .stream .grid>.entry:after,.stream .grid>.wire:before{content:"";position:absolute;left:-23px;top:30px;width:22px;height:9px;background:radial-gradient(circle at 4px center,#52634f 2px,#f4f6f2 2px 3px,#728a68 3px 4px,transparent 4px),linear-gradient(var(--trace),var(--trace)) right center/16px 1px no-repeat}
+ .stream .grid>.wire{position:relative}
+ .stream .grid>.wire:before{top:3px}
+}
+@media(min-width:701px) and (max-width:1040px){
+ .stream.home{grid-template-columns:minmax(0,1fr)}
+ .stream .rail{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:700px){
+ .stream.home{padding:0;margin:0}
+ .stream .feedtools{justify-content:space-between;flex-wrap:nowrap}
+ .stream .feedtools button{font-size:clamp(12px,3.4vw,14px);padding:6px 5px}
+ .stream .feedtools [data-action=searchToggle]{margin-left:0;width:40px}
+ .compose{padding:8px 10px;border-radius:12px}
+ .compose .avatar{height:36px;min-width:36px;width:36px}
+ .wire .story>a{padding:16px 16px 0}
+ .story a img{width:calc(100% + 32px);margin:-16px -16px 14px}
+ .story footer{padding:0 16px 6px}
+ .story footer button{font-size:13px}
+ .channels button{padding:8px;font-size:14px}
+ .section-head{padding:8px 0 16px}
+ .profile-head{padding:18px}
+ .section-head p{font-size:14px}
+ .all-sections button{border:1px solid #c6d4bc}
+ nav button.active .mobile-mark{border-radius:8px;outline:1px solid #abbfa1}
+}

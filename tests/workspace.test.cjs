@@ -53,7 +53,7 @@ for(const [role,target,kind] of [['Source','Marketplace','Request'],['Design','P
    await start();
    assert.ok(view.innerHTML.includes('value="'+role+'" selected'));
    await act('profile','',{name:'Member',headline:'Design team',skills:'RTL',goal:role});
-   assert.match(view.innerHTML,/Welcome, Member/);
+   assert.doesNotMatch(view.innerHTML,/Welcome/i);assert.match(view.innerHTML,/Share a post/);
    await act('launch');
    assert.equal(section,target);
    assert.ok(modal.open);

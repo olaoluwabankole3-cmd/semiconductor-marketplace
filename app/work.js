@@ -9,7 +9,7 @@ const sections={
  Academy:'Browse learning resources and courses shared by members.',
  Careers:'Discover roles in chip design, verification and manufacturing.',
  Industry:'Find fabrication, packaging, testing and supply partners.',
- Inbox:'Private responses to your listings and proposals you sent.',
+ Inbox:'Private messages, listing responses and projects.',
  Profile:'Your professional identity and technical portfolio.'
 };
 const options={Home:['Post'],Marketplace:['Request','Service','IP'],Profile:['Portfolio'],Academy:['Academy'],Industry:['Industry'],Careers:['Careers']};
@@ -72,7 +72,7 @@ function gate(mode='login'){
    register:['Join SAGE',(invitedGoal==='Explore'?'':roleNotes[invitedGoal]+' ' )+'Choose an email or username and a password of at least 12 characters.','Create account →'],
    recover:['Recover account',emailCodes?'Use your private recovery code or request a code for an address verified at signup. You’ll receive a new private code.':'Use your email or username and saved recovery code to choose a new password. You’ll get a replacement code.','Reset password'],
    activate:['Activate invitation','Use the email approved by the founder and a password of at least 12 characters.','Confirm by email'],
-   login:['Welcome back','Sign in with your email or username.','Sign in →']
+   login:['Sign in to SAGE','Sign in with your email or username.','Sign in →']
  }[mode];
  const identityInput=login?field('email','Username or email',254,3):legacy?field('email','Email',254,3,'','email'):field('username','Email or username',254,3);
  const identity=identityInput.replace('<input ','<input autocapitalize="none" spellcheck="false" autocomplete="username" ');
@@ -108,10 +108,6 @@ function onboarding(){
  return `<div class="panel"><small>02 / Member profile</small><h2>Introduce yourself</h2>
  <p>Anyone with a SAGE account can see your profile. A display name is fine. Keep personal contact details and confidential designs out of your profile.</p>`+
  form('profile',goalsInput(invitedGoal)+'<p id="goal-note" class="hint" aria-live="polite">'+roleNotes[invitedGoal]+'</p>'+field('name','Display name',80,2)+field('headline','Headline',120,3)+'<p class="hint">For example, “Student exploring digital design”</p>'+field('skills','Skills or interests',240,2)+skillOptions()+'<p class="hint">Separate topics with commas, such as RTL, FPGA, verification.</p>','Publish my profile →')+'</div>';
-}
-function launch(){
- const [title,destination,label,action]=goals[me.profile.goal]||goals.Explore;
- return `<div class="panel"><small>03 / Ready to explore</small><h2>Welcome, ${esc(me.profile.name)}</h2><p>Your profile is live. ${roleNotes[me.profile.goal]||roleNotes.Explore}</p><div class="start">${btn('launch',label,destination,'primary')}${btn('tab','Go to dashboard','Home')}</div></div>`;
 }
 async function support(){
  const {items}=await api('requests');
@@ -274,6 +270,7 @@ function activityPanel(unreadOnly=false){
  openEditor('<small>Member activity</small><h2>Notifications</h2><div class="feedtools">'+
  btn('activityFilter','Recent','all',unreadOnly?'':'selected')+btn('activityFilter','Unread','unread',unreadOnly?'selected':'')+
  btn('updates','Refresh')+'</div><h3>Private conversations</h3>'+
+ (center.dmUnread?btn('dmList',center.dmUnread+' unread direct conversations →','','primary'):'')+
  (incoming||'<p>No '+(unreadOnly?'unread ':'')+'conversations to show.</p>')+
  btn('openInbox',center.unread?center.unread+' unread · Open inbox →':'Open inbox →')+
  '<h3>Likes and comments</h3>'+(events.some(e=>e.fresh)?btn('seen','Mark reactions as read'):'')+
@@ -322,6 +319,7 @@ function sidebar({people,firms,picks,following}={}){
  const line=(action,id,title,note)=>'<button class="suggest" data-action="'+action+'" data-id="'+esc(id)+'"><b>'+esc(title)+'</b><span>'+esc(note)+'</span></button>';
  const [,dest,label]=goals[p.goal]||goals.Explore;
  return '<aside class="rail"><article><div class="by">'+face(p)+'<div><b>'+esc(p.name)+'</b><p>'+esc(p.headline)+'</p></div></div>'+
+ '<div class="pulse">'+[['mine','Posts','published','Home'],['tab','Saved','saved','Saved'],['tab','Inbox','threads','Inbox']].map(([a,l,k,id])=>'<button data-action="'+a+'" data-id="'+id+'"><strong>'+(center[k]??0)+'</strong>'+l+'</button>').join('')+'</div>'+
  '<label>Profile completion · '+score+'%<progress max="100" value="'+score+'"></progress></label>'+btn('edit','Edit profile →')+'</article>'+
  '<article><small>For you</small>'+line('launch',dest,label,'Based on your goal')+
  (picks||[]).map(e=>line('showPost',e.id,e.title,e.kind)).join('')+'</article>'+
@@ -340,12 +338,15 @@ async function comments(id,skip=0){
  (skip?btn('commentPage','← Newer',skip-10):'')+(more?btn('commentPage','Older →',skip+10):''));
 }
 function feedTools(){
- const active=filters.following?'following':filters.mine?'mine':'all';
- return '<div class="feedtools">'+[['all','Latest'],['following','Following'],['mine','My posts']].map(([key,name])=>btn('feed',name,key,key===active?'selected':'')).join('')+'<button type="button" class="phone-only" data-action="searchToggle" aria-label="Search activity" aria-expanded="'+Boolean(filters.search||filters.companyId||filters.entryId)+'">'+icon('Search')+'</button></div>';
+ const active=filters.news?'news':filters.following?'following':filters.mine?'mine':'all';
+ return '<div class="feedtools">'+[['all','Latest'],['following','Following'],...(tour?[]:[['news','News']]),['mine','My posts']].map(([key,name])=>btn('feed',name,key,key===active?'selected':'')).join('')+'<button type="button" class="phone-only" data-action="searchToggle" aria-label="Search activity" aria-expanded="'+Boolean(filters.search||filters.companyId||filters.entryId)+'">'+icon('Search')+'</button></div>';
 }
 function stageTools(){
+ const tabs='<div class="feedtools channels">'+btn('dmList','Direct'+(center.dmUnread?' · '+center.dmUnread:''),'',filters.direct?'selected':'')+
+ btn('listings','Listings','',!filters.direct&&!filters.projects?'selected':'')+btn('projects','Projects','',filters.projects?'selected':'')+'</div>';
+ if(filters.direct)return tabs+btn('tab','New message →','Network','primary');
 
- return '<div class="feedtools">'+btn('tab','All messages','Inbox',!filters.entryId&&!filters.projects?'selected':'')+btn('projects','My projects','',filters.projects?'selected':'')+(filters.entryId?'<strong>Responses to one listing</strong>':'')+'</div><form data-action="pipeline" class="filters"><label>Proposal stage</label><select aria-label="Proposal stage" name="stage"><option value="">All conversations</option>'+['New','Shortlisted','In progress','Completed','Declined'].map(s=>'<option '+(filters.stage===s?'selected':'')+'>'+s+'</option>').join('')+'</select><button class="primary">Apply</button>'+btn('tab','Reset','Inbox')+'</form>';
+ return tabs+(filters.entryId?'<strong>Responses to one listing</strong>':'')+'<form data-action="pipeline" class="filters"><label>Proposal stage</label><select aria-label="Proposal stage" name="stage"><option value="">All conversations</option>'+['New','Shortlisted','In progress','Completed','Declined'].map(s=>'<option '+(filters.stage===s?'selected':'')+'>'+s+'</option>').join('')+'</select><button class="primary">Apply</button>'+btn('tab','Reset','Inbox')+'</form>';
 }
 
 function skillOptions(){
@@ -426,7 +427,7 @@ function directory(r){
  <p>${esc(company?r.description:r.headline)}</p>
  ${chips(company?r.specialty:r.skills)}
  ${company?companyReview(r)+external(r.website,'Company website'):`<p>${esc([r.location,r.availability].filter(Boolean).join(' · '))}</p>`}
- <footer>${company?btn('companyPosts','Company listings',r.id):follow(r)}${btn('person',company?'View manager':'View profile →',r.id)}</footer></article>`;
+ <footer>${company?btn('companyPosts','Company listings',r.id):follow(r)+dmButton(r.id)}${btn('person',company?'View manager':'View profile →',r.id)}</footer></article>`;
 }
 function courseButton(r){
  if(!r.lesson_count||(r.closed&&r.owner!==me.uid&&!r.course_progress?.length))return '';
@@ -478,13 +479,82 @@ function stageForm(p,stages){
  if(p.entries.owner!==me.uid)return `<small>Stage · ${esc(stageLabel(p))}</small>`;
  return `<form data-action="stage" class="progress" data-id="${p.id}"><select name="stage" aria-label="Proposal stage">${stages.map(v=>`<option value="${v}" ${v===p.stage?'selected':''}>${esc(stageLabel({...p,stage:v}))}</option>`).join('')}</select><button>Update stage</button></form>`;
 }
-function overview(counts){
- const compact={published:'Posts',saved:'Saved',threads:'Chats',unread:'Unread'};
- const metrics=[['published','Live posts','mine','Home'],['saved','Saved items','tab','Saved'],['threads','Conversations','tab','Inbox'],['unread','Unread threads','tab','Inbox']];
- return `<div class="metrics">${metrics.map(([k,label,action,id])=>`<button data-action="${action}" data-id="${id}"><span class="full-label">${label} ↗</span><span class="phone-only">${compact[k]}</span><strong>${counts[k]??'–'}</strong></button>`).join('')}</div>
- <div class="row feedhead"><h2>${filters.mine?'Your posts':filters.companyId?'Company listings':'Community activity'}</h2>${btn('create','+ Write a post','','primary')}</div>`;
+let wireCache=null,wireTime=0,wireRequest;
+async function populateNews(slot){
+ if(!slot||tour||typeof fetch!=='function')return;
+ try{
+  if(!wireCache||Date.now()-wireTime>900000){
+   if(!wireRequest)wireRequest=fetch('/api/wire',{credentials:'omit',signal:AbortSignal.timeout(7500)}).then(async r=>{
+    if(!r.ok)throw Error();
+    const data=await r.json();
+    if(!data.items?.length)throw Error();
+    wireCache=data.items;wireTime=Date.now();
+   }).finally(()=>{wireRequest=null;});
+   await wireRequest;
+  }
+ }catch{}
+ if(!slot.isConnected)return;
+ if(!wireCache){
+  slot.innerHTML='<p>Industry headlines are temporarily unavailable. '+external('https://www.eetimes.com/','EE Times')+' '+external('https://spectrum.ieee.org/topic/semiconductors/','IEEE Spectrum')+'</p>'+btn('retryNews','Retry');
+  return;
+ }
+ const limit=filters.news?28:slot.dataset.posts==='0'?10:3;
+ const items=wireCache.slice(0,limit);
+ slot.innerHTML='<div class="wire-label">Industry news</div>'+items.map((item,i)=>story(item,i,i===0&&slot.dataset.posts==='0')).join('')+
+ (limit<wireCache.length?btn('feed','More industry headlines →','news','more-wire'):'');
+}
+function story(item,index,lead){
+ const {source,title,topic,date,url}=item;
+ if(!url.startsWith('https://'))return '';
+ const day=new Date(date).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+ const art={Design:'die',Compute:'chip',Memory:'wafer',Fabrication:'fabrication',Industry:'engineering'}[topic]||'chip';
+ return '<article class="story '+(lead?'lead':'')+'"><a href="'+esc(url)+'" rel="noopener noreferrer" target="_blank">'+
+ (lead?'<img alt="" width="640" height="208" src="/assets/'+art+'.webp">':'')+
+ '<span class="source">'+esc(source)+' <time>'+esc(day)+'</time></span><h3>'+esc(title)+' ↗</h3></a>'+
+ '<footer><small>'+esc(topic)+'</small>'+btn('discussStory','Start a discussion',String(index))+'</footer></article>';
+}
+function community(rows){
+ const show=!tour&&!filters.mine&&!filters.search&&!filters.following&&!filters.entryId&&!filters.companyId&&!offset;
+ if(!show)return rows.map(card).join('')||empty();
+ const posts=filters.news?[]:rows;
+ const count=posts.length;
+ const wire='<section class="wire" aria-label="Industry news" data-posts="'+count+'"><p role="status">Loading industry headlines…</p></section>';
+ const before=count?Math.min(count,3):0;
+ return posts.slice(0,before).map(card).join('')+wire+posts.slice(before).map(card).join('');
+}
+function dmButton(id){
+ return id&&id!==me.uid?btn('dm','Message',id,'dm-button'):'';
+}
+function dmRow(r){
+ return '<article class="conversation dm-row '+(r.fresh?'unread':'')+'"><div class="by">'+avatar(r.name)+'<div>'+
+ btn('dm',r.name,r.id)+'<time>'+(r.fresh?'Unread · ':'')+esc(stamp(r.created_at))+'</time></div></div>'+
+ '<p class="excerpt">'+(r.sent?'You · ':'')+esc(r.body)+'</p>'+btn('dm','Open messages →',r.id)+'</article>';
+}
+let directPage=0;
+async function direct(id,mode='open',message='',skip=0){
+ const result=await api('direct',{id,mode,message,offset:skip});
+ directPage=skip;
+ const key='dm-'+id;
+ if(mode==='send')drafts.delete(key);
+ const draft=drafts.get(key)||'';
+ const {name,rows,disabled,blocked,waiting,request,intro,more}=result;
+ openEditor('<small>Direct messages</small><h2>'+esc(name)+'</h2>'+
+ '<div class="row">'+btn('dm','Latest',id)+(more?btn('dmOlder','Older',id):'')+(skip?btn('dmNewer','Newer',id):'')+'</div>'+
+ '<div class="messages direct-log">'+rows.map(row=>'<div class="bubble '+(row.sent?'mine':'')+'"><strong>'+esc(row.sent?'You':name)+'</strong><p>'+esc(row.body)+'</p><time>'+esc(stamp(row.created_at))+'</time></div>').join('')+'</div>'+
+ (disabled?'<p>Direct messaging is unavailable.</p>':waiting?'<p>Introduction sent. You can continue when they reply.</p>':skip?'':(
+ (intro?'<p>Send one introduction. Wait for a reply before sending more.</p>':request?'<p>Reply to allow further messages. You can block this member at any time.</p>':'')+
+ form('dmSend',field('message',intro?'Introduction':'Message',1200,1,draft,'area'),intro?'Send introduction':'Send message',id)))+
+ '<div class="row">'+btn(blocked?'dmUnblock':'dmBlock',blocked?'Unblock':'Block',id)+(tour?'':btn('dmReport','Report abuse',id))+'</div>');
+ const list=$('.direct-log');
+ list.scrollTop=list.scrollHeight;
+ await render();
+}
+
+function overview(){
+ return '<div class="feedhead"><h1>Feed</h1><button class="compose" type="button" data-action="create">'+face(me.profile)+'<span>Share a post</span><b aria-hidden="true">＋</b></button></div>';
 }
 function empty(){
+ if(section==='Inbox'&&filters.direct)return '<article><h3>Direct messages</h3><p>Open a member profile to introduce yourself.</p>'+btn('tab','Find people','Network')+'</article>';
  if(filters.following&&!filters.search)return '<article><h3>Build your feed</h3><p>Updates from people you follow will appear here.</p>'+btn('tab','Find people →','Network')+'</article>';
  if(filters.entryId)return section==='Inbox'?'<article>No responses match this view.</article>':'<article>Post no longer available.</article>';
  if(filters.projects)return '<article><h3>No projects here yet</h3><p>Selected proposals will appear here. Clear the stage filter to see all projects.</p></article>';
@@ -523,7 +593,7 @@ function listingActions(r,own){
 }
 function card(r){
  if(['Network','Companies'].includes(section))return directory(r);
- if(section==='Inbox')return conversation(r);
+ if(section==='Inbox')return filters.direct?dmRow(r):conversation(r);
  const own=r.owner===me.uid;
  const label={Request:'Design brief',Academy:'Learning resource',Industry:'Supplier',Careers:'Job opening'}[r.kind]||r.kind;
  const linkLabel={Academy:'Start learning',Careers:'Apply externally',Industry:'Visit supplier',Portfolio:'Explore project'}[r.kind]||'View details';
@@ -542,20 +612,19 @@ async function render(){
  nav.innerHTML=Object.keys(sections).map(k=>navigation(k,counts.unread)).join('')+navigation('More');
  let action='';
  if(profile&&owner===me.uid)action=btn('edit','Edit profile')+btn('create','Add project +','','primary');
- else if(profile)action=follow(p);
+ else if(profile)action=follow(p)+dmButton(owner);
  else if(section==='Companies')action=btn('companyEditor',me.company?'Manage company':'Add company +','','primary');
  else if(options[section]&&!profile&&section!=='Home')action=btn('create',({Marketplace:'Create listing',Academy:'Publish course or resource',Careers:'Post role',Industry:'List supplier'})[section]+' +','','primary');
- const home=section==='Home',title=p?p.name:home?'Welcome, '+me.profile.name.split(' ')[0]:section;
- view.innerHTML=`${tour?guide():''}<div class="hero ${home?'home':''} cover-${covers.includes((p||me.profile).cover)?(p||me.profile).cover:'wafer'}"><small>SAGE / ${home?'Member workspace':section}</small><h1>${esc(title)}</h1><p>${esc(p?p.headline:home?me.profile.headline:sections[section])}</p>${action}
- ${home?`<div class="start">${btn('launch',(goals[me.profile.goal]||goals.Explore)[2],'','primary')}${btn('tab','My profile','Profile')}</div>`:''}</div>
- ${home?overview(counts)+'<div class="stream"><div>'+feedTools():''}
- ${p?`<article class="bio">${face(p)}<h3>${esc([p.location,p.availability].filter(Boolean).join(' · ')||'About')}</h3><p>${esc(p.bio)}</p>${chips(p.skills)}${external(p.website,'Personal website')}</article><h2>Technical portfolio</h2>`:''}
- ${searchBar()}
- ${home&&rows.length?'':resourceShelf()}
- <div class="grid">${rows.map(card).join('')||(!home&&resourceShelf()?'':empty())}</div>
- <div class="row">${offset?btn('prev','← Previous'):''}${more?btn('next','Next →'):''}</div>
- ${home?'</div>'+sidebar(spotlight||{})+'</div>':''}
- ${home&&rows.length?resourceShelf():''}`;
+ const home=section==='Home',title=p?p.name:section;
+ const heading=home?'':'<div class="section-head '+(profile?'profile-head cover-'+(covers.includes(p.cover)?p.cover:'wafer'):'')+'"><div><h1>'+esc(title)+'</h1><p>'+esc(profile?p.headline:sections[section])+'</p></div><div class="section-actions">'+action+'</div></div>';
+ const body=home?community(rows):rows.map(card).join('')||(!resourceShelf()?empty():'');
+ view.innerHTML=(tour?guide():'')+heading+
+ (home?'<div class="stream home"><div>'+overview()+feedTools():'')+
+ (p?'<article class="bio">'+face(p)+'<h3>'+esc([p.location,p.availability].filter(Boolean).join(' · ')||'About')+'</h3><p>'+esc(p.bio)+'</p>'+chips(p.skills)+external(p.website,'Personal website')+'</article><h2>Technical portfolio</h2>':'')+
+ searchBar()+'<div class="grid">'+body+'</div>'+
+ '<div class="row">'+(offset?btn('prev','← Previous'):'')+(more&&!filters.news?btn('next','Next →'):'')+'</div>'+
+ (home?'</div>'+sidebar(spotlight||{})+'</div>':'')+resourceShelf();
+ if(home)void populateNews(view.querySelector?.('.wire'));
  const active=nav.querySelector?.('.active');
  active?.setAttribute('aria-current','page');
  if(active)nav.scrollLeft=Math.max(0,active.offsetLeft-nav.offsetLeft-24);
@@ -573,6 +642,24 @@ async function start(){
 }
 async function act(action,id,data){
  switch(action){
+ case 'retryNews':return populateNews($('.wire'));
+ case 'discussStory':{
+   const story=wireCache?.[Number(id)];
+   if(!story)return;
+   await act('create');
+   $('#editor [name=link]').value=story.url;
+   $('#editor [name=title]').value=story.title.slice(0,120);
+   $('#editor [name=details]').focus();return;
+ }
+ case 'dmList':modal.close();section='Inbox';offset=0;filters={direct:true};break;
+ case 'listings':filters={};offset=0;break;
+ case 'dm':return direct(id);
+ case 'dmOlder':return direct(id,'open','',directPage+30);
+ case 'dmNewer':return direct(id,'open','',Math.max(0,directPage-30));
+ case 'dmSend':return direct(id,'send',data.message);
+ case 'dmBlock':if(confirm('Block new direct messages with this member? Your conversation history will remain.'))return direct(id,'block');return;
+ case 'dmUnblock':return direct(id,'unblock');
+ case 'dmReport':await support();$('#editor [name=topic]').value='Report abuse';$('#editor textarea[name=message]').value='Direct message from member '+id+' · ';return;
  case 'skill':{
    const input=$('input[name=skills]');
    const tags=input.value.split(',').map(s=>s.trim()).filter(Boolean);
@@ -603,7 +690,7 @@ async function act(action,id,data){
    await api('library',{id,status:action==='bookmark'?'Saved':data.status});
    await render();window.scrollTo(0,y);return;
  }
- case 'feed':filters=id==='following'?{following:true}:id==='mine'?{mine:true}:{};offset=0;break;
+ case 'feed':filters=id==='news'?{news:true}:id==='following'?{following:true}:id==='mine'?{mine:true}:{};offset=0;break;
  case 'showPost':filters={entryId:id};section='Home';offset=0;break;
  case 'pipeline':filters={...filters,stage:data.stage};offset=0;break;
  case 'comments':return comments(id);
@@ -690,7 +777,7 @@ async function act(action,id,data){
    section=id;offset=0;person=null;
    await render();
    return act('create');
- case 'tab':filters={};section=id;offset=0;person=null;break;
+ case 'tab':filters=id==='Inbox'&&(center.dmUnread||center.direct&&!center.unread)?{direct:true}:{};section=id;offset=0;person=null;break;
  case 'person':filters={};section='Profile';offset=0;person=id;break;
  case 'next':offset+=12;break;
  case 'prev':offset=Math.max(0,offset-12);break;
@@ -701,7 +788,7 @@ async function act(action,id,data){
    if(action==='company'){filters={};return start();}
    if(action==='profile'){
      const initial=!me.profile;
-     if(initial){me=await api('state');showTools();view.innerHTML=launch();window.scrollTo(0,0);return;}
+     if(initial){section='Home';filters={};person=null;}
      return start();
    }
    if(action==='reply')section='Inbox';
@@ -743,6 +830,7 @@ document.addEventListener('input',e=>{
    if(el.name==='username'){$('input[name=emailCode]').value='';$('#delivery').textContent='';}
    toggleEmailFields();
  }
+ if(el.form?.dataset.action==='dmSend'){const k='dm-'+el.form.dataset.id;if(el.value)drafts.set(k,el.value);else drafts.delete(k);}
  if(el.form?.dataset.action==='message'){
    const id=el.form.dataset.id;
    if(el.value)drafts.set(id,el.value);else drafts.delete(id);

@@ -8,7 +8,7 @@ test('private library and notification routes bind writes to the signed-in membe
  t.mock.method(global,'fetch',async(url,init)=>{
   if(url.endsWith('/member_access'))return Response.json(true);
   last={url,body:init.body&&JSON.parse(init.body),method:init.method};
-  return Response.json(url.endsWith('/sage_activity')?{events:[],library:{hdl:'Saved'}}:{});
+  return Response.json(url.endsWith('/sage_center')?{events:[],library:{hdl:'Saved'}}:{});
  });
  async function call(body,expected=200,cookie='__Host-fusein='+token){
   const req={method:'POST',headers:{cookie,host:'demo.test',origin:'https://demo.test','content-type':'application/json'},body};

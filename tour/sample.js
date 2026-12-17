@@ -41,7 +41,8 @@ window.sampleWorkspace=(()=>{
  const expand=e=>({...e,lesson_count:e.lessons?.length||0,course_progress:progress.has(e.id)?[{done:progress.get(e.id)}]:[],
   proposals:threads.filter(t=>t.entry===e.id).map(({id,stage,chosen})=>({id,stage,chosen})),appreciations:[{count:Number(liked.has(e.id))}],liked:liked.has(e.id)?[{}]:[],discussion:[{count:comments.filter(c=>c.entry===e.id).length}],profiles:profile(e.owner),companies:company(e.company),tracking:tracking.has(e.id)?[{status:tracking.get(e.id)}]:[]});
  const expandThread=t=>({...t,profiles:profile(t.sender),entries:expand(listing(t.entry)),replies:t.replies.slice(-1)});
- const counts=()=>({published:posts.filter(e=>e.owner===uid&&!e.closed).length,saved:tracking.size,threads:threads.length,unread:threads.filter(t=>t.sender!==uid&&!t.receipts.length).length});
+ const direct=new Map();
+ const counts=()=>({direct:direct.size,published:posts.filter(e=>e.owner===uid&&!e.closed).length,saved:tracking.size,threads:threads.length+direct.size,unread:threads.filter(t=>t.sender!==uid&&!t.receipts.length).length});
  return async function simulate(action,b={}){
   const e=listing(b.id),t=threads.find(x=>x.id===b.id);
   switch(action){
@@ -60,6 +61,20 @@ window.sampleWorkspace=(()=>{
      checkpoint:t.checkpoint,chosen:t.chosen,pending_review:t.pending_review,stage:t.stage,activity_at:t.activity_at,
      fresh:!sent&&!t.receipts.length,event:t.replies.length?'reply':'new'};
    })};
+   case 'direct':{
+    const peer=profile(b.id);
+    if(!peer||peer.id===uid)throw Error('Member unavailable.');
+    const d=direct.get(b.id)||{rows:[],blocked:false};
+    if(b.mode==='block')d.blocked=true;
+    if(b.mode==='unblock')d.blocked=false;
+    if(b.mode==='send'){
+     if(d.blocked)throw Error('Unavailable.');
+     d.rows.push({body:b.message,created_at:ago(0),sent:true});
+     if(d.rows.length===1)d.rows.push({body:'Sample reply · Thanks for reaching out. What are you working on?',created_at:ago(0),sent:false});
+    }
+    if(b.mode!=='open')direct.set(b.id,d);
+    return {name:peer.name,blocked:d.blocked,disabled:d.blocked,intro:!d.rows.length,rows:d.rows.slice(-30)};
+   }
    case 'state':return {uid,profile:profile(uid),company:company(uid)};
    case 'person':return {profile:profile(b.id)};
    case 'profile':Object.assign(profile(uid),b,{id:uid});break;
@@ -70,6 +85,7 @@ window.sampleWorkspace=(()=>{
     let rows;
     if(b.view==='Network')rows=people;
     else if(b.view==='Companies')rows=companies;
+    else if(b.view==='Inbox'&&b.direct)rows=[...direct].map(([id,d])=>({id,name:profile(id).name,created_at:ago(0),...d.rows.at(-1)}));
     else if(b.view==='Inbox')rows=threads.filter(r=>(!b.stage||r.stage===b.stage)&&(!b.entryId||b.entryId===r.entry)&&(!b.projects||r.chosen)).sort((a,b)=>b.activity_at.localeCompare(a.activity_at)).map(expandThread);
     else rows=posts.filter(item=>{
      if(b.entryId&&item.id!==b.entryId)return false;

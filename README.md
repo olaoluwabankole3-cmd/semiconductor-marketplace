@@ -35,3 +35,9 @@ Run node --test tests/*.test.cjs for the mock provider and workspace tests. Brow
 
 Apply database/activity.sql after phase_two.sql. Activity uses participant permissions and existing read receipts. The founder overview includes current record counts, so withdrawals and deletions may lower totals. The marketplace calculator is local to the browser. It does not use real quotes, store forecasts or create charges.
 Run tests/member-flow.sql as one transaction in an isolated test project to exercise the three-member workflow. It uses randomized temporary fixtures and ends with rollback.
+
+### Social feed and messaging
+
+Apply database/direct.sql after activity.sql. Member messages use the authenticated gateway, a one-introduction rule, participant-only history and direct message blocking. Tests in tests/member-flow.sql use disposable fixtures inside a rollback. Listing threads remain separate.
+
+The public /api/wire endpoint requests fixed publisher feeds on demand, restricts outgoing links to their source origins and caches the metadata at the edge for 30 minutes. Headlines link directly to publishers. No article text is published, no AI provider is required, and a discussion is created only when a member publishes it. Home prioritizes member posts. The offline tour uses fictional activity and simulated replies.
