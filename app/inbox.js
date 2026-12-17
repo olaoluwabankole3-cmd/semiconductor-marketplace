@@ -10,6 +10,7 @@ window.watchInbox=function({read,apply,peer,failed,live}){
    if(!stopped)live(false);
  }
  function queue(delay=150){
+   if(running){again=true;return;}
    if(stopped||document.hidden)return;
    clearTimeout(timer);timer=setTimeout(sync,delay);
  }

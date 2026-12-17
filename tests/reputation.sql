@@ -1,0 +1,40 @@
+begin;
+insert into fusein_private.gateway values(encode(sha256(convert_to('test-only','UTF8')),'hex'));
+insert into auth.users(id,email,email_confirmed_at) select md5(n::text)::uuid,n||'@example.invalid',now() from generate_series(1,4) n;
+insert into auth.sessions(id,user_id) select md5('s'||n)::uuid,md5(n::text)::uuid from generate_series(1,4) n;
+insert into fusein_private.invites(email,founder) select n||'@example.invalid',n=1 from generate_series(1,3) n;
+set local request.headers='{"x-fusein-server":"test-only"}';
+set local role authenticated;
+do $$
+declare post_id uuid; second_id uuid; v uuid; rid uuid; events jsonb;
+begin
+ for n in 1..3 loop
+ perform set_config('request.jwt.claims',json_build_object('sub',md5(n::text)::uuid,'session_id',md5('s'||n)::uuid)::text,true);
+ insert into public.profiles(name,headline,skills) values('Test','Engineer','RTL');
+ end loop;
+ insert into public.entries(kind,title,details) values('Portfolio','Test circuit','Example technical work') returning id,review_version into post_id,v;
+ insert into public.entries(kind,title,details) values('Portfolio','Test circuit 2','Second technical work') returning id into second_id;
+ if public.sage_reputation('write',post_id,v,'FPGA',repeat('x',40),true,0) is not null then raise exception 'self review';end if;
+ perform set_config('request.jwt.claims',json_build_object('sub',md5('2')::uuid,'session_id',md5('s2')::uuid)::text,true);
+ if public.sage_reputation('write',post_id,v,'FPGA',repeat('x',40),true,0) is null then raise exception 'missing review';end if;
+ if public.sage_reputation('write',post_id,v,'FPGA',repeat('x',40),true,0) is not null then raise exception 'duplicate';end if;
+ rid:=(public.sage_reputation('project',post_id,null,null,null,null,0)->'reviews'->0->>'id')::uuid;
+ perform set_config('request.jwt.claims',json_build_object('sub',md5('1')::uuid,'session_id',md5('s1')::uuid)::text,true);
+ perform public.sage_reputation('write',second_id,review_version,'FPGA',repeat('y',40),true,0) from public.entries where id=second_id;
+ events:=public.sage_reputation('find',null,null,'FPGA',null,null,0);
+ if not events->'people' @> jsonb_build_array(jsonb_build_object('id',md5('3')::uuid,'peers',2,'projects',2)) then raise exception 'discovery';end if;
+ perform set_config('request.jwt.claims',json_build_object('sub',md5('3')::uuid,'session_id',md5('s3')::uuid)::text,true);
+ if public.sage_reputation('remove',rid,null,null,null,null,0) is not null then raise exception 'unauthorized removal';end if;
+ if not public.member_center()->'events' @> '[{"kind":"Endorsement"}]' then raise exception 'notification';end if;
+ if jsonb_array_length(public.sage_reputation('history',auth.uid(),null,null,null,null,0)->'events')<>4 then raise exception 'timeline';end if;
+ update public.entries set closed=true where id=second_id;
+ if public.sage_reputation('project',second_id,null,null,null,null,0) is not null then raise exception 'closed';end if;
+ perform public.edit_portfolio(post_id,'Edited work','This is now new work','','','','',null);
+ perform set_config('request.jwt.claims',json_build_object('sub',md5('2')::uuid,'session_id',md5('s2')::uuid)::text,true);
+ if public.sage_reputation('write',post_id,v,'FPGA',repeat('x',40),true,0) is not null then raise exception 'stale';end if;
+ if public.sage_reputation('project',post_id,null,null,null,null,0)->'reviews'<>'[]'::jsonb then raise exception 'stale evidence';end if;
+ perform public.sage_reputation('write',post_id,review_version,'Verification',repeat('x',40),false,0) from public.entries where id=post_id;
+ rid:=(public.sage_reputation('project',post_id,null,null,null,null,0)->'reviews'->0->>'id')::uuid;
+ if public.sage_reputation('remove',rid,null,null,null,null,0) is null then raise exception 'withdraw';end if;
+end $$;
+rollback;

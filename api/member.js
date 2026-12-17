@@ -63,6 +63,7 @@ module.exports = async (req,res) => {
       const state=await db('rpc/sage_inbox_status','POST',{peer:b.peer||null,subscribe:false});
       return ok({...state,...(b.connect===true?{connection:inbox.connection(cfg,uid)}:{})});
     }
+    if(b.action==='reputation')return await require('../lib/reputation.cjs').handle(b,db,c,req,cfg,ok,send);
     if(b.action==='arena')return await require('../lib/arena.cjs').arena(b,db,uid,c,req,cfg,ok,send);
     if(b.action==='publishLogic'){
       const record=require('../app/logic.js').record(b.key,b.gates);
