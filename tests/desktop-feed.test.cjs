@@ -1,0 +1,29 @@
+const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm');
+const src=require('node:fs').readFileSync('app/work.js','utf8').split('run(async()=>{try{await start()')[0];
+function check(code){
+ const document={querySelector:()=>({}),addEventListener(){}};
+ vm.runInNewContext(src+'\nme={uid:"me",profile:{name:"Test"}};'+code,{assert,document,window:{addEventListener(){}}});
+}
+test('For you promotes one conversation only on desktop without changing the source page',()=>check(`
+ const rows=[{kind:'Request',id:'brief'},{kind:'Post',id:'question'},{kind:'Post',id:'code'}];
+ card=r=>r.id+' ';
+ window.matchMedia=()=>({matches:true});
+ assert.match(community(rows,{}),/^question brief/);
+ assert.equal(rows[0].id,'brief');
+ filters={latest:true};assert.match(community(rows,{}),/^brief question/);
+ filters={};window.matchMedia=()=>({matches:false});
+ assert.match(community(rows,{}),/^brief question/);
+`));
+test('conversation shortcuts distinguish a single comment and escape member content',()=>check(`
+ const chat={id:'a',title:'<script>',profiles:{name:'<b>'},discussion:[{count:1}]};
+ const html=socialColumn([chat],{});
+ assert.match(html,/1 comment</);assert.doesNotMatch(html,/<script>|<b>/);
+ chat.discussion[0].count=2;assert.match(socialColumn([chat],{}),/2 comments</);
+`));
+test('feed reply drafts stay on their own post and closed posts cannot be replied to',()=>check(`
+ replyDrafts.set('original','draft "<test>');
+ const post={kind:'Post',id:'original',title:'Question'};
+ assert.match(quickComment(post),/draft &quot;&lt;test&gt;/);
+ assert.doesNotMatch(quickComment({...post,id:'other'}),/draft/);
+ assert.equal(quickComment({...post,closed:true}),'');
+`));

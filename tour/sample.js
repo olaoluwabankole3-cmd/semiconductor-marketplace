@@ -55,6 +55,9 @@ window.sampleWorkspace=(()=>{
  'Test a fix\nTry a pipeline register on a long combinational path. Check the new latency in simulation, then compare setup and hold reports under the same constraints.'
  ];
  const liked=new Map(),comments=[];
+ if(typeof window.matchMedia==='function'&&window.matchMedia('(min-width:701px)').matches){
+  comments.push({id:'sample-reset',entry:'clock',author:'rio',entries:listing('clock'),profiles:profile('rio'),body:'I vary the reset release time relative to each clock edge. Do you check the first transaction as well?',created_at:ago(12)});
+ }
  posts.forEach((p,i)=>p.created_at=ago(20+i*35));
  const expand=e=>({...e,lesson_count:e.lessons?.length||0,course_progress:progress.has(e.id)?[{done:progress.get(e.id)}]:[],
   proposals:threads.filter(t=>t.entry===e.id).map(({id,stage,chosen})=>({id,stage,chosen})),appreciations:[{count:Number(liked.has(e.id))}],liked:liked.has(e.id)?[{reaction:liked.get(e.id)}]:[],preview:comments.filter(c=>c.entry===e.id).slice(0,1),context:e.repost_of?{...listing(e.repost_of),profiles:profile(listing(e.repost_of).owner)}:null,discussion:[{count:comments.filter(c=>c.entry===e.id).length}],profiles:profile(e.owner),companies:company(e.company),tracking:tracking.has(e.id)?[{status:tracking.get(e.id)}]:[]});

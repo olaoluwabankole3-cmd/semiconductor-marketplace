@@ -74,7 +74,7 @@ const origin='https://test.invalid';
   const open=async name=>{
     if(width<=700&&name==='Profile'&&await page.locator('nav .dock-post').isVisible()){
       await click('[data-action=account]');await click('dialog [data-id="Profile"]');
-    }else if(width<=700&&!['Home','Network','Inbox','Profile'].includes(name)){
+    }else if(!await page.locator('nav [data-id="'+name+'"]').isVisible()){
       await click('nav .all-menu');await click('dialog [data-id="'+name+'"]');
     }else await click('nav [data-id="'+name+'"]');
     await page.waitForSelector('nav [aria-current=page][data-id="'+name+'"]',{state:'attached'});
@@ -142,6 +142,15 @@ const origin='https://test.invalid';
    await page.waitForSelector('.home');await check('tour');
    await click('[data-action=tourMap]');await check('tour stops');
    await click('[data-action=tourCompare]');await page.waitForSelector('.bid-option');await check('proposal shortcut');await open('Home');
+   if(width>700){
+    await page.waitForSelector('.community-column .peer');
+    assert.ok(await page.locator('.timeline .grid > .entry').first().locator('.feed-reply[data-id=clock]').count());
+    assert.ok(await page.locator('.home [data-action=bid]').first().evaluate(el=>getComputedStyle(el).color!==getComputedStyle(el).backgroundColor));
+    assert.ok(await page.locator('nav').evaluate(n=>n.offsetHeight<80));
+    await click('[data-action=composeExtra][data-id=code]');await page.waitForSelector('dialog [name=snippet]');await click('#dismiss');
+    await page.fill('.feed-reply[data-id=clock] input','Sample desktop comment');
+    await click('.feed-reply[data-id=clock] button');await page.waitForSelector('.latest-reply:has-text("Sample desktop comment")');await check('desktop response');
+   }else assert.equal(await page.locator('.identity-column:visible,.community-column:visible,.feed-reply:visible').count(),0);
    await click('.discover-tabs [data-id=explore]');await check('recommendations');
    await click('.discover-row [data-action=follow][data-id=rio]');
    assert.equal(await page.locator('.discover-row [data-action=follow][data-id=rio]').count(),0);
