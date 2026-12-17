@@ -36,6 +36,7 @@ const missionUI=(()=>{
   const data=await api('passport',{id,skip});
   records=data.items;owner=id;
   wrap('<small>SAGE / Digital logic</small><h2>Silicon Passport</h2><p>Each circuit is tested again when viewed. Checks cover logic outputs only. Authorship, timing and physical silicon are unverified.</p>'+
+   (data.name?'<h3>'+esc(data.name)+'</h3>':'')+(id!==me.uid&&me.company?.reviewed_at?'<button data-action="orgRecruit" data-id="'+esc(id)+'" data-name="'+esc(data.name)+'">Invite to company team</button>':'')+
    level(data.progress)+btn('repHistory','Engineering reputation',id)+btn('competitions','Competitions & teams →')+(records.map(r=>'<article><strong>'+esc(r.title)+'</strong><p>'+esc(r.details)+'</p>'+proofButton(r)+'</article>').join('')||'<p>No passing circuits on this page.</p>')+
    (skip?btn('passportPage','Newer',skip-12):'')+(data.more?btn('passportPage','Older',skip+12):'')+btn('missions','Explore missions →'));
  }

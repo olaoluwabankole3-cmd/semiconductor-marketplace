@@ -12,11 +12,11 @@ const teamUI=(()=>{
  async function list(skip=0,peer=null){
   const {rooms}=await request('list',{skip});
   invitee=peer;
-  const displayed=rooms.slice(0,30).filter(r=>!peer||r.owner===me.uid);
+  const displayed=rooms.slice(0,30).filter(r=>!peer||(r.owner===me.uid&&!r.department));
   wrap('<small>SAGE / Private collaboration</small><h2>'+(peer?'Choose a project':'Shared projects')+'</h2>'+
    (peer?'<p>The member will see the project title and mission. Accepting gives access to all revisions and team discussions.</p>':'<p>Only accepted contributors can open a design. Invite from a member’s profile.</p>')+
    btn('teamNew','New shared project +','','primary')+
-   (displayed.map(r=>'<article><small>'+esc(mission(r.task).title)+' · '+esc(human(r))+(r.active?' · v'+r.head:' · Invitation')+'</small><h3>'+esc(r.title)+'</h3>'+
+   (displayed.map(r=>'<article><small>'+esc(mission(r.task).title)+' · '+esc(human(r))+(r.department?' · Company / '+esc(r.department):'')+(r.active?' · v'+r.head:' · Invitation')+'</small><h3>'+esc(r.title)+'</h3>'+
     (peer?btn('teamInvite','Invite to project',r.id):r.active?btn('teamOpen','Open project →',r.id):
      '<p>Members can see your name, saved work and notes. Contributions remain if you leave.</p>'+btn('teamAccept','Accept',r.id,'primary')+btn('teamDecline','Decline',r.id))+'</article>').join('')||'<p>No projects here yet.</p>')+
    (skip?btn('teamPage','Previous',skip-30):'')+(rooms.length>30?btn('teamPage','Next',skip+30):''));
@@ -41,15 +41,16 @@ const teamUI=(()=>{
    (r.revision>1?btn('teamRevision','← Earlier',r.revision-1):'')+(latest?'':btn('teamRevision','Newer →',r.revision+1))+
    btn('teamOpen',latest?'Refresh':'Latest revision',id)+
    '<div id="team-preview">'+preview(engine.simulate(r.task,r.gates),0)+'</div>'+
-   btn('teamEdit',latest?'Edit circuit':'Use this version as a draft','','primary')+
-   (drafts.has(id)?btn('teamResume','Resume unsaved draft'):'')+
+   orgUI.review(r,engine.simulate(r.task,r.gates).ok)+
+   ((!r.org||(r.org.active&&r.org.role!=='Reviewer'))?btn('teamEdit',latest?'Edit circuit':'Use this version as a draft','','primary')+
+   (drafts.has(id)?btn('teamResume','Resume unsaved draft'):''):'')+
    '<h3>Discussion · v'+r.revision+'</h3>'+
-   form('teamNote',field('body','Technical note',800,1,'','area'),'Add note')+
+   (r.org&&!r.org.active?'':form('teamNote',field('body','Technical note',800,1,'','area'),'Add note'))+
    r.notes.slice(0,10).map(n=>'<article><strong>'+esc(n.name)+'</strong> · <small>'+esc(stamp(n.created))+'</small><p>'+esc(n.body)+'</p></article>').join('')+
    (skip?btn('teamNotes','Newer notes',skip-10):'')+(r.notes.length>10?btn('teamNotes','Older notes',skip+10):'')+
    '<h3>Contributors</h3>'+r.people.map(p=>'<div class="team-peer"><span>'+esc(p.name)+(p.id===r.owner?' · Owner':p.accepted?'':' · Invited')+'</span>'+
     (owner&&p.id!==r.owner?btn('teamRemove',p.accepted?'Remove':'Cancel invite',p.id):'')+'</div>').join('')+
-   (owner?'<p>Open a member’s profile and choose Invite to project. Up to 12 contributors can join.</p>'+btn('navigate','Find members','Network')+btn('teamDelete','Delete project'):btn('teamLeave','Leave project')));
+   (owner?(r.org?btn('orgHub','Manage team'):'<p>Open a member’s profile and choose Invite to project. Up to 12 contributors can join.</p>'+btn('navigate','Find members','Network'))+btn('teamDelete','Delete project'):btn('teamLeave','Leave project')));
  }
  function editor(){
   const t=engine.simulate(current.task,edit.gates),w=t.wires;

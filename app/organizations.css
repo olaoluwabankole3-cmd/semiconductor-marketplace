@@ -1,0 +1,7 @@
+.organization article strong,.organization article small{display:block;margin-bottom:7px}
+.organization article small{color:#53695e;font-size:14px}
+.organization .org-status{background:#e8f0e4;color:#264631;padding:7px 10px;display:inline-block;border-radius:7px;font-size:14px}
+.organization button,.organization select{max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere}
+.organization select{width:100%;text-overflow:ellipsis}
+.organization p{white-space:pre-wrap;overflow-wrap:anywhere}
+.identity-column .feed-links button:nth-child(6){grid-column:1/-1}
