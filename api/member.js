@@ -137,6 +137,11 @@ module.exports = async (req,res) => {
         const following=b.following===true&&view==='Home';
         params.set('liked.member','eq.'+uid);
         params.set('select','id,owner,kind,title,details,company,closed,link,created_at,assigned,lesson_count,course_progress(done),proposals(id,chosen,stage),appreciations(count),liked:appreciations(member),discussion(count),profiles!entries_owner_fkey'+(following?'!inner':'')+'(name,photo,follows!follows_target_fkey'+(following?'!inner':'')+'(target)),companies!entries_company_fkey(name,reviewed_at),tracking'+(view==='Saved'?'!inner':'')+'(status)');
+        if(view==='Home'){
+          params.set('select',params.get('select')+',preview:discussion(body,profiles(name))');
+          params.set('preview.order','created_at.desc,id.desc');
+          params.set('preview.limit','1');
+        }
         if(b.companyId){
           if(!c.uuid.test(b.companyId))return send(400,'Unknown company.');
           params.set('company','eq.'+b.companyId);
@@ -163,7 +168,15 @@ module.exports = async (req,res) => {
         const columns=view==='Network'?['name','skills','headline','bio','location','availability']:view==='Companies'?['name','specialty','description']:['title','details'];
         params.set('or','('+columns.map(k=>k+'.ilike.*'+term+'*').join(',')+')');
       }
-      const [rows,counts,spotlight]=await Promise.all([db(table+'?'+params),db('rpc/sage_center','POST',{detailed:false}),view==='Home'?db('rpc/member_spotlight','POST',{}):null]);
+      // An unavailable embedded relationship should not take the feed offline.
+      const entries=db(table+'?'+params).catch(error=>{
+        if(error.status!==400||!params.has('preview.limit'))throw error;
+        params.delete('preview.limit');
+        params.delete('preview.order');
+        params.set('select',params.get('select').replace(',preview:discussion(body,profiles(name))',''));
+        return db(table+'?'+params);
+      });
+      const [rows,counts,spotlight]=await Promise.all([entries,db('rpc/sage_center','POST',{detailed:false}),view==='Home'?db('rpc/member_spotlight','POST',{}):null]);
       return ok({counts,spotlight,rows:rows.slice(0,12),more:rows.length>12});
     }
     if(b.action==='publish'&&kinds.includes(b.kind)){

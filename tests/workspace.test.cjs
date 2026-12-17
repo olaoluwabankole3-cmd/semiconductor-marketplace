@@ -204,3 +204,17 @@ test('phone navigation, account actions and feed search respect session and perm
   await act('searchToggle');assert.equal(expanded,false);
  })()`,{document,window:{addEventListener(){}},assert});
 });
+
+test('Wafer shows a safe reply preview on the feed only',()=>{
+ const document={querySelector:()=>({}),addEventListener(){}};
+ vm.runInNewContext(src+`
+ const r={id:'sample',preview:[{profiles:{name:'Ada <x>'},body:'<script>example</script>'}]};
+ section='Home';
+ assert.match(latestReply(r),/Ada &lt;x&gt;/);
+ assert.match(latestReply(r),/&lt;script&gt;/);
+ assert.match(latestReply(r),/data-action="comments"/);
+ assert.equal(latestReply({}),'');
+ section='Marketplace';
+ assert.equal(latestReply(r),'');
+ `,{document,window:{addEventListener(){}},assert});
+});

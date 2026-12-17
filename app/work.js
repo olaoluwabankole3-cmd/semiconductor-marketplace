@@ -364,7 +364,7 @@ async function comments(id,skip=0){
 }
 function feedTools(){
  const active=filters.news?'news':filters.following?'following':filters.mine?'mine':'all';
- return '<div class="feedtools">'+[['all','Latest'],['following','Following'],...(tour?[]:[['news','News']]),['mine','My posts']].map(([key,name])=>btn('feed',name,key,key===active?'selected':'')).join('')+'<button type="button" class="phone-only" data-action="searchToggle" aria-label="Search activity" aria-expanded="'+Boolean(filters.search||filters.companyId||filters.entryId)+'">'+icon('Search')+'</button></div>';
+ return '<div class="feedtools">'+[['all','Threads'],['following','Following'],...(tour?[]:[['news','News']]),['mine','My posts']].map(([key,name])=>btn('feed',name,key,key===active?'selected':'')).join('')+'<button type="button" class="phone-only" data-action="searchToggle" aria-label="Search activity" aria-expanded="'+Boolean(filters.search||filters.companyId||filters.entryId)+'">'+icon('Search')+'</button></div>';
 }
 function stageTools(){
  const tabs='<div class="feedtools channels">'+btn('dmList','Direct'+(center.dmUnread?' · '+center.dmUnread:''),'',filters.direct?'selected':'')+
@@ -393,7 +393,7 @@ function searchBar(){
  const network=['Network','Companies'].includes(section);
  const market=section==='Marketplace';
  return `<form data-action="search" class="filters ${filters.search||filters.companyId||filters.entryId?'expanded':''}" role="search">
- <input name="search" type="search" aria-label="Search ${section}" maxlength="64" value="${esc(filters.search)}">
+ <input name="search" type="search" placeholder="Search ${section==='Home'?'posts and projects':section}" aria-label="Search ${section}" maxlength="64" value="${esc(filters.search)}">
  ${section==='Industry'?'<select name="specialty" aria-label="Capability"><option value="">All capabilities</option>'+['Fabrication','Packaging','Testing','Design','Equipment'].map(v=>'<option '+(filters.specialty===v?'selected':'')+'>'+v+'</option>').join('')+'</select>':''}
  ${market?`<select name="category" aria-label="Listing type"><option value="">All types</option>${['Request','Service','IP'].map((v,i)=>`<option value="${v}" ${filters.category===v?'selected':''}>${['Design briefs','Services','IP'][i]}</option>`).join('')}</select>`:''}
  ${network||section==='Home'||section==='Saved'||filters.companyId?'':`<label><input type="checkbox" name="mine" ${filters.mine?'checked':''}>My listings</label>`}
@@ -576,7 +576,7 @@ async function direct(id,mode='open',message='',skip=0){
 }
 
 function overview(){
- return '<div class="feedhead"><h1>Feed</h1><button class="compose" type="button" data-action="create">'+face(me.profile)+'<span>Share a post</span><b aria-hidden="true">＋</b></button></div>';
+ return '<div class="feedhead"><h1>Feed</h1><button class="compose" aria-label="Share a post" type="button" data-action="create"><span>New post</span><b aria-hidden="true">＋</b></button></div>';
 }
 function empty(){
  if(section==='Inbox'&&filters.direct)return '<article><h3>Direct messages</h3><p>Open a member profile to introduce yourself.</p>'+btn('tab','Find people','Network')+'</article>';
@@ -616,6 +616,11 @@ function listingActions(r,own){
  const labels={Request:'Send proposal →',Careers:'Apply on SAGE',Industry:'Request a quote'};
  return btn(({Request:'bid',Careers:'applyJob',Industry:'rfq'})[r.kind]||'respond',labels[r.kind]||'Contact author →',r.id);
 }
+function latestReply(r){
+ const reply=r.preview?.[0];
+ if(section!=='Home'||!reply?.profiles)return '';
+ return '<div class="latest-reply"><div class="by">'+face(reply.profiles)+'<b>'+esc(reply.profiles.name)+'</b></div><p>'+esc(reply.body)+'</p>'+btn('comments','View discussion →',r.id)+'</div>';
+}
 function card(r){
  if(['Network','Companies'].includes(section))return directory(r);
  if(section==='Inbox')return filters.direct?dmRow(r):conversation(r);
@@ -623,18 +628,19 @@ function card(r){
  const label={Request:'Design brief',Academy:'Learning resource',Industry:'Supplier',Careers:'Job opening'}[r.kind]||r.kind;
  const linkLabel={Academy:'Start learning',Careers:'Apply externally',Industry:'Visit supplier',Portfolio:'Explore project'}[r.kind]||'View details';
  return `<article class="entry"><div class="by">${face(r.profiles)}<div>${r.companies?btn('companyPosts',r.companies.name,r.company)+(r.companies.reviewed_at?'<small>Company page reviewed</small>':''):btn('person',r.profiles.name,r.owner)}<time>${r.created_at?esc(stamp(r.created_at)):''}</time></div>${own?'':follow({...r.profiles,id:r.owner})}</div>
- <small>${esc(label)} ${r.closed?' · Closed':''}</small><h3>${esc(r.title)}</h3>
+ <small class="${r.kind==='Post'&&!r.closed?'post-kind':''}">${esc(label)} ${r.closed?' · Closed':''}</small><h3>${esc(r.title)}</h3>
  <p>${esc(r.details)}</p>${external(r.link,linkLabel)}${courseButton(r)}
  <footer>${btn(r.liked?.length?'unlike':'like',(r.liked?.length?'Liked':'Like')+' · '+(r.appreciations?.[0]?.count||0),r.id)}
  ${btn('comments','Comments · '+(r.discussion?.[0]?.count||0),r.id)}
- ${listingActions(r,own)} ${progress(r)}</footer></article>`;
+ ${listingActions(r,own)} ${progress(r)}</footer>${latestReply(r)}</article>`;
 }
 async function render(){
  const profile=section==='Profile',owner=profile?(person||me.uid):null;
  const p=profile?(person?(await api('person',{id:person})).profile:me.profile):null;
  const {rows,more,counts={},spotlight}=await api('browse',{view:profile?'Portfolio':section,offset,owner,...filters});
  center=counts;showTools();
- nav.innerHTML=Object.keys(sections).map(k=>navigation(k,counts.unread)).join('')+navigation('More');
+ const composeKey=section==='Home'?'<button type="button" class="dock-post" data-action="create" aria-label="New post">＋</button>':'';
+ nav.innerHTML=['Home','Network','Inbox','Saved','Marketplace','Academy','Careers','Industry','Companies','Profile'].map(k=>(k==='Inbox'?composeKey:'')+navigation(k,counts.unread)).join('')+navigation('More');
  let action='';
  if(profile&&owner===me.uid)action=btn('edit','Edit profile')+btn('create','Add project +','','primary');
  else if(profile)action=follow(p)+dmButton(owner);
@@ -648,7 +654,7 @@ async function render(){
  (p?'<article class="bio">'+face(p)+'<h3>'+esc([p.location,p.availability].filter(Boolean).join(' · ')||'About')+'</h3><p>'+esc(p.bio)+'</p>'+chips(p.skills)+external(p.website,'Personal website')+'</article><h2>Technical portfolio</h2>':'')+
  searchBar()+'<div class="grid">'+body+'</div>'+
  '<div class="row">'+(offset?btn('prev','← Previous'):'')+(more&&!filters.news?btn('next','Next →'):'')+'</div>'+
- (home?'</div>'+sidebar(spotlight||{})+'</div>':'')+resourceShelf();
+ (home?'</div></div><details class="member-tools"><summary>My activity and suggestions</summary>'+sidebar(spotlight||{})+'</details>':'')+resourceShelf();
  if(home)void populateNews(view.querySelector?.('.wire'));
  const active=nav.querySelector?.('.active');
  active?.setAttribute('aria-current','page');

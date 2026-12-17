@@ -38,7 +38,9 @@ const origin='https://test.invalid';
   };
   const click=s=>page.locator(s).first().click();
   const open=async name=>{
-    if(width<=700&&!['Home','Network','Inbox','Profile'].includes(name)){
+    if(width<=700&&name==='Profile'&&await page.locator('nav .dock-post').isVisible()){
+      await click('[data-action=account]');await click('dialog [data-id="Profile"]');
+    }else if(width<=700&&!['Home','Network','Inbox','Profile'].includes(name)){
       await click('nav .all-menu');await click('dialog [data-id="'+name+'"]');
     }else await click('nav [data-id="'+name+'"]');
     await page.waitForSelector('nav [aria-current=page][data-id="'+name+'"]',{state:'attached'});
