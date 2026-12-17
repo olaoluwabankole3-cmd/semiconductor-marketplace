@@ -90,7 +90,7 @@ function toggleEmailFields(){
 function gate(mode='login'){
  if(mode===true)mode='activate';
  if(!mode)mode='login';
- stopInbox();threadRows=[];feedRows=[];profileHistory=[];currentBrief=null;center={};discussionId=null;drafts.clear();document.title=baseTitle;
+ stopInbox();threadRows=[];feedRows=[];profileHistory=[];currentBrief=null;center={};discussionId=null;drafts.clear();replyDrafts.clear();document.title=baseTitle;
  modal.close();$('#editor').innerHTML='';filters={};me=null;person=null;account.innerHTML=nav.innerHTML='';section='Home';offset=0;
  const register=mode==='register',recover=mode==='recover',legacy=mode==='activate',login=mode==='login';
  const [heading,description,label]={
@@ -868,7 +868,7 @@ function community(rows,spotlight){
  }
  const posts=filters.news?[]:rows;
  const wire=tour?'':'<section class="wire" aria-label="Industry news" data-posts="'+posts.length+'"><p role="status">Loading industry headlines…</p></section>';
- const recommendations=forYou()?discovery(spotlight,true):'';
+ const recommendations=forYou()?'<div class="in-stream-suggestions">'+discovery(spotlight,true)+'</div>':'';
  const note=spotlight?.fallback?'<p>Showing the latest posts while suggestions are unavailable.</p>':'';
  return note+posts.slice(0,2).map(card).join('')+wire+recommendations+posts.slice(2).map(card).join('');
 }
@@ -976,8 +976,31 @@ function drawChat(id,result,skip){
  connectionLabel();
  const list=$('.direct-log');list.scrollTop=list.scrollHeight;
 }
+const replyDrafts=new Map();
+function quickComment(r){
+ if(section!=='Home'||r.closed||!['Post','Portfolio'].includes(r.kind))return '';
+ return '<form class="pc-only feed-reply" data-action="feedReply" data-id="'+esc(r.id)+'">'+face(me.profile)+
+ '<input name="message" autocomplete="off" aria-label="Comment on '+esc(r.title)+'" placeholder="Add a comment…" maxlength="600" required value="'+esc(replyDrafts.get(r.id))+'"><button>Post</button></form>';
+}
+function feedIdentity(){
+ const p=me.profile;
+ const topics=(p.skills||'').split(',').map(s=>s.trim()).filter(Boolean).slice(0,5);
+ return '<aside class="pc-only identity-column"><button class="feed-profile" data-action="tab" data-id="Profile">'+face(p)+'<strong>'+esc(p.name)+'</strong><span>'+esc(p.headline)+'</span></button>'+
+ '<section class="feed-links">'+btn('mine','My posts')+btn('tab','Saved posts','Saved')+'</section>'+
+ (topics.length?'<section class="my-topics"><h2>My topics</h2>'+topics.map(t=>btn('topicSearch','# '+t,t.slice(0,64))).join('')+'</section>':'')+'</aside>';
+}
+function socialColumn(rows,data){
+ const suggestions=(data?.people||[]).slice(0,4);
+ const chats=rows.filter(r=>r.discussion?.[0]?.count>0).sort((a,b)=>b.discussion[0].count-a.discussion[0].count).slice(0,3);
+ return '<aside class="pc-only community-column">'+
+ (suggestions.length?'<section><h2>People to follow</h2>'+suggestions.map(p=>'<div class="peer">'+face(p)+'<button class="peer-name" data-action="person" data-id="'+esc(p.id)+'"><strong>'+esc(p.name)+'</strong><span>'+esc(p.headline)+'</span></button>'+follow(p)+'</div>').join('')+btn('tab','More people →','Network')+'</section>':
+ '<section><h2>Find your people</h2><p>Look for engineers by skill or specialty.</p>'+btn('tab','Explore the network →','Network')+'</section>')+
+ (chats.length?'<section><h2>In conversation</h2>'+chats.map(r=>'<button class="conversation-link" data-action="comments" data-id="'+esc(r.id)+'">'+esc(r.title)+'<span>'+esc(r.profiles.name)+' · '+Number(r.discussion[0].count)+' comments</span></button>').join('')+'</section>':'')+
+ '<section class="deep-links"><h2>Explore SAGE</h2>'+['Marketplace','Academy','Careers','Industry','Companies'].map(k=>'<button data-action="tab" data-id="'+k+'">'+icon(k)+k+'</button>').join('')+'</section></aside>';
+}
+
 function overview(){
- return '<div class="feedhead"><h1>Feed</h1><button class="compose" aria-label="Share a post" type="button" data-action="create"><span>New post</span><b aria-hidden="true">＋</b></button></div>';
+ return '<div class="feedhead"><h1>Feed</h1><button class="compose" aria-label="Share a post" type="button" data-action="create"><span class="original-compose">New post</span><span class="pc-only compose-prompt">'+face(me.profile)+'Share a question, project or insight…</span><b aria-hidden="true">＋</b></button><div class="pc-only compose-options">'+btn('composeExtra','Image','photo')+btn('composeExtra','Code','code')+btn('composeExtra','Question','question')+'</div></div>';
 }
 function empty(){
  if(hubs[section]&&(filters.track_type||filters.track_mode||filters.courses||filters.search))return '<article><h3>No matches</h3>'+btn('hubTab','Clear filters',filters.shelf||'')+'</article>';
@@ -1042,7 +1065,7 @@ function card(r){
  <footer>${reactions(r)}
  ${r.kind==='Post'&&!own&&!r.repost_of&&!r.closed?btn('quotePost','Repost',r.id):''}
  ${btn('comments','Comments · '+(r.discussion?.[0]?.count||0),r.id)}
- ${listingActions(r,own)} ${progress(r)}${reportButton(r)}</footer>${latestReply(r)}</article>`;
+ ${listingActions(r,own)} ${progress(r)}${reportButton(r)}</footer>${latestReply(r)}${quickComment(r)}</article>`;
 }
 async function render(){
  const profile=section==='Profile',owner=profile?(person||me.uid):null;
@@ -1064,12 +1087,12 @@ async function render(){
  const shelf=resourceShelf();
  const body=home?community(rows,spotlight):rows.map(profile?projectTile:card).join('')||(!shelf?empty():'');
  view.innerHTML=(tour?guide():studyBar())+heading+
- (home?'<div class="stream home"><div>'+overview()+feedTools():'')+
+ (home?'<div class="stream home">'+feedIdentity()+'<div class="timeline">'+overview()+feedTools():'')+
  (p?professionalProfile(p,owner===me.uid):'')+
  searchBar()+supplierSheet(rows)+'<div class="grid'+(profile?' project-gallery':'')+'">'+body+'</div>'+
  '<div class="row inbox-pages">'+(offset?btn('prev','← Previous'):'')+(more&&!filters.news?btn('next','Next →'):'')+'</div>'+
  (p?'<div class="profile-records">'+timeline('Experience',owner===me.uid)+timeline('Education',owner===me.uid)+'</div>'+(profileHistory.length?'<p class="record-note">Experience and education are provided by the member.</p>':''):'')+
- (home?'</div></div><details class="member-tools"><summary>My activity and suggestions</summary>'+sidebar(spotlight||{})+'</details>':'')+shelf;
+ (home?'</div>'+socialColumn(rows,spotlight)+'</div><details class="member-tools"><summary>My activity and suggestions</summary>'+sidebar(spotlight||{})+'</details>':'')+shelf;
  if(home)void populateNews(view.querySelector?.('.wire'));
  const active=nav.querySelector?.('.active');
  active?.setAttribute('aria-current','page');
@@ -1100,6 +1123,21 @@ async function start(){
 }
 async function act(action,id,data){
  switch(action){
+ case 'feedReply':{
+   if(!data.message.trim())return notice('Write a comment first.');
+   const y=window.scrollY;
+   await api('comment',{id,message:data.message.trim()});replyDrafts.delete(id);
+   await render();window.scrollTo(0,y);return;
+ }
+ case 'topicSearch':filters={search:id};offset=0;break;
+ case 'composeExtra':{
+   await act('create');
+   if(id==='code'){
+    $('.attachments details').open=true;$('#editor [name=snippet]').focus();
+   }else if(id==='photo')$('#editor [name=attachment]').click();
+   else {const title=$('#editor [name=title]');title.placeholder='What would you like to ask the community?';title.focus();}
+   return;
+ }
  case 'newsTopic':filters.topic=id;paintNews($('.wire'));return;
  case 'retryNews':return populateNews($('.wire'));
  case 'discussStory':{
@@ -1130,7 +1168,7 @@ async function act(action,id,data){
  case 'account':return openEditor('<div class="account-sheet"><div class="by">'+face(me.profile)+'<div><strong>'+esc(me.profile.name)+'</strong><p>'+esc(me.profile.headline)+'</p></div></div>'+
  btn('navigate','My profile','Profile')+btn('navigate','Saved items','Saved')+
  (tour?btn('restart','Reset tour'):(me.admin?'<a href="/founder/">Founder dashboard ↗</a>':'')+btn('help','Help & privacy')+btn('logout','Sign out'))+'</div>');
- case 'menu':return openEditor('<small>SAGE / Explore</small><h2>Workspace</h2><div class="all-sections">'+
+ case 'menu':return openEditor('<small>SAGE / Explore</small><h2><span class="original-compose">Workspace</span><span class="pc-only">Explore SAGE</span></h2><div class="all-sections">'+
  ['Marketplace','Academy','Careers','Industry','Companies','Saved','Home','Network','Inbox','Profile'].map(k=>'<button type="button" data-action="navigate" data-id="'+k+'" class="'+(k===section?'active':'')+'">'+icon(k)+k+'</button>').join('')+'</div>');
  case 'searchToggle':{
    const form=$('.stream form[role=search]'),toggle=$('[data-action=searchToggle]');
@@ -1401,6 +1439,9 @@ document.addEventListener('input',e=>{
  if(emailCodes&&['username','emailCode'].includes(el.name)&&$('#mail-check')){
    if(el.name==='username'){$('input[name=emailCode]').value='';$('#delivery').textContent='';}
    toggleEmailFields();
+ }
+ if(el.form?.dataset.action==='feedReply'){
+   const key=el.form.dataset.id;if(el.value)replyDrafts.set(key,el.value);else replyDrafts.delete(key);
  }
  if(el.form?.dataset.action==='dmSend'){const k='dm-'+el.form.dataset.id;if(el.value)drafts.set(k,el.value);else drafts.delete(k);}
  if(el.form?.dataset.action==='message'){
