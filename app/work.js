@@ -318,9 +318,46 @@ function phoneAccount(count){
  return '<button type="button" class="phone-only bell" data-action="updates" aria-label="Notifications'+(count?', '+count+' unread':'')+'">'+icon('Activity')+badge(count)+'</button>'+
  '<button type="button" class="phone-only profile-key" data-action="account" aria-label="Account menu">'+face(me.profile)+'</button>';
 }
+function unreadSummary(info){
+ const events=(info.events||[]).filter(e=>e.fresh);
+ const replies=events.filter(e=>['Reply','Comment'].includes(e.kind)).length;
+ const direct=Number(info.dmUnread)||0;
+ const parts=[];
+ function add(n,label,plural=label+'s'){if(n>0)parts.push(n+' '+(n===1?label:plural));}
+ add(direct,'direct chat');
+ add(Math.max(0,(info.unread||0)-direct),'listing conversation');
+ add(replies,'reply or comment','replies or comments');
+ add((info.orgInvites||0)+(info.designInvites||0),'invitation');
+ add(events.length-replies,'community update');
+ return parts.join(' · ');
+}
+function returnStrip(){
+ if(tour||!forYou()||filters.explore||offset)return '';
+ const summary=unreadSummary(center);
+ return '<div class="return-strip" '+(summary?'':'hidden')+'><button type="button" data-action="unreadActivity"><strong>Unread</strong><span>'+esc(summary)+'</span><b aria-hidden="true">→</b></button></div>';
+}
+function groupActivity(events){
+ const groups=new Map();
+ for(const event of events){
+  const key=JSON.stringify([event.id,event.kind,!!event.fresh]);
+  if(!groups.has(key))groups.set(key,{...event,total:1});
+  else {
+   const group=groups.get(key);
+   group.total++;
+   if(group.total<=3)group.name+=', '+event.name;
+  }
+ }
+ return [...groups.values()];
+}
 function showTools(){
  if(!me?.profile)return;
  if(tour){account.innerHTML=btn('updates','Activity')+btn('restart','Reset tour')+phoneAccount(center.unread);return;}
+ const strip=document.querySelector('.return-strip');
+ const summaryText=strip?.querySelector?.('span');
+ if(summaryText){
+  const summary=unreadSummary(center);
+  strip.hidden=!summary;summaryText.textContent=summary;
+ }
  const newCount=(center.orgInvites||0)+(center.designInvites||0)+(center.events||[]).filter(e=>e.fresh).length+(center.unread||0);
  document.title=(newCount?'('+newCount+') ':'')+baseTitle;
  const inbox=nav.querySelector?.('[data-id="Inbox"]');
@@ -361,22 +398,25 @@ function activityPanel(unreadOnly=false){
  const events=center.events||[],threads=center.conversations||[];
  const show=item=>!unreadOnly||item.fresh;
  const line=(item,action,label,date)=>'<article class="activity-item '+(item.fresh?'unread':'')+'"><small>'+
-  (item.fresh?'New · ':'')+esc(stamp(date))+'</small><strong>'+esc(label)+'</strong><span>'+esc(item.name)+'</span>'+
+  (item.fresh?'New · ':'')+esc(stamp(date))+'</small><strong>'+esc(label)+'</strong><span>'+esc(item.name)+(item.total>1?' · '+item.total+' updates':'')+'</span>'+
   btn(action,item.title+' →',item.id)+'</article>';
  const incoming=threads.filter(show).map(t=>line(t,'thread',activityLabel(t),t.activity_at)).join('');
  const labels={Review:'Reviewed your project',Endorsement:'Endorsed a project skill',Like:'Liked your post',Helpful:'Found your post helpful',Insightful:'Found your post insightful',Celebrate:'Celebrated your post',Reply:'Replied to your comment',Repost:'Reposted your post',Comment:'Commented on your post'};
- const social=events.filter(show).map(e=>line(e,['Review','Endorsement'].includes(e.kind)?'repProject':e.kind==='Repost'?'openRepost':'openDiscussion',labels[e.kind]||'Reacted to your post',e.at_time)).join('');
+ const social=groupActivity(events.filter(show)).map(e=>line(e,['Review','Endorsement'].includes(e.kind)?'repProject':e.kind==='Repost'?'openRepost':'openDiscussion',labels[e.kind]||'Reacted to your post',e.at_time)).join('');
  openEditor('<small>Member activity</small><h2>Notifications</h2><div class="feedtools">'+
  btn('activityFilter','Recent','all',unreadOnly?'':'selected')+btn('activityFilter','Unread','unread',unreadOnly?'selected':'')+
- btn('updates','Refresh')+'</div>'+(center.orgInvites?btn('orgHub','Team invitations · '+center.orgInvites,'','primary'):'')+(center.designInvites?btn('teamList','Project invitations · '+center.designInvites,'','primary'):'')+'<h3>Private conversations</h3>'+
- (center.dmUnread?btn('dmList',center.dmUnread+' unread direct conversations →','','primary'):'')+
- (incoming||'<p>No '+(unreadOnly?'unread ':'')+'listing conversations to show.</p>')+
- btn('openInbox',center.unread?center.unread+' unread · Open inbox →':'Open inbox →')+
- '<h3>Community activity</h3>'+(events.some(e=>e.fresh)?btn('seen','Mark community activity as read'):'')+
- (social||'<p>No '+(unreadOnly?'unread ':'')+'community updates to show.</p>'));
+ btn('refreshActivity','Refresh',unreadOnly?'unread':'all')+'</div>'+
+ (center.orgInvites?btn('orgHub','Team invitations · '+center.orgInvites,'','primary'):'')+
+ (center.designInvites?btn('teamList','Project invitations · '+center.designInvites,'','primary'):'')+
+ (center.dmUnread?btn('dmList',center.dmUnread+' unread direct '+(center.dmUnread===1?'conversation':'conversations')+' →','','primary'):'')+
+ (social?'<h3>Community activity</h3>'+(events.some(e=>e.fresh)?btn('seen','Mark community activity as read',unreadOnly?'unread':'all'):'')+social:'')+
+ (incoming?'<h3>Listing conversations</h3>'+incoming:'')+
+ (!incoming&&!social&&!center.dmUnread&&!center.designInvites&&!center.orgInvites&&!center.unread?
+  '<p>'+(unreadOnly?'You’re caught up.':'Replies, reactions and invitations will appear here.')+'</p>':'')+
+ btn('openInbox',center.unread?center.unread+' unread · Open inbox →':'Open inbox →'));
 }
-async function updates(){
- center=await api('updates');showTools();activityPanel();
+async function updates(unreadOnly=false){
+ center=await api('updates');showTools();activityPanel(unreadOnly);
 }
 const roleNotes={
  Explore:'Tell the community what you want to explore and find people with similar interests.',
@@ -1266,7 +1306,7 @@ async function render(){
  visiblePeers=profile?[p]:section==='Network'?rows:[];
  const body=home?community(rows,spotlight):rows.map(profile?projectTile:card).join('')||(!shelf?empty():'');
  view.innerHTML=(tour?guide():studyBar())+heading+
- (home?'<div class="stream home">'+feedIdentity()+'<div class="timeline">'+overview()+feedTools():'')+
+ (home?'<div class="stream home">'+feedIdentity()+'<div class="timeline">'+overview()+returnStrip()+feedTools():'')+
  (p?professionalProfile(p,owner===me.uid):'')+
  searchBar()+(section==='Network'?networkTopics():'')+supplierSheet(rows)+'<div class="grid'+(profile?' project-gallery':'')+'">'+body+'</div>'+
  '<div class="row inbox-pages">'+(offset?btn('prev','← Previous'):'')+(more&&!filters.news?btn('next','Next →'):'')+'</div>'+
@@ -1405,8 +1445,10 @@ async function act(action,id,data){
  }
  case 'navigate':modal.close();return act('tab',id);
  case 'updates':return updates();
+ case 'unreadActivity':return updates(true);
+ case 'refreshActivity':return updates(id==='unread');
  case 'activityFilter':return activityPanel(id==='unread');
- case 'seen':await api('seen',{asof:center.asof});return updates();
+ case 'seen':await api('seen',{asof:center.asof});return updates(id==='unread');
  case 'openInbox':modal.close();return act('tab','Inbox');
  case 'openRepost':modal.close();return act('showPost',id);
  case 'openDiscussion':return comments(id);

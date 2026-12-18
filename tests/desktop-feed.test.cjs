@@ -49,3 +49,15 @@ test('network matches are exact, escaped and limited to public skills',()=>check
  assert.doesNotMatch(networkTopics(),/private|<demo>|C\\+\\+/);
  assert.match(socialColumn([],{people:[{name:'Peer',id:'other',reason:'Shared skill · <demo>'}]}),/Shared skill · &lt;demo&gt;/);
 `));
+test('return summary separates chat counts and groups only matching events',()=>check(`
+ const item={id:'a',kind:'Helpful',fresh:true,name:'Member'};
+ const events=[item,item,{...item,fresh:false},{...item,id:'b'},{...item,kind:'Reply'}];
+ const grouped=groupActivity(events);
+ assert.equal(grouped.length,4);assert.equal(grouped[0].total,2);
+ assert.equal(item.total,undefined);
+ center={events,dmUnread:1,unread:3,orgInvites:1};
+ assert.equal(unreadSummary(center),'1 direct chat · 2 listing conversations · 1 reply or comment · 1 invitation · 3 community updates');
+ assert.match(returnStrip(),/unreadActivity/);
+ filters={news:true};assert.equal(returnStrip(),'');
+ filters={};center={};assert.match(returnStrip(),/hidden/);
+`));
