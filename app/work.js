@@ -145,7 +145,7 @@ function gate(mode='login'){
  if(typeof missionUI!=='undefined')missionUI.clear();
  if(mode===true)mode='activate';
  if(!mode)mode='login';
- stopInbox();promptHidden=false;threadRows=[];feedRows=[];profileHistory=[];currentBrief=null;center={};discussionId=null;drafts.clear();replyDrafts.clear();document.title=baseTitle;
+ stopInbox();visiblePeers=[];promptHidden=false;threadRows=[];feedRows=[];profileHistory=[];currentBrief=null;center={};discussionId=null;drafts.clear();replyDrafts.clear();document.title=baseTitle;
  mailWaits.clear();modal.close();$('#editor').innerHTML='';filters={};me=null;person=null;account.innerHTML=nav.innerHTML='';section='Home';offset=0;
  const register=mode==='register',recover=mode==='recover',legacy=mode==='activate',login=mode==='login';
  const [heading,description,label]={
@@ -600,7 +600,7 @@ function circuitKey(r){
 function professionalProfile(p,own){
  return '<section class="profile-intro">'+(p.discipline?'<strong>'+esc(p.discipline)+'</strong>':'')+
  '<p>'+esc([p.location,p.availability].filter(Boolean).join(' · '))+'</p>'+(p.bio?'<p>'+esc(p.bio)+'</p>':'')+
- chips(p.skills||'')+external(p.website,'Personal website')+
+ (own?'':connectionReason(p))+chips(p.skills||'')+external(p.website,'Personal website')+
  (!tour&&typeof missionUI!=='undefined'?(own?labActions()+btn('plans','Plans & access'):btn('passport','Silicon Passport',person)+btn('teamChoose','Invite to project',person))+btn('repHistory','Engineering reputation',own?me.uid:person):'')+'</section>'+
  '<div class="portfolio-title"><h2>Technical portfolio</h2>'+(own?btn('create','Add project +','','primary'):'')+'</div>';
 }
@@ -824,11 +824,43 @@ function companyReview(r){
  const badge=r.reviewed_at?'<small>Company page reviewed · '+esc(stamp(r.reviewed_at))+'</small>':'<small>Self-reported company page</small>';
  return badge+(me.admin&&me.uid!==r.id?btn(r.reviewed_at?'unreview':'verifyPage',r.reviewed_at?'Remove review':'Mark page reviewed',r.id+'|'+r.revision):'');
 }
+function memberTopics(p){
+ const seen=new Set(),topics=[];
+ for(const raw of String(p?.skills||'').split(/[,;]/)){
+  const term=raw.trim().replace(/\s+/g,' '),key=term.toLowerCase();
+  if(term.length<2||term.length>48||seen.has(key))continue;
+  seen.add(key);topics.push(term);
+ }
+ return topics;
+}
+function commonTopics(p){
+ if(!p||p.id===me.uid)return [];
+ const theirs=new Set(memberTopics(p).map(t=>t.toLowerCase()));
+ return memberTopics(me.profile).filter(t=>theirs.has(t.toLowerCase()));
+}
+function connectionReason(p){
+ if(!p||p.id===me.uid)return '';
+ const shared=commonTopics(p).slice(0,3);
+ const reason=shared.length?'In common · '+shared.join(' · '):
+   p.discipline&&p.discipline===me.profile?.discipline?'Same specialization · '+p.discipline:'';
+ return reason?'<small class="peer-reason">'+esc(reason)+'</small>':'';
+}
+function networkTopics(){
+ const topics=memberTopics(me.profile).filter(t=>/^[\p{L}\p{N} -]+$/u.test(t)).slice(0,5);
+ if(!topics.length)return '';
+ return '<div class="network-topics" role="group" aria-label="Find members by your interests"><span>Your topics</span>'+
+ topics.map(t=>'<button type="button" data-action="peerTopic" aria-pressed="'+(filters.search===t)+'" data-id="'+esc(t)+'">'+esc(t)+'</button>').join('')+'</div>';
+}
+let visiblePeers=[];
+function introTopic(id){
+ return commonTopics(visiblePeers.find(p=>p.id===id))[0];
+}
 function directory(r){
  const company=section==='Companies';
  return `<article>${face(r)}<h3>${esc(r.name)}</h3>
  <p>${esc(company?r.description:r.headline)}</p>
  ${!company&&r.discipline?'<strong>'+esc(r.discipline)+'</strong>':''}
+ ${company?'':connectionReason(r)}
  ${chips(company?r.specialty:r.skills)}
  ${company?companyReview(r)+external(r.website,'Company website'):`<p>${esc([r.location,r.availability].filter(Boolean).join(' · '))}</p>`}
  <footer>${company?btn('companyPosts','Company listings',r.id):follow(r)+dmButton(r.id)}${btn('person',company?'View manager':'View profile →',r.id)}</footer></article>`;
@@ -1113,7 +1145,7 @@ function drawChat(id,result,skip){
  '<div class="messages direct-log" role="log" aria-label="Conversation" data-peer="'+esc(id)+'" data-last="'+esc(rows.at(-1)?.id||'')+'">'+bubbles(result)+'</div>'+
  '<div id="dm-jump" hidden>'+btn('dm','New messages ↓',id)+'</div>'+
  (disabled?'<p>Direct messaging is unavailable.</p>':waiting?'<p>Introduction sent. You can continue when they reply.</p>':skip?'':(
- (intro?'<p>Send one introduction. Wait for a reply before sending more.</p>':request?'<p>Reply to allow further messages. You can block this member at any time.</p>':'')+
+ (intro?'<p>Send one introduction. Wait for a reply before sending more.</p>'+(introTopic(id)&&!draft?btn('suggestIntro','Draft a question about '+introTopic(id),id,'intro-topic'):''):request?'<p>Reply to allow further messages. You can block this member at any time.</p>':'')+
  form('dmSend',field('message',intro?'Introduction':'Message',1200,1,draft,'area'),intro?'Send introduction':'Send message',id)))+
  '<div class="row dm-actions">'+btn(blocked?'dmUnblock':'dmBlock',blocked?'Unblock':'Block',id)+(tour?'':btn('dmReport','Report abuse',id))+'</div>');
  connectionLabel();
@@ -1136,7 +1168,7 @@ function socialColumn(rows,data){
  const suggestions=filters.explore?[]:(data?.people||[]).slice(0,4);
  const chats=rows.filter(r=>r.discussion?.[0]?.count>0).sort((a,b)=>b.discussion[0].count-a.discussion[0].count).slice(0,3);
  return '<aside class="pc-only community-column">'+
- (suggestions.length?'<section><h2>People to follow</h2>'+suggestions.map(p=>'<div class="peer">'+face(p)+'<button class="peer-name" data-action="person" data-id="'+esc(p.id)+'"><strong>'+esc(p.name)+'</strong><span>'+esc(p.headline)+'</span></button>'+follow(p)+'</div>').join('')+btn('tab','More people →','Network')+'</section>':
+ (suggestions.length?'<section><h2>People to follow</h2>'+suggestions.map(p=>'<div class="peer">'+face(p)+'<button class="peer-name" data-action="person" data-id="'+esc(p.id)+'"><strong>'+esc(p.name)+'</strong><span>'+esc(p.headline)+'</span>'+(p.reason?'<small class="peer-reason">'+esc(p.reason)+'</small>':'')+'</button>'+follow(p)+'</div>').join('')+btn('tab','More people →','Network')+'</section>':
  '<section><h2>Find your people</h2><p>Look for engineers by skill or specialty.</p>'+btn('tab','Explore the network →','Network')+'</section>')+
  (chats.length?'<section><h2>In conversation</h2>'+chats.map(r=>'<button class="conversation-link" data-action="comments" data-id="'+esc(r.id)+'">'+esc(r.title)+'<span>'+esc(r.profiles.name)+' · '+Number(r.discussion[0].count)+(Number(r.discussion[0].count)===1?' comment':' comments')+'</span></button>').join('')+'</section>':'')+
  '<section class="deep-links"><h2>Explore SAGE</h2>'+['Marketplace','Academy','Careers','Industry','Companies'].map(k=>'<button data-action="tab" data-id="'+k+'">'+icon(k)+k+'</button>').join('')+'</section></aside>';
@@ -1231,11 +1263,12 @@ async function render(){
  const home=section==='Home',title=p?p.name:filters.compare?'Compare proposals':filters.projects?'My projects':section;
  const heading=home?'':'<div class="section-head '+(profile?'profile-head cover-'+(covers.includes(p.cover)?p.cover:'wafer'):'')+'">'+(p?face(p):'')+'<div class="identity"><h1>'+esc(title)+'</h1><p>'+esc(profile?p.headline:sections[section])+'</p></div><div class="section-actions">'+action+'</div></div>';
  const shelf=resourceShelf();
+ visiblePeers=profile?[p]:section==='Network'?rows:[];
  const body=home?community(rows,spotlight):rows.map(profile?projectTile:card).join('')||(!shelf?empty():'');
  view.innerHTML=(tour?guide():studyBar())+heading+
  (home?'<div class="stream home">'+feedIdentity()+'<div class="timeline">'+overview()+feedTools():'')+
  (p?professionalProfile(p,owner===me.uid):'')+
- searchBar()+supplierSheet(rows)+'<div class="grid'+(profile?' project-gallery':'')+'">'+body+'</div>'+
+ searchBar()+(section==='Network'?networkTopics():'')+supplierSheet(rows)+'<div class="grid'+(profile?' project-gallery':'')+'">'+body+'</div>'+
  '<div class="row inbox-pages">'+(offset?btn('prev','← Previous'):'')+(more&&!filters.news?btn('next','Next →'):'')+'</div>'+
  (p?'<div class="profile-records">'+timeline('Experience',owner===me.uid)+timeline('Education',owner===me.uid)+'</div>'+(profileHistory.length?'<p class="record-note">Experience and education are provided by the member.</p>':''):'')+
  (home?'</div>'+socialColumn(rows,spotlight)+'</div><details class="member-tools"><summary>My activity and suggestions</summary>'+sidebar(spotlight||{})+'</details>':'')+shelf;
@@ -1332,6 +1365,18 @@ async function act(action,id,data){
  case 'hideNotice':return $('#dm-notice')?.remove();
  case 'dmList':$('#dm-notice')?.remove();modal.close();section='Inbox';offset=0;filters={direct:true};break;
  case 'listings':filters={};offset=0;break;
+ case 'peerTopic':
+   if(section!=='Network')return;
+   filters=filters.search===id?{}:{search:id};offset=0;break;
+ case 'suggestIntro':{
+   const input=$('form[data-action=dmSend] textarea'),topic=introTopic(id);
+   if(!input||!topic||chatLog()?.dataset.peer!==id)return;
+   if(!input.value){
+    input.value='Hi! I saw we both listed '+topic+'. What part of it are you working on right now?';
+    input.dispatchEvent(new Event('input',{bubbles:true}));
+   }
+   input.focus();return;
+ }
  case 'dm':return direct(id);
  case 'dmOlder':return direct(id,'open','',directPage+30);
  case 'dmNewer':return direct(id,'open','',Math.max(0,directPage-30));
@@ -1654,7 +1699,7 @@ document.addEventListener('input',e=>{
  if(el.form?.dataset.action==='feedReply'){
    const key=el.form.dataset.id;if(el.value)replyDrafts.set(key,el.value);else replyDrafts.delete(key);
  }
- if(el.form?.dataset.action==='dmSend'){const k='dm-'+el.form.dataset.id;if(el.value)drafts.set(k,el.value);else drafts.delete(k);}
+ if(el.form?.dataset.action==='dmSend'){const suggestion=$('#editor .intro-topic');if(suggestion)suggestion.hidden=!!el.value;const k='dm-'+el.form.dataset.id;if(el.value)drafts.set(k,el.value);else drafts.delete(k);}
  if(el.form?.dataset.action==='message'){
    const id=el.form.dataset.id;
    if(el.value)drafts.set(id,el.value);else drafts.delete(id);

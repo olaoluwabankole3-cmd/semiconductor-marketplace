@@ -26,9 +26,13 @@ const origin='https://member.invalid';
     if(b.action==='browse'){
      requests++;
      const post={kind:'Post',id:'post',title:'FPGA verification',profiles:{name:'Test Peer'},owner:'peer',details:'A sample implementation.'};
-     return send({counts:{direct:stale?0:1},rows:b.direct?[{name:'Test Peer',...rows.at(-1),id:'peer'}]:b.view==='Home'?[post]:b.view==='Network'?[{id:'peer',name:'Test Peer',skills:'RTL',headline:'Verification'}]:[]});
+     return send({counts:{direct:stale?0:1},rows:b.direct?[{name:'Test Peer',...rows.at(-1),id:'peer'}]:b.view==='Home'?[post]:b.view==='Network'?[{id:'new',name:'New Peer',skills:'rtl',headline:'Design'},{id:'peer',name:'Test Peer',skills:'RTL',headline:'Verification'}]:[]});
     }
     if(b.action==='direct'){
+     if(b.id==='new'){
+      assert.equal(b.mode,'open');
+      return send({name:'New Peer',intro:true,rows:[]});
+     }
      if(b.mode==='send'){
       await new Promise(resolve=>{release=resolve});
       rows.push({body:b.message,sent:true,id:rows.length+1,created_at:new Date().toISOString()});
@@ -69,7 +73,19 @@ const origin='https://member.invalid';
    await check('draft');await click('#dismiss');await click('[data-action=hidePrompt]');
    await page.waitForSelector('.sage-prompt',{state:'detached'});
    await open('Profile');await open('Network');
-   await click('article [data-action=dm]');await page.waitForSelector('.direct-log .bubble');
+   await click('[data-action=peerTopic][data-id=RTL]');
+   await page.waitForSelector('[data-action=peerTopic][aria-pressed=true]');
+   await page.waitForSelector('article .peer-reason');
+   await click('article [data-action=dm][data-id=new]');
+   await click('[data-action=suggestIntro]');
+   assert.match(await page.inputValue('dialog textarea'),/both listed RTL/);
+   await page.fill('dialog textarea','My own question');
+   await check('introduction');await click('#dismiss');
+   await click('article [data-action=dm][data-id=new]');
+   await page.waitForSelector('dialog textarea');
+   assert.equal(await page.inputValue('dialog textarea'),'My own question');
+   await click('#dismiss');
+   await click('article [data-action=dm][data-id=peer]');await page.waitForSelector('.direct-log .bubble');
    await click('#dismiss');await open('Inbox');
    await page.waitForSelector('.dm-row');stale=false;
    await click('[data-action=listings]');await click('form[data-action=pipeline] [data-action=listings]');

@@ -40,3 +40,12 @@ test('quiet feeds use a labeled editorial prompt without creating a member post'
  }
  filters={};promptHidden=true;assert.equal(promptPanel(),'');
 `));
+test('network matches are exact, escaped and limited to public skills',()=>check(`
+ me.profile.skills='RTL, rtl; RISC-V, C++, <demo>';
+ me.profile.privateTerms=['private'];
+ assert.deepEqual([...commonTopics({id:'other',skills:'rtl; risc-v, private, C'})],['RTL','RISC-V']);
+ assert.equal(connectionReason({id:'me',skills:'RTL'}),'');
+ assert.match(connectionReason({id:'other',skills:'<demo>'}),/&lt;demo&gt;/);
+ assert.doesNotMatch(networkTopics(),/private|<demo>|C\\+\\+/);
+ assert.match(socialColumn([],{people:[{name:'Peer',id:'other',reason:'Shared skill · <demo>'}]}),/Shared skill · &lt;demo&gt;/);
+`));

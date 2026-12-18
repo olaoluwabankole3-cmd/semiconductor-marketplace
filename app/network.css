@@ -488,3 +488,11 @@ nav .dock-post,.home .post-kind{display:none}
 .sage-prompt button:hover{text-decoration:underline}
 @media(min-width:701px){.stream.home .sage-prompt{border-radius:0 12px 12px 0}}
 @media(max-width:700px){.stream.home .sage-prompt{margin:12px 0;padding:16px 13px}.sage-prompt .prompt-actions{gap:4px 7px}.sage-prompt .prompt-actions button{font-size:13px;padding:0 9px}}
+
+.network-topics{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 18px;font-size:14px}
+.network-topics span{font-weight:600;margin-right:6px;color:#465849}
+.network-topics button,#editor .intro-topic{border:1px solid #cdd9c8;background:#f5f8f2;color:#304735;font-size:14px;min-height:44px;padding:8px 13px;border-radius:22px;max-width:100%;overflow-wrap:anywhere;white-space:normal}
+.network-topics button[aria-pressed=true]{background:#233e31;color:white;border-color:#233e31}
+.peer-reason{display:block;color:#42613e;font-weight:600;font-size:13px;letter-spacing:normal;text-transform:none;line-height:1.45;margin:6px 0;overflow-wrap:anywhere}
+#editor .intro-topic{margin-bottom:10px}
+#editor .intro-topic[hidden]{display:none}
