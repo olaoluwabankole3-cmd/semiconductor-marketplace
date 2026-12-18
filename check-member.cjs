@@ -12,7 +12,7 @@ const origin='https://member.invalid';
   page.setDefaultTimeout(3500);
   const errors=[],profile={id:'me',name:'Test Member',skills:'FPGA, RTL',headline:'Verification engineer',goal:'Design'};
   page.on('pageerror',e=>errors.push(e.message));
-  let release,requests=0;
+  let release,requests=0,stale=true;
   const rows=[{body:'Test conversation',id:1,sent:false,created_at:new Date().toISOString()}];
   await page.route('**/*',async route=>{
    const req=route.request(),url=new URL(req.url());
@@ -22,11 +22,11 @@ const origin='https://member.invalid';
    if(url.pathname==='/api/member'){
     const b=req.postDataJSON();
     if(b.action==='state')return send({uid:'me',profile});
-    if(b.action==='inboxStatus')return send({dmUnread:0,latest:String(rows.length),thread:b.peer?String(rows.length):null});
+    if(b.action==='inboxStatus')return send({dmUnread:0,latest:stale?null:String(rows.length),thread:b.peer?String(rows.length):null});
     if(b.action==='browse'){
      requests++;
      const post={kind:'Post',id:'post',title:'FPGA verification',profiles:{name:'Test Peer'},owner:'peer',details:'A sample implementation.'};
-     return send({counts:{direct:1},rows:b.direct?[{name:'Test Peer',...rows.at(-1),id:'peer'}]:b.view==='Home'?[post]:[]});
+     return send({counts:{direct:stale?0:1},rows:b.direct?[{name:'Test Peer',...rows.at(-1),id:'peer'}]:b.view==='Home'?[post]:b.view==='Network'?[{id:'peer',name:'Test Peer',skills:'RTL',headline:'Verification'}]:[]});
     }
     if(b.action==='direct'){
      if(b.mode==='send'){
@@ -58,7 +58,13 @@ const origin='https://member.invalid';
   try{
    await page.goto(origin+'/app/index.html');
    await page.waitForSelector('.timeline .entry');await check('feed');
-   await open('Profile');await open('Inbox');
+   await open('Profile');await open('Network');
+   await click('article [data-action=dm]');await page.waitForSelector('.direct-log .bubble');
+   await click('#dismiss');await open('Inbox');
+   await page.waitForSelector('.dm-row');stale=false;
+   await click('[data-action=listings]');await click('form[data-action=pipeline] [data-action=listings]');
+   await page.waitForSelector('form[data-action=pipeline]');
+   await click('[data-action=dmList]');
    await click('.dm-row [data-action=dm]');await page.waitForSelector('.direct-log .bubble');
    const field='dialog textarea',submit='dialog form button.primary';
    const sendSlow=async()=>{
