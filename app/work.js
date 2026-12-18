@@ -81,7 +81,7 @@ function renderMailWait(){
  const button=$('#mail-check button[data-action=sendCode]');
  if(!button||!button.isConnected)return;
  const address=$('input[name=username]').value.trim().toLowerCase();
- const state=mailWaits.get(address);
+ const state=mailWaits.get(button.dataset?.id==='enroll'?'enroll:'+address:address);
  const seconds=Math.max(0,Math.ceil(((state?.until||0)-Date.now())/1000));
  const status=$('#delivery');
  const message=state?.message||'';
@@ -95,19 +95,30 @@ function renderMailWait(){
 async function requestMailCode(purpose){
  const field=$('input[name=username]');
  const address=field.value.trim().toLowerCase();
- const state=mailWaits.get(address);
+ const enrolling=purpose==='enroll';
+ const key=enrolling?'enroll:'+address:address;
+ const state=mailWaits.get(key);
  if(state?.sending||state?.until>Date.now())return renderMailWait();
  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(address)){
   $('#delivery').textContent='Enter a complete email address first.';
   field.focus();return;
  }
- mailWaits.set(address,{sending:true,message:'Requesting your code…'});
+ const password=enrolling?$('#mail-password'):null;
+ if(enrolling&&!password.value){
+  $('#delivery').textContent='Enter your current password to request a code.';
+  password.focus();return;
+ }
+ mailWaits.set(key,{sending:true,message:'Requesting your code…'});
  renderMailWait();
  try{
-  const result=await api('sendCode',{username:address,purpose});
-  mailWaits.set(address,{message:result.message,until:Date.now()+(result.retryAfter||30)*1000});
+  const result=enrolling?await api('enrollMailbox',{username:address,password:password.value}):await api('sendCode',{username:address,purpose});
+  if(enrolling&&field.isConnected&&field.value.trim().toLowerCase()===address){
+   password.value='';
+   $('#mail-otp').focus();
+  }
+  mailWaits.set(key,{message:result.message,until:Date.now()+(result.retryAfter||30)*1000});
  }catch(e){
-  mailWaits.set(address,{error:true,message:e.message,until:Date.now()+(e.retryAfter||30)*1000});
+  mailWaits.set(key,{error:true,message:e.message,until:Date.now()+(e.retryAfter||(enrolling?0:30))*1000});
  }finally{renderMailWait();}
 }
 function toggleEmailFields(){
@@ -115,14 +126,17 @@ function toggleEmailFields(){
  if(!box)return;
  const byEmail=$('input[name=username]').value.includes('@');
  const backup=$('input[name=code]');
- box.hidden=!byEmail;
+ const method=$('#recovery-method');
+ const useEmail=byEmail&&method?.value!=='private';
+ if(method&&$('#method-label'))$('#method-label').hidden=!byEmail;
+ box.hidden=!useEmail;
  renderMailWait();
  const otp=$('input[name=emailCode]');
- otp.disabled=!byEmail;
- otp.required=byEmail&&!backup;
+ otp.disabled=!useEmail;
+ otp.required=useEmail;
  if(backup){
-  const useEmail=byEmail&&!!otp.value.trim();
   backup.required=!useEmail;backup.disabled=useEmail;
+  if($('#private-reset'))$('#private-reset').hidden=useEmail;
  }
 }
 function gate(mode='login'){
@@ -132,23 +146,24 @@ function gate(mode='login'){
  if(mode===true)mode='activate';
  if(!mode)mode='login';
  stopInbox();threadRows=[];feedRows=[];profileHistory=[];currentBrief=null;center={};discussionId=null;drafts.clear();replyDrafts.clear();document.title=baseTitle;
- modal.close();$('#editor').innerHTML='';filters={};me=null;person=null;account.innerHTML=nav.innerHTML='';section='Home';offset=0;
+ mailWaits.clear();modal.close();$('#editor').innerHTML='';filters={};me=null;person=null;account.innerHTML=nav.innerHTML='';section='Home';offset=0;
  const register=mode==='register',recover=mode==='recover',legacy=mode==='activate',login=mode==='login';
  const [heading,description,label]={
    register:['Join SAGE',(invitedGoal==='Explore'?'':roleNotes[invitedGoal]+' ' )+'Choose an email or username and a password of at least 12 characters.','Create account →'],
-   recover:['Recover account',emailCodes?'Use your private recovery code or request a code for an address verified at signup. You’ll receive a new private code.':'Use your email or username and saved recovery code to choose a new password. You’ll get a replacement code.','Reset password'],
+   recover:['Recover account',emailCodes?'Use your private recovery code or request a code for a verified sign-in address. You’ll receive a new private code.':'Use your email or username and saved recovery code to choose a new password. You’ll get a replacement code.','Reset password'],
    activate:['Activate invitation','Use the email approved by the founder and a password of at least 12 characters.','Confirm by email'],
    login:['Sign in to SAGE',supportRequested?'Sign in to open Help and privacy.':'Sign in with your email or username.','Sign in →']
  }[mode];
  const identityInput=login?field('email','Username or email',254,3):legacy?field('email','Email',254,3,'','email'):field('username','Email or username',254,3);
  const identity=identityInput.replace('<input ','<input autocapitalize="none" spellcheck="false" autocomplete="username" ');
+ const method=emailCodes&&recover?'<label id="method-label" hidden>Recovery method<select id="recovery-method"><option value="email">8-digit email code</option><option value="private">Private recovery code</option></select></label>':'';
  const mailbox=emailCodes&&(register||recover)?'<div id="mail-check" hidden><p class="hint">'+(register?'Verify this address with an email code before joining.':'For verified accounts, use an email code instead of the private recovery code.')+'</p>'+'<p class="hint">Resend delivers your one-time code. It expires in 10 minutes.</p>'+btn('sendCode','Email me a code',mode)+'<p id="delivery" role="status" aria-atomic="true"></p><label>Email code<input name="emailCode" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" disabled></label></div>':'';
  const confirm=register?'<label class="consent"><input type="checkbox" name="accepted" required><span>I understand my profile and listings are visible to members. I’ve read the <a href="/app/privacy.html" target="_blank" rel="noopener">data notice ↗</a>.</span></label>':'';
  view.innerHTML=`<div class="gate"><div class="art"><small>SAGE / Member beta</small><h1>One industry.<br>Infinite possibilities.</h1><p>Find a design partner, share your work and meet the people behind the silicon.</p></div>
  <div><small>${register?'01 / Account':'SAGE members'}</small><h2>${heading}</h2><p>${description}</p>
- ${form(mode,identity+mailbox+(register&&!emailCodes?'<p class="hint">Your email stays private. We don’t verify it or send reset emails. Save the recovery code on the next screen.</p>':'')+(recover?field('code','Private recovery code',64,40)+'<p class="hint">Enter all 40 characters, with or without dashes. Use only your most recent code.</p>':'')+
+ ${form(mode,identity+method+mailbox+(register&&!emailCodes?'<p class="hint">Your email stays private. We don’t verify it or send reset emails. Save the recovery code on the next screen.</p>':'')+(recover?'<div id="private-reset">'+field('code','Private recovery code',64,40)+'<p class="hint">Enter all 40 characters, with or without dashes. Use only your most recent code.</p></div>':'')+
  field('password',login?'Password':'New password',login?256:72,login?1:12,'','password').replace('<input ','<input autocomplete="'+(login?'current-password':'new-password')+'" ')+(login?'':'<p class="hint">Use a unique passphrase. New passwords are screened against known breaches.</p><label class="consent"><input type="checkbox" id="show-pass"> Show password</label>')+confirm,label)}
- ${recover?'<details><summary>Lost your private code?</summary><p>If you remember your password, sign in and open Help → Account security to replace the code. Without your password, a saved code or an available verified email reset, we cannot restore access. Never share a code with support.</p></details>':''}
+ ${recover?'<details><summary>Lost your private code?</summary><p>If you remember your password, sign in and open Help → Account security to enable email recovery or replace the code. Without your password, a saved code or an available verified email reset, we cannot restore access. Never share a code with support.</p></details>':''}
  <div class="alternatives">${login?btn('signup','Create an account')+btn('recoverView','Recover account'):btn('gate','Back to sign in')}</div><a class="hint" href="/tour/">Try the sample workspace ↗</a></div></div>`;
  const user=$('form input');
  user.autocomplete='username';user.autocapitalize='none';user.spellcheck=false;
@@ -165,7 +180,7 @@ function saveCode(result,name,rotated=false){
  ${rotated?'<p>Your previous recovery code has expired. Older sessions can no longer access SAGE.</p>':''}
  ${name?'<p>Account <strong class="identity">'+(name.includes('@')?'':'@')+esc(name.toLowerCase().trim())+'</strong></p>':''}
  <p>Keep this code in a password manager. It appears only once. Anyone who has it and your email or username can reset your password.</p>
- ${result.mailboxVerified===false?'<p role="alert">Email recovery could not be enabled. Keep this private code to reset your password.</p>':''}
+ ${result.mailboxVerified===false?'<p role="alert">Email recovery could not be enabled. Keep this private code and verify your email later in Help → Account security.</p>':''}
  <code id="recovery"></code>${btn('copyCode','Copy code')}<p role="status" id="copied"></p>
  ${form(result.signedIn?'continueProfile':'toLogin','<label class="consent"><input type="checkbox" required> I’ve saved my private code.</label>',result.signedIn?'Continue →':'Continue to sign in')}</div>`;
  $('#recovery').textContent=result.recovery;
@@ -181,11 +196,12 @@ function onboarding(){
  form('profile',goalsInput(invitedGoal)+'<p id="goal-note" class="hint" aria-live="polite">'+roleNotes[invitedGoal]+'</p>'+field('name','Display name',80,2)+field('headline','Headline',120,3)+'<p class="hint">For example, “Student exploring digital design”</p>'+field('skills','Skills or interests',240,2)+skillOptions()+'<p class="hint">Separate topics with commas, such as RTL, FPGA, verification.</p>','Publish my profile →')+'</div>';
 }
 async function support(){
- const {items}=await api('requests');
+ const {items,mailStatus}=await api('requests');
+ const recoveryOption=tour||me?.admin?'':mailStatus==='verified'?'<p role="status">Email recovery is enabled. Keep your private code as a backup.</p>':mailStatus==='unverified'?'<p>Verify your sign-in email so you can reset a forgotten password.</p>'+btn('verifyMailboxView','Enable email recovery','','primary'):'';
  const topics=['Account help','Data access','Delete my account','Report abuse','Feedback'];
  openEditor('<small>Member support</small><h2>Help & privacy</h2><p>Only you and the founder can view these requests. Return here for replies. Never share passwords or recovery codes.</p>'+
  form('request','<label>What do you need?<select name="topic">'+topics.map(t=>'<option>'+t+'</option>').join('')+'</select></label>'+field('message','Details (5 characters minimum)',1000,5,'','area'),'Send request')+
- '<details class="sessions"><summary>Account security</summary>' + (!tour&&!me.admin?'<p>Lost your private code? Confirm your password to replace it. This invalidates your previous code and older sessions.</p>'+btn('rotateView','Replace recovery code'):'')+'<p>Sign out on every device, including this one. Save any unfinished drafts first. You’ll need your password to sign in again.</p>'+btn('logoutAll','Sign out everywhere')+'</details>'+
+ '<details class="sessions"'+(mailStatus==='unverified'&&recoveryOption?' open':'')+'><summary>Account security</summary>' + recoveryOption + (!tour&&!me.admin?'<p>Lost your private code? Confirm your password to replace it. This invalidates your previous code and older sessions.</p>'+btn('rotateView','Replace recovery code'):'')+'<p>Sign out on every device, including this one. Save any unfinished drafts first. You’ll need your password to sign in again.</p>'+btn('logoutAll','Sign out everywhere')+'</details>'+
  '<p><a href="/app/privacy.html" target="_blank" rel="noopener">Member data notice ↗</a></p><h3>Recent requests</h3>'+
  (items.map(i=>`<article><small>${esc(i.topic)} · ${esc(i.status)}</small><p>${esc(i.message)}</p>${i.response?'<strong>Founder reply</strong><p>'+esc(i.response)+'</p>':''}</article>`).join('')||'<p>No requests yet.</p>'));
 }
@@ -1358,6 +1374,27 @@ async function act(action,id,data){
      form('reportEntry',field('message','What should we review?',1000,5,'','area'),'Send report',id));
  }
  case 'reportEntry':await api('reportEntry',{id,message:data.message});modal.close();return;
+ case 'verifyMailboxView':
+   if(tour||!me||me.admin)return;
+   openEditor('<small>Account security</small><h2>Enable email recovery</h2>'+
+    '<p>Use your original sign-in email. Resend will deliver a code to that inbox. Your private recovery code will still work.</p>'+
+    '<form method="post" data-action="confirmMailbox" id="mail-check">'+
+    '<label>Sign-in email<input type="email" name="username" autocomplete="username" maxlength="254" required></label>'+
+    '<label>Current password · required to send a code<input id="mail-password" type="password" maxlength="72" autocomplete="current-password"></label>'+
+    btn('sendCode','Email me a code','enroll')+'<p id="delivery" role="status" aria-atomic="true"></p>'+
+    '<label>8-digit email code<input id="mail-otp" name="emailCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{8}" maxlength="8" required></label>'+
+    '<p class="hint">Enter the latest code here within 10 minutes. Re-enter your password only if you need another code.</p>'+
+    '<button class="primary">Verify email</button></form>');
+   renderMailWait();return;
+ case 'confirmMailbox':{
+   if(tour||!me||me.admin)return;
+   const result=await api('confirmMailbox',{username:data.username,emailCode:data.emailCode});
+   if(result.verified){
+    mailWaits.delete('enroll:'+data.username.trim().toLowerCase());
+    openEditor('<small>Account security</small><h2>Email recovery enabled</h2><p role="status">You can now choose Recover account at sign-in and request an email code. Your password and private recovery code are unchanged.</p>'+btn('help','Back to Help'));
+   }
+   return;
+ }
  case 'rotateView':
    if(tour||!me||me.admin)return;
    return openEditor('<small>Account security</small><h2>Replace recovery code</h2><p>Save any drafts first. Your old code and earlier sessions will stop working. Your password stays the same.</p>'+
@@ -1521,7 +1558,10 @@ if(viewport){
  viewport.addEventListener('resize',adjustViewport);
  document.addEventListener('focusout',()=>requestAnimationFrame(adjustViewport));
 }
-modal.addEventListener?.('close',()=>watcher?.refresh());
+modal.addEventListener?.('close',()=>{
+ if($('#mail-password')?.isConnected){$('#editor').innerHTML='';clearTimeout(mailTick);}
+ watcher?.refresh();
+});
 $('#dismiss').onclick=()=>modal.close();
 document.addEventListener('click',e=>{
  const b=e.target.closest('button[data-action]');
@@ -1539,9 +1579,10 @@ document.addEventListener('input',e=>{
    }).catch(err=>{if(el.files[0]===file){el.value='';notice(err.message);}});
    return;
  }
- if(emailCodes&&['username','emailCode'].includes(el.name)&&$('#mail-check')){
+ if((emailCodes||el.form?.dataset.action==='confirmMailbox')&&['username','emailCode'].includes(el.name)&&$('#mail-check')){
    if(el.name==='username'){$('input[name=emailCode]').value='';$('#delivery').textContent='';}
-   toggleEmailFields();
+   if(el.form?.dataset.action==='confirmMailbox')renderMailWait();
+  else toggleEmailFields();
  }
  if(el.form?.dataset.action==='feedReply'){
    const key=el.form.dataset.id;if(el.value)replyDrafts.set(key,el.value);else replyDrafts.delete(key);
@@ -1582,6 +1623,7 @@ document.addEventListener('change',e=>{
    };reader.readAsDataURL(file);
  }
 
+ if(e.target.id==='recovery-method')toggleEmailFields();
  if(e.target.id==='show-pass')$('input[name=password]').type=e.target.checked?'text':'password';
  if(e.target.name==='goal'&&$('#goal-note'))$('#goal-note').textContent=roleNotes[e.target.value]||roleNotes.Explore;
 });

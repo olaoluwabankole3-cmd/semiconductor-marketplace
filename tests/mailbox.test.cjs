@@ -80,3 +80,78 @@ test('email controls disable immediately, count down, re-enable and show errors 
  assert.equal(status.textContent,'Please wait');assert.ok(status.classList.error);
  assert.match(button.textContent,/1m 00s/);assert.ok(button.disabled);
 });
+
+test('legacy enrollment requires the original email, current password and the requesting member session',async t=>{
+ const crypto=require('node:crypto');
+ Object.assign(process.env,{FUSEIN_SUPABASE_URL:'https://demo.supabase.co',FUSEIN_PUBLISHABLE_KEY:'demo',FUSEIN_RATE_SECRET:'s'.repeat(40),SAGE_EMAIL_CODES:'true',SAGE_RESEND_KEY:'mock'});
+ const uid=crypto.randomUUID(),jwt='header.'+Buffer.from(JSON.stringify({sub:uid})).toString('base64url')+'.signature';
+ const username='member@example.org',alias='em_'+BigInt('0x'+crypto.createHash('sha256').update('fusein:email-login:v1:'+username).digest('hex')).toString(36).padStart(50,'0').slice(-21);
+ const email=alias+'@members.fusein.invalid';
+ let founder=false,invited=false,code,proof,sends=0,closed=0;
+ t.mock.method(global,'fetch',async(url,o)=>{
+  const b=JSON.parse(o.body||'{}');
+  if(url.endsWith('member_access'))return Response.json(true);
+  if(url.endsWith('gateway_rate')){assert.equal(o.headers.Authorization,undefined);return Response.json(true);}
+  if(url.endsWith('/user'))return Response.json({id:uid,email:founder?'owner@example.org':email});
+  if(url.endsWith('activation_allowed'))return Response.json(invited);
+  if(url.includes('/token?')){
+   assert.equal(b.email,email);
+   return b.password==='test-passphrase'?Response.json({user:{id:uid},access_token:'temporary'}):Response.json({},{status:400});
+  }
+  if(url.endsWith('/logout?scope=local')){
+   assert.equal(o.headers.Authorization,'Bearer temporary');closed++;return Response.json({});
+  }
+  if(url.endsWith('/sage_member_mail')){
+   assert.equal(b.alias_key,alias);assert.match(b.proof,/^[0-9a-f]{64}$/);
+   if(b.op==='issue'){
+    assert.equal(o.headers.Authorization,'Bearer temporary');proof=b.proof;return Response.json({issued:true,delay:30});
+   }
+   assert.equal(b.op,'confirm');
+   if(b.proof!==proof)return Response.json({status:'invalid'});
+   proof=null;return Response.json({status:'enabled'});
+  }
+  if(url==='https://api.resend.com/emails'){
+   sends++;assert.deepEqual(b.to,[username]);assert.match(b.text,/enable password recovery/);
+   code=b.text.match(/\d{8}/)[0];return Response.json({id:'sample'});
+  }
+  throw Error('unexpected request');
+ });
+ async function call(action,status,options={},session=jwt){
+  const req={method:'POST',headers:{origin:'https://demo.test',host:'demo.test','content-type':'application/json','x-vercel-forwarded-for':'192.0.2.10',cookie:'__Host-fusein='+session},body:{action,username,password:'test-passphrase',...options}};
+  const res={setHeader(){},status(n){this.code=n;return this},json(d){this.data=d}};
+  await api(req,res);assert.equal(res.code,status);return res.data;
+ }
+ await call('sendCode',400,{purpose:'enroll'});
+ await call('enrollMailbox',401,{},'');
+ founder=true;await call('enrollMailbox',400);founder=false;
+ invited=true;await call('enrollMailbox',403);invited=false;
+ await call('enrollMailbox',400,{username:'other@example.org'});
+ await call('enrollMailbox',400,{password:'wrong'});assert.equal(sends,0);
+ const result=await call('enrollMailbox',200);
+ assert.equal(result.retryAfter,30);assert.equal(sends,1);assert.equal(closed,1);
+ assert.ok(!JSON.stringify(result).includes(code));
+ await call('confirmMailbox',400,{emailCode:'00000000'});
+ await call('confirmMailbox',400,{emailCode:code},jwt+'other');
+ assert.ok((await call('confirmMailbox',200,{emailCode:code})).verified);
+ await call('confirmMailbox',400,{emailCode:code});
+});
+test('recovery method selects only one required credential and Help offers setup only when eligible',async()=>{
+ const nodes={},document={querySelector:s=>nodes[s]??={value:'',close(){},showModal(){}},addEventListener(){}};
+ const src=require('node:fs').readFileSync('app/work.js','utf8').split('run(async()=>{try{await start()')[0];
+ await require('node:vm').runInNewContext(src+`
+ (async()=>{
+  emailCodes=true;
+  $('input[name=username]').value='me@example.org';
+  gate('recover');assert.match(view.innerHTML,/Recovery method/);
+  const otp=$('input[name=emailCode]'),backup=$('input[name=code]');
+  assert.ok(otp.required&&backup.disabled);
+  $('#recovery-method').value='private';toggleEmailFields();
+  assert.ok(otp.disabled&&backup.required&&!backup.disabled);
+  me={admin:false};let mailStatus='unverified';api=async()=>({items:[],mailStatus});
+  await support();assert.match($('#editor').innerHTML,/Enable email recovery/);
+  await act('verifyMailboxView');assert.match($('#editor').innerHTML,/Current password/);
+  mailStatus='verified';await support();assert.match($('#editor').innerHTML,/Email recovery is enabled/);
+  assert.doesNotMatch($('#editor').innerHTML,/verifyMailboxView/);
+  mailStatus='unverified';me.admin=true;await support();assert.doesNotMatch($('#editor').innerHTML,/verifyMailboxView/);
+ })()`,{assert,document,window:{addEventListener(){},scrollTo(){}},history:{replaceState(){}}});
+});

@@ -104,6 +104,7 @@ module.exports = async (req,res) => {
       if(typeof b.asof!=='string'||!Number.isFinite(Date.parse(b.asof)))return send(400,'Invalid time.');
       await db('rpc/see_activity','POST',{until_at:b.asof});return ok();
     }
+    if(['enrollMailbox','confirmMailbox'].includes(b.action))return await require('../lib/accounts.cjs').enroll(req,res,cfg,uid,b);
     if(b.action==='replaceCode')return await require('../lib/security.cjs').replaceCode(req,res,cfg,uid,b.password);
     if(b.action==='logoutAll'){
       const result=await c.request(cfg,'/auth/v1/logout?scope=global',{method:'POST',auth:true,token:t});
@@ -118,7 +119,13 @@ module.exports = async (req,res) => {
       const result=await db('rpc/sage_report_entry','POST',{target:b.id,reason});
       return result===true?ok():send(400,'This item cannot be reported.');
     }
-    if(b.action==='requests')return ok({items:await db('member_requests?owner=eq.'+uid+'&order=created_at.desc&limit=20')});
+    if(b.action==='requests'){
+      const [items,mail]=await Promise.all([
+        db('member_requests?owner=eq.'+uid+'&order=created_at.desc&limit=20'),
+        require('../lib/mailbox.cjs').enabled()?db('rpc/sage_member_mail','POST',{op:'status',alias_key:null,proof:null}).catch(()=>null):null
+      ]);
+      return ok({items,mailStatus:mail?.status});
+    }
     if(b.action==='request'){
       await db('member_requests','POST',{topic:c.field(b.topic,40,2),message:c.field(b.message,1000,5)});
       return ok();

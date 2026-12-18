@@ -342,3 +342,6 @@ textarea[name=lessons]{min-height:200px}
 #mail-check #delivery:empty{display:none}
 #mail-check #delivery:not(:empty){margin:10px 0 14px;padding:12px 14px;border-left:3px solid #657b57;background:#edf2e9;color:#24331e;font-size:.94rem;line-height:1.5;border-radius:4px}
 #mail-check #delivery.mail-error:not(:empty){border-color:#a04222;background:#fff3eb;color:#792f18}
+#method-label[hidden],#mail-check[hidden],#private-reset[hidden]{display:none!important}
+#mail-check input[autocomplete="one-time-code"]{font-variant-numeric:tabular-nums;letter-spacing:.18em;font-size:1.1rem}
+#mail-check .primary{width:100%}
