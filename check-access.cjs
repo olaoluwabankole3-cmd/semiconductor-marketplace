@@ -1,0 +1,65 @@
+// Isolated UI regression test. Serve repository assets only; no real network or credentials.
+const {chromium}=require('playwright-core'),bin=require('@sparticuz/chromium');
+const fs=require('node:fs'),assert=require('node:assert/strict');
+const origin='https://access.invalid';
+(async()=>{
+ const browser=await chromium.launch({args:bin.args.filter(x=>x!=='--single-process'),executablePath:await bin.executablePath(),headless:true});
+ try{
+ for(const [width,height] of [[390,844],[1440,900],[320,568],[768,1024],[1024,768],[844,390]]){
+  const page=await browser.newPage({viewport:{width,height},isMobile:width<861,hasTouch:width<861});
+  const errors=[];let sent=0,signed=false;
+  page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(4500);
+  await page.route('**/*',route=>{
+   const req=route.request(),url=new URL(req.url());
+   if(url.origin!==origin)return route.abort();
+   if(url.pathname==='/api/founder')return route.fulfill({json:{authenticated:false}});
+   if(url.pathname==='/api/member'){
+    const data=req.postDataJSON();
+    if(data.action==='sendCode'){sent++;return route.fulfill({json:{message:'Check your inbox.',retryAfter:30}});}
+    if(data.action==='register'||data.action==='recover'){
+     if(data.emailCode!=='12345678')return route.fulfill({status:400,json:{message:'Check the code.'}});
+     signed=true;return route.fulfill({json:{signedIn:true,recovery:'EXAMPLE ONLY',mailboxVerified:true}});
+    }
+    if(data.action==='state'&&signed)return route.fulfill({json:{uid:'test',profile:null,admin:false}});
+    return route.fulfill({status:401,json:{emailCodes:true,message:data.action==='login'?'Check your details.':'Sign in to continue.'}});
+   }
+   const path='.'+url.pathname;
+   return fs.existsSync(path)&&fs.statSync(path).isFile()?route.fulfill({path}):route.abort();
+  });
+  async function check(stage){
+   await page.waitForSelector('.access-screen:visible');
+   const issues=await page.evaluate(async()=>{
+    await document.fonts.ready;
+    const rects=[...document.querySelectorAll('.access-screen input,.access-screen button,.access-screen select')].map(e=>e.getBoundingClientRect()).filter(r=>r.width);
+    return [document.documentElement.scrollWidth>innerWidth,rects.some(r=>r.left<0||r.right>innerWidth+1)];
+   });
+   assert.deepEqual(issues,[false,false],width+' '+stage+' overflow');assert.deepEqual(errors,[]);
+   if(process.env.ACCESS_SHOTS==='yes'&&[390,1440].includes(width)&&['login','join','profile','founder'].includes(stage)){
+    await page.screenshot({path:'qa-'+stage+'-'+width+'.png',fullPage:true});
+   }
+  }
+  try{
+   const go=path=>page.goto(origin+path),click=sel=>page.locator(sel).first().click();
+   await go('/app/index.html');await check('login');
+   await click('.reveal-password');assert.equal(await page.getAttribute('[name=password]','type'),'text');
+   await page.fill('[name=email]','qa@example.invalid');await page.fill('[name=password]','sample only password');
+   await click('form .primary');await page.getByText('Check your details.').waitFor();
+   assert.equal(await page.getAttribute('[name=password]','type'),'password');
+   await click('[data-action=recoverView]');await page.fill('[name=username]','qa@example.invalid');
+   await page.selectOption('#recovery-method','private');assert.ok(await page.isVisible('[name=code]'));
+   await page.selectOption('#recovery-method','email');assert.ok(!await page.isVisible('[name=code]'));await check('recover');
+   await page.fill('[name=emailCode]','12345678');await page.fill('[name=password]','a mock replacement');await click('form .primary');await page.waitForSelector('#recovery');await check('reset');
+   signed=false;await go('/app/index.html#activate');await check('invitation');
+   await click('[data-action=gate]');await click('[data-action=signup]');
+   await page.fill('[name=username]','qa@example.invalid');await click('[data-action=sendCode]');
+   await page.getByText('Check your inbox.').waitFor();assert.ok(await page.isDisabled('[data-action=sendCode]'));assert.equal(sent,1);await check('join');
+   await page.fill('[name=emailCode]','12345678');await page.fill('[name=password]','a sample passphrase');await page.check('[name=accepted]');await click('form .primary');
+   await page.waitForSelector('#recovery');await check('save');
+   await page.check('.access-save input');await click('form .primary');await page.waitForSelector('[name=skills]');await check('profile');
+   await click('[data-action=skill]');assert.ok(await page.inputValue('[name=skills]'));
+   await go('/founder/index.html');await check('founder');
+   console.log('ACCESS PASS',width,height);
+  }finally{await page.close();}
+ }
+ }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1});
