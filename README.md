@@ -27,7 +27,7 @@ Email logins use a normalized identifier hashed into the reserved em_ namespace.
 
 ## Optional email codes
 
-Apply database/email_codes.sql after the handle migration. Delivery stays off unless both SAGE_EMAIL_CODES=true and a server-only SAGE_RESEND_KEY are configured. Before activation, confirm the sender domain and the approved provider, use a restricted sending key, and test with a controlled mailbox. Never log codes, addresses or keys. The sender caps requests at four per UTC hour globally and three per address. Codes expire after ten minutes and are bound to the account and purpose.
+Apply database/email_codes.sql after the handle migration. Delivery stays off unless both SAGE_EMAIL_CODES=true and a server-only SAGE_RESEND_KEY are configured. Before activation, verify auth.sagenetwork.site in Resend for accounts@auth.sagenetwork.site, use a sending-only key restricted to that domain in Vercel Production, and test with a controlled mailbox. Never log codes, addresses or keys. The sender caps requests at four per UTC hour globally and three per address. Codes expire after ten minutes and are bound to the account and purpose.
 
 Only accounts created through the verification flow can use email resets. Existing aliases, usernames, invitations and founder access keep their existing rules. Private recovery codes continue to work. To pause delivery set SAGE_EMAIL_CODES=false and redeploy. Keep the account mapping and private recovery data intact.
 

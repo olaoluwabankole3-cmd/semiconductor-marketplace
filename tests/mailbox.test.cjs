@@ -11,6 +11,7 @@ test('mailbox enrollment is opt-in, purpose-bound, single use and separate from 
    if(url.endsWith('gateway_rate'))return Response.json(true);
    if(url.endsWith('activation_allowed'))return Response.json(b.address==='owner@example.org');
    if(url==='https://api.resend.com/emails'){
+    assert.equal(b.from,'SAGE <accounts@auth.sagenetwork.site>');
     assert.deepEqual(b.to,['member@example.org']);assert.equal(init.headers.Authorization,'Bearer mock');
     code=b.text.match(/[0-9]{8}/)[0];sent++;return Response.json({id:'sample'});
    }
