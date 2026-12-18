@@ -1,0 +1,2 @@
+set -eo pipefail
+npm install --prefix /tmp/sage-browser --no-audit --no-fund --ignore-scripts playwright-core@1.56.1 @sparticuz/chromium@131.0.1 && node -e "const fs=require('fs');fs.createReadStream('/tmp/sage-browser/node_modules/@sparticuz/chromium/bin/al2023.tar.br').pipe(require('zlib').createBrotliDecompress()).pipe(process.stdout)" | tar -xf - -C /tmp && LD_LIBRARY_PATH=$(dirname $(find /tmp -name libnss3.so | head -1)):$LD_LIBRARY_PATH NODE_PATH=/tmp/sage-browser/node_modules ACCESS_SHOTS=yes node check-access.cjs
