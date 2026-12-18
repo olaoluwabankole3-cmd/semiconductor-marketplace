@@ -6,6 +6,7 @@ test('mailbox enrollment is opt-in, purpose-bound, single use and separate from 
  const pending=new Map();
  let sent=0,code,registered=false,verified=false,recovery,alias;
  t.mock.method(global,'fetch',async(url,init)=>{
+   if(url.startsWith('https://api.pwnedpasswords.com/range/'))return new Response('F'.repeat(35)+':5');
    const b=JSON.parse(init.body);
    if(url.endsWith('gateway_rate'))return Response.json(true);
    if(url.endsWith('activation_allowed'))return Response.json(b.address==='owner@example.org');

@@ -5,6 +5,7 @@ test('signup, handle sign-in, recovery and protected founder separation',async t
  Object.assign(process.env,{FUSEIN_SUPABASE_URL:'https://example.supabase.co',FUSEIN_PUBLISHABLE_KEY:'example',FUSEIN_RATE_SECRET:'a'.repeat(40)});
  let edge,identity,rate=true;
  t.mock.method(global,'fetch',async (url,init)=>{
+   if(url.startsWith('https://api.pwnedpasswords.com/range/'))return new Response('F'.repeat(35)+':5');
    const b=JSON.parse(init.body);
    if(url.endsWith('/gateway_rate'))return Response.json(rate);
    if(url.endsWith('/activation_allowed'))return Response.json(b.address==='existing@example.org');

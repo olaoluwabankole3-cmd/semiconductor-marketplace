@@ -43,7 +43,7 @@ function showConfirmation(text){
 }
 async function api(action,data={}){
  const result=await requestData(action,data);
- if(!tour&&['login','register','recover','logout','logoutAll'].includes(action))window.sageSession?.();
+ if(!tour&&['login','register','recover','logout','logoutAll','replaceCode'].includes(action))window.sageSession?.();
  const message=action==='direct'?({send:'Message sent.',block:'Member blocked.',unblock:'Member unblocked.'})[data.mode]:confirmations[action];
  if(message)pendingConfirmation=(tour?'Practice · ':'')+message;
  return result;
@@ -58,7 +58,7 @@ async function requestData(action,data={}){
   throw Error('Could not confirm the request. Check your connection and refresh before sending it again.');
  }
  if(!r.ok){
-   if(r.status===401&&action!=='login')gate();
+   if(r.status===401&&action!=='login'){emailCodes=body.emailCodes===true;gate();}
    throw Object.assign(Error(body.message||'Please try again.'),{emailCodes:body.emailCodes});
  }
  return body;
@@ -109,19 +109,24 @@ function gate(mode='login'){
  const confirm=register?'<label class="consent"><input type="checkbox" name="accepted" required><span>I understand my profile and listings are visible to members. I’ve read the <a href="/app/privacy.html" target="_blank" rel="noopener">data notice ↗</a>.</span></label>':'';
  view.innerHTML=`<div class="gate"><div class="art"><small>SAGE / Member beta</small><h1>One industry.<br>Infinite possibilities.</h1><p>Find a design partner, share your work and meet the people behind the silicon.</p></div>
  <div><small>${register?'01 / Account':'SAGE members'}</small><h2>${heading}</h2><p>${description}</p>
- ${form(mode,identity+mailbox+(register&&!emailCodes?'<p class="hint">Your email stays private. We don’t verify it or send reset emails. Save the recovery code on the next screen.</p>':'')+(recover?field('code','Private recovery code',64,40):'')+
- field('password',login?'Password':'New password',login?256:72,login?1:12,'','password').replace('<input ','<input autocomplete="'+(login?'current-password':'new-password')+'" ')+(login?'':'<label class="consent"><input type="checkbox" id="show-pass"> Show password</label>')+confirm,label)}
+ ${form(mode,identity+mailbox+(register&&!emailCodes?'<p class="hint">Your email stays private. We don’t verify it or send reset emails. Save the recovery code on the next screen.</p>':'')+(recover?field('code','Private recovery code',64,40)+'<p class="hint">Enter all 40 characters, with or without dashes. Use only your most recent code.</p>':'')+
+ field('password',login?'Password':'New password',login?256:72,login?1:12,'','password').replace('<input ','<input autocomplete="'+(login?'current-password':'new-password')+'" ')+(login?'':'<p class="hint">Use a unique passphrase. New passwords are screened against known breaches.</p><label class="consent"><input type="checkbox" id="show-pass"> Show password</label>')+confirm,label)}
+ ${recover?'<details><summary>Lost your private code?</summary><p>If you remember your password, sign in and open Help → Account security to replace the code. Without your password, a saved code or an available verified email reset, we cannot restore access. Never share a code with support.</p></details>':''}
  <div class="alternatives">${login?btn('signup','Create an account')+btn('recoverView','Recover account'):btn('gate','Back to sign in')}</div><a class="hint" href="/tour/">Try the sample workspace ↗</a></div></div>`;
  const user=$('form input');
  user.autocomplete='username';user.autocapitalize='none';user.spellcheck=false;
  $('input[type=password]').autocomplete=login?'current-password':'new-password';
- if(recover)$('input[name=code]').autocomplete='off';
+ if(recover){
+   const input=$('input[name=code]');
+   input.autocomplete='off';input.spellcheck=false;input.autocapitalize='none';
+ }
  if(emailCodes&&(register||recover))toggleEmailFields();
  window.scrollTo(0,0);
 }
-function saveCode(result,name){
+function saveCode(result,name,rotated=false){
  view.innerHTML=`<div class="panel"><small>Account security</small><h2>Save your recovery code</h2>
- <p>Account <strong class="identity">${name.includes('@')?'':'@'}${esc(name.toLowerCase().trim())}</strong></p>
+ ${rotated?'<p>Your previous recovery code has expired. Older sessions can no longer access SAGE.</p>':''}
+ ${name?'<p>Account <strong class="identity">'+(name.includes('@')?'':'@')+esc(name.toLowerCase().trim())+'</strong></p>':''}
  <p>Keep this code in a password manager. It appears only once. Anyone who has it and your email or username can reset your password.</p>
  ${result.mailboxVerified===false?'<p role="alert">Email recovery could not be enabled. Keep this private code to reset your password.</p>':''}
  <code id="recovery"></code>${btn('copyCode','Copy code')}<p role="status" id="copied"></p>
@@ -143,7 +148,7 @@ async function support(){
  const topics=['Account help','Data access','Delete my account','Report abuse','Feedback'];
  openEditor('<small>Member support</small><h2>Help & privacy</h2><p>Only you and the founder can view these requests. Return here for replies. Never share passwords or recovery codes.</p>'+
  form('request','<label>What do you need?<select name="topic">'+topics.map(t=>'<option>'+t+'</option>').join('')+'</select></label>'+field('message','Details (5 characters minimum)',1000,5,'','area'),'Send request')+
- '<details class="sessions"><summary>Account security</summary><p>Sign out on every device, including this one. Save any unfinished drafts first. You’ll need your password to sign in again.</p>'+btn('logoutAll','Sign out everywhere')+'</details>'+
+ '<details class="sessions"><summary>Account security</summary>' + (!tour&&!me.admin?'<p>Lost your private code? Confirm your password to replace it. This invalidates your previous code and older sessions.</p>'+btn('rotateView','Replace recovery code'):'')+'<p>Sign out on every device, including this one. Save any unfinished drafts first. You’ll need your password to sign in again.</p>'+btn('logoutAll','Sign out everywhere')+'</details>'+
  '<p><a href="/app/privacy.html" target="_blank" rel="noopener">Member data notice ↗</a></p><h3>Recent requests</h3>'+
  (items.map(i=>`<article><small>${esc(i.topic)} · ${esc(i.status)}</small><p>${esc(i.message)}</p>${i.response?'<strong>Founder reply</strong><p>'+esc(i.response)+'</p>':''}</article>`).join('')||'<p>No requests yet.</p>'));
 }
@@ -1316,6 +1321,15 @@ async function act(action,id,data){
      form('reportEntry',field('message','What should we review?',1000,5,'','area'),'Send report',id));
  }
  case 'reportEntry':await api('reportEntry',{id,message:data.message});modal.close();return;
+ case 'rotateView':
+   if(tour||!me||me.admin)return;
+   return openEditor('<small>Account security</small><h2>Replace recovery code</h2><p>Save any drafts first. Your old code and earlier sessions will stop working. Your password stays the same.</p>'+
+    form('replaceCode','<label>Current password<input type="password" name="password" required autocomplete="current-password" maxlength="72"></label>','Replace my code'));
+ case 'replaceCode':{
+   if(tour||!me||me.admin)return;
+   const result=await api('replaceCode',{password:data.password});
+   gate();return saveCode(result,'',true);
+ }
  case 'logoutAll':
    if(!confirm('Sign out on all devices and discard unsaved drafts?'))return;
    await api('logoutAll');studyKey=null;invitedGoal='Explore';gate();notice('Signed out on all devices.');return;
@@ -1330,7 +1344,7 @@ async function act(action,id,data){
  }
  case 'signup':return gate('register');
  case 'recoverView':return gate('recover');
- case 'register':case 'recover':return saveCode(await api(action,{...data,accepted:data.accepted==='on'}),data.username);
+ case 'register':case 'recover':return saveCode(await api(action,{...data,accepted:data.accepted==='on'}),data.username,action==='recover');
  case 'copyCode':
    try{await navigator.clipboard.writeText($('#recovery').textContent);$('#copied').textContent='Copied. Save it somewhere private.';}
    catch{$('#copied').textContent='Select the code above and copy it manually.';}return;

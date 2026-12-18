@@ -28,6 +28,8 @@ module.exports = async (req,res) => {
         return send(400,'Check your email and password.');
       if(!await c.rate(req,cfg,'login',8))return send(429,'Too many attempts. Try again later.');
       if(password.length<12)return send(400,'Use at least 12 characters.');
+        const issue=await require('../lib/security.cjs').passwordIssue(password,email);
+        if(issue)return send(400,issue);
         const allowed=await rpc('activation_allowed',{address:email});
         if(!allowed.ok)throw Error();
         if(allowed.data===true){
@@ -102,6 +104,7 @@ module.exports = async (req,res) => {
       if(typeof b.asof!=='string'||!Number.isFinite(Date.parse(b.asof)))return send(400,'Invalid time.');
       await db('rpc/see_activity','POST',{until_at:b.asof});return ok();
     }
+    if(b.action==='replaceCode')return await require('../lib/security.cjs').replaceCode(req,res,cfg,uid,b.password);
     if(b.action==='logoutAll'){
       const result=await c.request(cfg,'/auth/v1/logout?scope=global',{method:'POST',auth:true,token:t});
       if(!result.ok)return send(503,'Could not verify sign-out across devices. Please retry.');
@@ -438,6 +441,7 @@ module.exports = async (req,res) => {
   }catch(e){
     if(e.status===413)return send(413,'Image allowance reached. Remove the image to publish text only.');
     if(b.action==='repost'&&e.status===409)return send(409,'Already reposted or the original is unavailable.');
+    if(e.message==='Password screening unavailable')return send(503,'Password safety check unavailable. Please retry shortly. Your password has not changed.');
     if(e.status===409)return send(409,b.action==='reportEntry'?'You already reported this item. Check Help for replies.':b.action==='request'?'There is an open request for this topic. Check your recent requests.':'Already submitted. Check your inbox.');
     if(e.status===403)return send(403,'This action is unavailable.');
     if(e.status===400||e.message.startsWith('Invalid field'))return send(400,'Check the required fields and lengths.');
