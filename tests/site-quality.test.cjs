@@ -1,7 +1,7 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
-const pages=['index.html','404.html','tour/index.html','tour/brief.html','app/index.html','app/privacy.html','founder/index.html','early-access/index.html','early-access/privacy.html'];
+const pages=['index.html','404.html','tour/index.html','tour/brief.html','tour/lab.html','app/index.html','app/privacy.html','founder/index.html','early-access/index.html','early-access/privacy.html'];
 const read=file=>fs.readFileSync(file,'utf8');
 test('page titles, descriptions, favicons and linked logos',()=>{
  const seen=new Set();
@@ -37,4 +37,17 @@ test('member controls have handlers and build uses compact imagery',()=>{
  for(const img of fs.readdirSync('assets').filter(file=>file.endsWith('.webp'))){
   assert.ok(fs.statSync('assets/'+img).size<160*1024,img);
  }
+});
+test('public mission uses the member simulator and keeps practice local',()=>{
+ const demo=read('tour/lab.html'),script=read('tour/lab.js');
+ assert.ok(demo.includes('/app/logic.js')&&demo.includes('join=1&amp;role=Design'));
+ assert.doesNotMatch(script,/fetch\(|XMLHttpRequest|localStorage|sessionStorage|cookie/);
+ const logic=require('../app/logic.js');
+ const wins=[];
+ for(const op of ['AND','OR','XOR'])for(const invert of [true,false]){
+  const run=logic.simulate('alarm',invert?[['NOT','B'],[op,'A','G1']]:[[op,'A','B']]);
+  if(run.ok)wins.push([op,invert]);
+ }
+ assert.deepEqual(wins,[['AND',true]]);
+ assert.doesNotMatch(read('sitemap.xml'),/founder|\/app\/|brief.html/);
 });

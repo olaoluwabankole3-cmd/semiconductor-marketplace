@@ -132,6 +132,14 @@ const origin='https://test.invalid';
     await check(name);
   };
   try{
+   await page.goto(origin+'/tour/lab.html');await check('public mission');
+   assert.equal(await page.textContent('#score'),'2 / 4 tests passed');
+   await click('label:has([value=invert]) span');
+   assert.equal(await page.textContent('#score'),'4 / 4 tests passed');
+   await check('solved mission');
+   await click('label:has([value=OR]) span');assert.ok(await page.locator('tr.fail').count());
+   await page.reload();await page.waitForSelector('#score');await check('practice reset');
+   await page.goto(origin+'/app/index.html?join=1&role=Design');await page.waitForSelector('[name=username]');await check('design signup');
    for(const path of ['/404.html','/tour/brief.html','/app/privacy.html','/early-access/index.html','/early-access/privacy.html','/index.html']){
     await page.goto(origin+path);await check(path);
     if(path==='/early-access/index.html')assert.equal(await page.locator('form:visible').count(),0);
