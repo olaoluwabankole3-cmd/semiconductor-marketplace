@@ -337,3 +337,8 @@ textarea[name=lessons]{min-height:200px}
 .confirmation:not(:empty){position:fixed;bottom:calc(22px + env(safe-area-inset-bottom));left:50%;translate:-50% 0;z-index:15;max-width:90%;width:max-content;border:1px solid #557360;border-radius:14px;background:#203a2e;color:#fff;padding:12px 18px;box-shadow:0 6px 20px #141d181c;pointer-events:none;font-size:.92rem}
 #sheet-confirmation:not(:empty){position:sticky;top:54px;bottom:auto;margin:0 auto;left:auto;translate:none}
 @media(max-width:700px){#confirmation:not(:empty){bottom:calc(88px + env(safe-area-inset-bottom))}}
+#mail-check button{min-height:44px;font-variant-numeric:tabular-nums}
+#mail-check button:disabled{opacity:1;background:#e7ece4;color:#374934;cursor:wait}
+#mail-check #delivery:empty{display:none}
+#mail-check #delivery:not(:empty){margin:10px 0 14px;padding:12px 14px;border-left:3px solid #657b57;background:#edf2e9;color:#24331e;font-size:.94rem;line-height:1.5;border-radius:4px}
+#mail-check #delivery.mail-error:not(:empty){border-color:#a04222;background:#fff3eb;color:#792f18}

@@ -59,7 +59,7 @@ async function requestData(action,data={}){
  }
  if(!r.ok){
    if(r.status===401&&action!=='login'){emailCodes=body.emailCodes===true;gate();}
-   throw Object.assign(Error(body.message||'Please try again.'),{emailCodes:body.emailCodes});
+   throw Object.assign(Error(body.message||'Please try again.'),{emailCodes:body.emailCodes,retryAfter:body.retryAfter});
  }
  return body;
 }
@@ -74,12 +74,49 @@ const goals={
  Supply:['Offer industry services','Companies','Create a company page','companyEditor']
 };
 let emailCodes=false;
+const mailWaits=new Map();
+let mailTick;
+function renderMailWait(){
+ if(mailTick)clearTimeout(mailTick);
+ const button=$('#mail-check button[data-action=sendCode]');
+ if(!button||!button.isConnected)return;
+ const address=$('input[name=username]').value.trim().toLowerCase();
+ const state=mailWaits.get(address);
+ const seconds=Math.max(0,Math.ceil(((state?.until||0)-Date.now())/1000));
+ const status=$('#delivery');
+ const message=state?.message||'';
+ if(status.textContent!==message)status.textContent=message;
+ status.classList.toggle('mail-error',!!state?.error);
+ button.disabled=!!state?.sending||seconds>0;
+ const time=seconds<60?seconds+'s':Math.floor(seconds/60)+'m '+String(seconds%60).padStart(2,'0')+'s';
+ button.textContent=state?.sending?'Requesting code…':seconds?'Resend in '+time:state?'Resend code':'Email me a code';
+ if(seconds)mailTick=setTimeout(renderMailWait,500);
+}
+async function requestMailCode(purpose){
+ const field=$('input[name=username]');
+ const address=field.value.trim().toLowerCase();
+ const state=mailWaits.get(address);
+ if(state?.sending||state?.until>Date.now())return renderMailWait();
+ if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(address)){
+  $('#delivery').textContent='Enter a complete email address first.';
+  field.focus();return;
+ }
+ mailWaits.set(address,{sending:true,message:'Requesting your code…'});
+ renderMailWait();
+ try{
+  const result=await api('sendCode',{username:address,purpose});
+  mailWaits.set(address,{message:result.message,until:Date.now()+(result.retryAfter||30)*1000});
+ }catch(e){
+  mailWaits.set(address,{error:true,message:e.message,until:Date.now()+(e.retryAfter||30)*1000});
+ }finally{renderMailWait();}
+}
 function toggleEmailFields(){
  const box=$('#mail-check');
  if(!box)return;
  const byEmail=$('input[name=username]').value.includes('@');
  const backup=$('input[name=code]');
  box.hidden=!byEmail;
+ renderMailWait();
  const otp=$('input[name=emailCode]');
  otp.disabled=!byEmail;
  otp.required=byEmail&&!backup;
@@ -105,7 +142,7 @@ function gate(mode='login'){
  }[mode];
  const identityInput=login?field('email','Username or email',254,3):legacy?field('email','Email',254,3,'','email'):field('username','Email or username',254,3);
  const identity=identityInput.replace('<input ','<input autocapitalize="none" spellcheck="false" autocomplete="username" ');
- const mailbox=emailCodes&&(register||recover)?'<div id="mail-check" hidden><p class="hint">'+(register?'Verify this address with an email code before joining.':'For verified accounts, use an email code instead of the private recovery code.')+'</p>'+'<p class="hint">Resend delivers your one-time code. It expires in 10 minutes.</p>'+btn('sendCode','Email me a code',mode)+'<label>Email code<input name="emailCode" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" disabled></label><p id="delivery" role="status"></p></div>':'';
+ const mailbox=emailCodes&&(register||recover)?'<div id="mail-check" hidden><p class="hint">'+(register?'Verify this address with an email code before joining.':'For verified accounts, use an email code instead of the private recovery code.')+'</p>'+'<p class="hint">Resend delivers your one-time code. It expires in 10 minutes.</p>'+btn('sendCode','Email me a code',mode)+'<p id="delivery" role="status" aria-atomic="true"></p><label>Email code<input name="emailCode" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" disabled></label></div>':'';
  const confirm=register?'<label class="consent"><input type="checkbox" name="accepted" required><span>I understand my profile and listings are visible to members. I’ve read the <a href="/app/privacy.html" target="_blank" rel="noopener">data notice ↗</a>.</span></label>':'';
  view.innerHTML=`<div class="gate"><div class="art"><small>SAGE / Member beta</small><h1>One industry.<br>Infinite possibilities.</h1><p>Find a design partner, share your work and meet the people behind the silicon.</p></div>
  <div><small>${register?'01 / Account':'SAGE members'}</small><h2>${heading}</h2><p>${description}</p>
@@ -1336,12 +1373,7 @@ async function act(action,id,data){
  case 'restart':return location.reload();
  case 'help':return support();
  case 'request':await api('request',data);return support();
- case 'sendCode':{
-   const address=$('input[name=username]').value.trim();
-   const result=await api('sendCode',{username:address,purpose:id});
-   if($('#delivery')&&$('input[name=username]').value.trim()===address)$('#delivery').textContent=result.message;
-   return;
- }
+ case 'sendCode':return requestMailCode(id);
  case 'signup':return gate('register');
  case 'recoverView':return gate('recover');
  case 'register':case 'recover':return saveCode(await api(action,{...data,accepted:data.accepted==='on'}),data.username,action==='recover');
