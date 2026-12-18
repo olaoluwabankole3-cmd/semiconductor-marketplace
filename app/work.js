@@ -562,7 +562,7 @@ function stageTools(){
 
  if(filters.compare&&currentBrief)return tabs+compareTools();
  if(filters.projects)return tabs+'<form class="filters" data-action="projectFilter">'+choice('turn','Project status',[['','All projects'],['delivery','Awaiting delivery'],['review','Awaiting review'],['complete','Completed']],filters.turn)+'<button class="primary">Apply</button></form>';
- return tabs+(filters.entryId?'<strong>Responses to one listing</strong>':'')+'<form data-action="pipeline" class="filters"><label>Proposal stage</label><select aria-label="Proposal stage" name="stage"><option value="">All conversations</option>'+['New','Shortlisted','In progress','Completed','Declined'].map(s=>'<option '+(filters.stage===s?'selected':'')+'>'+s+'</option>').join('')+'</select><button class="primary">Apply</button>'+btn('tab','Reset','Inbox')+'</form>';
+ return tabs+(filters.entryId?'<strong>Responses to one listing</strong>':'')+'<form data-action="pipeline" class="filters"><label>Proposal stage</label><select aria-label="Proposal stage" name="stage"><option value="">All conversations</option>'+['New','Shortlisted','In progress','Completed','Declined'].map(s=>'<option '+(filters.stage===s?'selected':'')+'>'+s+'</option>').join('')+'</select><button class="primary">Apply</button>'+btn('listings','Reset')+'</form>';
 }
 
 function skillOptions(){
@@ -1004,6 +1004,7 @@ function startInbox(){
       return true;
      }
      const log=chatLog();
+     if(info.latest&&!center.direct)center.direct=1;
      const changed=info.latest!==newest;
      const incoming=info.incoming&&(!lastIncoming||BigInt(info.incoming)>BigInt(lastIncoming));
      const update=info.dmUnread!==(center.dmUnread||0);
@@ -1058,6 +1059,8 @@ async function direct(id,mode='open',message='',skip=0){
  const result=await api('direct',{id,mode,message,offset:skip});
  // Only clear the text actually submitted. Typing can continue during a slow send.
  if(mode==='send'&&drafts.get(key)===message)drafts.delete(key);
+ // Profile and feed counts can predate the first conversation.
+ if(result.rows.length&&!center.direct)center.direct=1;
  const dismissed=previous&&previous!==chatLog();
  if(!dismissed){
    const input=previous&&$('form[data-action=dmSend] textarea');
