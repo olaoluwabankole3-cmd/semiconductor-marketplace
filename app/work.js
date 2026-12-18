@@ -341,7 +341,11 @@ function groupActivity(events){
  for(const event of events){
   const key=JSON.stringify([event.id,event.kind,!!event.fresh]);
   if(!groups.has(key))groups.set(key,{...event,total:1});
-  else groups.get(key).total++;
+  else {
+   const group=groups.get(key);
+   group.total++;
+   if(group.total<=3)group.name+=', '+event.name;
+  }
  }
  return [...groups.values()];
 }
@@ -349,9 +353,10 @@ function showTools(){
  if(!me?.profile)return;
  if(tour){account.innerHTML=btn('updates','Activity')+btn('restart','Reset tour')+phoneAccount(center.unread);return;}
  const strip=document.querySelector('.return-strip');
- if(strip?.querySelector){
+ const summaryText=strip?.querySelector?.('span');
+ if(summaryText){
   const summary=unreadSummary(center);
-  strip.hidden=!summary;strip.querySelector('span').textContent=summary;
+  strip.hidden=!summary;summaryText.textContent=summary;
  }
  const newCount=(center.orgInvites||0)+(center.designInvites||0)+(center.events||[]).filter(e=>e.fresh).length+(center.unread||0);
  document.title=(newCount?'('+newCount+') ':'')+baseTitle;
