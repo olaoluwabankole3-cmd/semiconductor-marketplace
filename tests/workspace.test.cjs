@@ -127,7 +127,7 @@ test('notification refresh counts unread activity without replacing a draft or c
   assert.equal(document.title,'(4) Workspace');
   assert.match(account.innerHTML,/Activity · 4/);
   assert.equal(section,'Home');
- })()`,{document,window:{addEventListener(){}},fetch,assert});
+ })()`,{document,window:{addEventListener(){}},fetch,assert,AbortSignal});
  assert.equal(calls,1);
 });
 test('email verification controls are opt-in and preserve the private recovery option',()=>{

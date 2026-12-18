@@ -406,6 +406,9 @@ const origin='https://test.invalid';
    await page.waitForSelector('#ticket-list button:has-text("Restore to discovery")');
    await page.evaluate(()=>{document.querySelector('#dashboard').hidden=false;document.querySelector('#scenario').open=true;});
    await check('founder scenario');
+   const observed=page.waitForEvent('framenavigated',{predicate:f=>f===page.mainFrame()});
+   await page.evaluate(()=>{const sender=new BroadcastChannel('sage-session-change');sender.postMessage('changed');sender.close();});
+   await observed;await page.waitForSelector('#trial-counts strong');
    console.log('PASS SAGE width '+width);
   }catch(e){console.error('FAIL SAGE width '+width,errors,e.message.slice(0,300));process.exitCode=1;}
   await page.close();
