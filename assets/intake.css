@@ -5,3 +5,15 @@
 .member-links{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px}
 .member-links a{display:inline-flex;align-items:center;min-height:46px;color:white;font-weight:700}
 .member-links a:first-child{padding:10px 16px;background:#d4e6c5;color:#20362a;border-radius:12px;text-decoration:none}
+
+#beta-health{margin:24px 0;padding:clamp(14px,3vw,26px);background:#202b25;color:#fafbf8;border-radius:16px}
+#beta-health h2{color:inherit;margin:0;font-size:1.55rem}
+#beta-health p,#beta-health a,#beta-health summary{color:#dbe8d5;font-size:14px;line-height:1.55}
+#beta-health details{background:transparent;padding:10px 0;border:none}
+#beta-health a{display:inline-block;padding:12px 0;font-weight:600}
+#beta-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:#46554b}
+#beta-grid>div{background:#202b25;padding:16px 10px;font-size:14px;overflow-wrap:anywhere}
+#beta-grid strong{display:block;color:#d4e7b6;font-size:2rem;margin:5px 0;font-variant-numeric:tabular-nums}
+#beta-grid span{color:#dbe8d5;font-size:13px}
+@media(max-width:740px){#beta-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:380px){#beta-grid{grid-template-columns:1fr}}
