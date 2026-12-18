@@ -12,6 +12,8 @@ const origin='https://member.invalid';
   page.setDefaultTimeout(3500);
   const errors=[],profile={id:'me',name:'Test Member',skills:'FPGA, RTL',headline:'Verification engineer',goal:'Design'};
   page.on('pageerror',e=>errors.push(e.message));
+  let seen=false;
+  const events=['Reply','Helpful','Helpful','Like'].map((kind,i)=>({kind,name:'Peer '+i,title:'Sample project',id:'post',fresh:i<3,at_time:new Date().toISOString()}));
   let release,requests=0,stale=true;
   const rows=[{body:'Test conversation',id:1,sent:false,created_at:new Date().toISOString()}];
   await page.route('**/*',async route=>{
@@ -21,12 +23,14 @@ const origin='https://member.invalid';
    if(url.pathname==='/api/wire')return send({items:[]});
    if(url.pathname==='/api/member'){
     const b=req.postDataJSON();
+    if(b.action==='seen'){seen=true;return send({});}
+    if(b.action==='updates')return send({events:events.map(e=>({...e,fresh:!seen&&e.fresh})),asof:new Date().toISOString()});
     if(b.action==='state')return send({uid:'me',profile});
     if(b.action==='inboxStatus')return send({dmUnread:0,latest:stale?null:String(rows.length),thread:b.peer?String(rows.length):null});
     if(b.action==='browse'){
      requests++;
      const post={kind:'Post',id:'post',title:'FPGA verification',profiles:{name:'Test Peer'},owner:'peer',details:'A sample implementation.'};
-     return send({counts:{direct:stale?0:1},rows:b.direct?[{name:'Test Peer',...rows.at(-1),id:'peer'}]:b.view==='Home'?[post]:b.view==='Network'?[{id:'new',name:'New Peer',skills:'rtl',headline:'Design'},{id:'peer',name:'Test Peer',skills:'RTL',headline:'Verification'}]:[]});
+     return send({counts:{direct:stale?0:1,events:seen?[]:events},rows:b.direct?[{name:'Test Peer',...rows.at(-1),id:'peer'}]:b.view==='Home'?[post]:b.view==='Network'?[{id:'new',name:'New Peer',skills:'rtl',headline:'Design'},{id:'peer',name:'Test Peer',skills:'RTL',headline:'Verification'}]:[]});
     }
     if(b.action==='direct'){
      if(b.id==='new'){
@@ -62,6 +66,15 @@ const origin='https://member.invalid';
   try{
    await page.goto(origin+'/app/index.html');
    await page.waitForSelector('.timeline .entry');await check('feed');
+   await click('[data-action=unreadActivity]');
+   await page.waitForSelector('dialog .activity-item');
+   assert.equal(await page.locator('dialog .activity-item').count(),2);
+   await check('unread activity');
+   await click('[data-action=refreshActivity]');
+   await page.waitForSelector('[data-action=activityFilter].selected[data-id=unread]');
+   await click('[data-action=seen]');
+   await page.getByText('You’re caught up.').waitFor();
+   await click('#dismiss');assert.ok(await page.isHidden('.return-strip'));
    const prompt=page.locator('.sage-prompt h3');
    assert.match(await prompt.innerText(),/simulation passes/);
    await click('[data-action=nextPrompt]');
