@@ -1054,12 +1054,26 @@ function bubbles({rows,name}){
  return rows.map(row=>'<div class="bubble '+(row.sent?'mine':'')+'"><p>'+esc(row.body)+'</p><time>'+esc(stamp(row.created_at))+(row.sent?' · Sent':'')+'</time></div>').join('');
 }
 async function direct(id,mode='open',message='',skip=0){
+ const previous=chatLog(),key='dm-'+id;
  const result=await api('direct',{id,mode,message,offset:skip});
- if(mode==='send')drafts.delete('dm-'+id);
- drawChat(id,result,skip);
+ // Only clear the text actually submitted. Typing can continue during a slow send.
+ if(mode==='send'&&drafts.get(key)===message)drafts.delete(key);
+ const dismissed=previous&&previous!==chatLog();
+ if(!dismissed){
+   const input=previous&&$('form[data-action=dmSend] textarea');
+   if(mode==='send'&&input&&!result.waiting&&!result.disabled&&!result.intro&&!result.request){
+     if(input.value===message)input.value='';
+     previous.innerHTML=bubbles(result);
+     previous.dataset.last=String(result.rows.at(-1)?.id||'');
+     previous.scrollTop=previous.scrollHeight;
+     $('#dm-jump').hidden=true;
+     $('#dm-older').hidden=!result.more;
+   }else drawChat(id,result,skip);
+ }
  $('#dm-notice')?.remove();
  watcher?.refresh();
- await render();
+ // Opening a conversation doesn't change a feed or a profile.
+ if(section==='Inbox'||mode==='block'||mode==='unblock')await render();
 }
 function drawChat(id,result,skip){
  directPage=skip;
