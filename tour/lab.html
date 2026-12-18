@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build a sensor alarm · SAGE Missions</title>
+<meta name="description" content="Try SAGE Missions without an account. Choose a logic gate, test your sensor alarm and see all four input combinations.">
+<meta property="og:title" content="Can you fix this two-input alarm? · SAGE Missions">
+<meta property="og:description" content="Try a digital logic challenge in your browser. No account needed.">
+<meta property="og:image" content="https://sagenetwork.site/assets/sage-share.png">
+<meta property="og:url" content="https://sagenetwork.site/tour/lab.html">
+<meta name="theme-color" content="#202321">
+<link rel="canonical" href="https://sagenetwork.site/tour/lab.html">
+<link rel="icon" href="/assets/favicon.svg">
+<link rel="stylesheet" href="/assets/sage.css">
+<link rel="stylesheet" href="/tour/lab.css">
+<script defer src="/app/logic.js"></script>
+<script defer src="/tour/lab.js"></script>
+</head>
+<body>
+<header><a href="/"><img src="/assets/logo.svg" alt="SAGE" width="112" height="28"></a><a href="/app/?join=1&amp;role=Design">Join SAGE ↗</a></header>
+<main>
+<section>
+<small>Chip DNA &nbsp; / &nbsp; Practice mission</small>
+<h1>Fix the alarm.</h1>
+<p>When the sensor detects motion, the alarm should sound. If mute is on, it must stay silent.</p>
+<p class="note">A value of 1 means on. Choose how the circuit handles mute, then pick a gate to combine the two signals.</p>
+<fieldset><legend>01 &nbsp; Mute signal B</legend>
+<label><input type="radio" name="mute" value="direct" checked><span>Keep B</span></label>
+<label><input type="radio" name="mute" value="invert"><span>Invert B</span></label>
+</fieldset>
+<fieldset><legend>02 &nbsp; Logic gate</legend>
+<label><input type="radio" name="gate" value="AND" checked><span>AND</span></label>
+<label><input type="radio" name="gate" value="OR"><span>OR</span></label>
+<label><input type="radio" name="gate" value="XOR"><span>XOR</span></label>
+</fieldset>
+<details><summary>How do these gates work?</summary><p>AND needs both inputs on. OR needs at least one on. XOR needs exactly one on. Inverting a signal swaps 0 and 1.</p></details>
+</section>
+<section class="bench" aria-label="Simulation">
+<noscript>Enable JavaScript to run the simulation.</noscript>
+<div class="circuit">
+<svg viewBox="0 0 360 128" aria-hidden="true">
+<path d="M32 29H125L145 49H181M32 100H78M139 100H146L166 80H181M260 64H327"/>
+<rect x="78" y="82" width="61" height="36" rx="5"/>
+<rect x="181" y="30" width="79" height="68" rx="8"/>
+<text x="15" y="35">A</text><text x="15" y="106">B</text>
+<text x="109" y="106" id="inverter">B</text><text x="220" y="70" id="operator">AND</text><text x="342" y="70">Y</text>
+</svg>
+</div>
+<div class="result">
+<strong id="score" role="status"></strong>
+<table><caption>All four test cases</caption><thead><tr><th>Sensor</th><th>Mute</th><th>Target</th><th>Alarm</th><th>Test</th></tr></thead><tbody></tbody></table>
+<p id="feedback"></p>
+<a class="primary" href="/app/?join=1&amp;role=Design">Create a free profile ↗</a>
+<p class="note">This run stays in your browser. To publish a result, complete the mission again in your account.</p>
+</div>
+</section>
+</main>
+<footer><a href="/tour/">Explore the sample network ↗</a><a href="/tour/brief.html">Investor overview ↗</a></footer>
+</body></html>
