@@ -1,0 +1,117 @@
+/* Member and founder access share a shell. The feed and founder console do not. */
+body:has(.access-screen:not([hidden])){
+ --plate:46%;--pine:#284535;--muted:#566259;--rim:#cad2c9;--surface:#fcfdfa;
+ margin:0;background:var(--surface);color:#1a241f;min-height:100svh;
+ font:16px/1.48 "DM Sans",system-ui,sans-serif;
+}
+body:has(.access-screen:not([hidden]))>header{
+ position:fixed;inset:0 auto 0 0;width:var(--plate);height:100dvh;min-height:0;overflow:hidden;
+ display:flex;flex-flow:column nowrap;align-items:flex-start;justify-content:flex-start;gap:0;
+ padding:clamp(24px,4vw,72px);box-sizing:border-box;isolation:isolate;color:#f8faf4;
+ background-color:#19231e;
+ background-image:radial-gradient(ellipse at 50% 48%,#4354437d,transparent 72%),radial-gradient(#adbe9b25 .7px,transparent .95px);
+ background-size:auto,18px 18px;
+}
+body:has(.access-screen:not([hidden]))>header:before{
+ content:"";position:absolute;inset:13% 1% 11%;z-index:-1;pointer-events:none;
+ background:url("/assets/package.svg") center/contain no-repeat;
+}
+body:has(.access-screen:not([hidden]))>header:after{
+ content:"Fig. 01   /   Flip-chip package";white-space:pre;position:absolute;left:clamp(24px,4vw,72px);right:clamp(24px,4vw,72px);bottom:5%;
+ padding-top:16px;border-top:1px solid #d3e0c034;
+ font:12px/1.4 "DM Mono",monospace;color:#c7d4bb;letter-spacing:.045em;
+}
+body:has(.access-screen:not([hidden]))>header>a:first-child{display:flex;align-items:center;min-height:38px}
+body:has(.access-screen:not([hidden]))>header img{display:block;width:132px;height:auto}
+body:has(.access-screen:not([hidden]))>header>a:nth-child(2){display:none}
+body:has(.access-screen:not([hidden])) #account{margin-top:14px;display:flex;gap:12px}
+body:has(.access-screen:not([hidden])) #account button{padding:6px 0;min-height:40px;color:#fff}
+body:has(.access-screen:not([hidden]))>main{
+ display:flex;flex-direction:column;justify-content:center;min-height:100svh;
+ margin:0 0 0 var(--plate);width:auto;max-width:none;padding:clamp(34px,6vh,88px) clamp(32px,6vw,100px);box-sizing:border-box;
+}
+body:has(.access-screen:not([hidden]))>main>:is(#view,#status,#admin-status,#signin){
+ width:100%;max-width:420px;margin:0 auto;box-sizing:border-box;
+}
+body:has(.access-screen:not([hidden])) .founder-shell>:is(h1,.overline,a){display:none}
+body:has(#signin:not([hidden])) #admin-status{order:2;color:var(--muted);font-size:14px;margin-top:18px}
+body:has(.access-screen:not([hidden])) #status:empty{display:none}
+.access-screen{min-width:0;overflow-wrap:anywhere}
+.access-screen [hidden]{display:none!important}
+.access-screen h1,#signin.access-screen h2{
+ font:700 clamp(34px,3.4vw,48px)/1.08 "Space Grotesk",sans-serif;letter-spacing:-.055em;margin:0 0 12px;color:#17231c
+}
+.access-screen #access-title:focus{outline:none}
+.access-screen small{display:block;margin-bottom:14px;font:12px "DM Mono",monospace;color:#51634c}
+.access-screen p,.access-screen .access-intro{color:var(--muted);font-size:16px;line-height:1.52;margin:0 0 16px;white-space:normal}
+.access-screen .access-intro{margin-bottom:30px}
+.access-screen :is(button,a){font:700 14px/1.4 "DM Sans",sans-serif;color:var(--pine);cursor:pointer;background:none;border:0;padding:0;text-decoration:none;min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+.access-screen :is(button,a):hover{text-decoration:underline;text-underline-offset:3px}
+.access-screen button:disabled{cursor:wait}
+.access-screen .access-back{margin:0 0 14px;gap:10px}
+.access-back:before{content:"";width:8px;height:8px;border-left:1.6px solid;border-bottom:1.6px solid;transform:rotate(45deg);margin-left:3px}
+.access-screen form{display:block;padding:0;margin:0}
+.access-screen label,#signin.access-screen label{
+ display:block;font:700 14px/1.45 "DM Sans",sans-serif;color:#27312b;margin:16px 0 6px;
+}
+.access-screen input:not([type=checkbox]),.access-screen select,#signin.access-screen input{
+ display:block;box-sizing:border-box;min-width:0;width:100%;max-width:100%;min-height:50px;
+ background-color:white;border:1px solid #b7c2ba;color:#1a241f;border-radius:9px;
+ margin:7px 0 0;padding:12px 14px;font:400 16px/1.4 "DM Sans",sans-serif;
+ box-shadow:0 1px 2px #1b28210a;scroll-margin-block:20px;
+}
+.access-screen :is(input,select):focus,#signin.access-screen input:focus{outline:0;border-color:#476648;box-shadow:0 0 0 3px #6a8a6033}
+.access-screen :is(button,a,summary,input[type=checkbox]):focus-visible{outline:3px solid #789063;outline-offset:3px}
+.access-screen .password-line{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;flex-wrap:wrap}
+.access-screen .password-line label{margin:0}
+.access-screen .password-line button{font-size:13px}
+.access-screen .password-line:not(:has(button)){margin-top:20px;margin-bottom:7px}
+.access-screen .password-entry{position:relative}
+.access-screen .password-entry input:not([type=checkbox]),#signin.access-screen .password-entry input{padding-right:52px;margin-top:0}
+.access-screen button.reveal-password{position:absolute;right:3px;top:3px;width:44px;height:44px;color:#54645a;border-radius:8px}
+.reveal-password:before{content:"";display:block;width:20px;height:14px;background:radial-gradient(circle,currentColor 3px,transparent 3.6px);border:1.6px solid;box-sizing:border-box;border-radius:65% 35% 65% 35%;transform:rotate(0deg)}
+.reveal-password[aria-pressed=true]:after{content:"";position:absolute;width:24px;height:2px;background:currentColor;transform:rotate(-43deg);box-shadow:0 1.5px white}
+.access-screen button.primary,#signin.access-screen button.primary{
+ width:100%;min-height:50px;margin:24px 0 0;padding:12px 20px;border-radius:9px;
+ background:#233e30;color:white;font:700 16px/1.5 "DM Sans",sans-serif;gap:12px;transition:background-color .16s;
+}
+.access-screen button.primary:hover,#signin.access-screen button.primary:hover{background:#34573f;text-decoration:none}
+.access-screen button.primary:disabled{opacity:.7}
+.access-screen .access-join{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;margin-top:17px;color:var(--muted);font-size:14px}
+.access-screen .access-join button{font-size:14px}
+.access-screen .access-links{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:32px;padding-top:10px;border-top:1px solid #dce3da}
+.access-screen .access-links a{color:#516057;font-weight:400;font-size:13px}
+.access-screen .hint,.access-screen details p,.access-screen #mail-check p{font-size:13px;line-height:1.5;margin:7px 0 10px}
+.access-screen summary{cursor:pointer;margin-top:18px;color:var(--pine);font-size:14px;font-weight:700}
+.access-screen .consent{display:flex;align-items:flex-start;gap:10px;color:#435047;font-size:14px;font-weight:400}
+.access-screen .consent input{flex:0 0 auto;width:18px;height:18px;margin:2px 0 0;accent-color:var(--pine)}
+.access-screen .consent a{display:inline;text-decoration:underline}
+.access-screen #mail-check{padding:13px 0;margin:12px 0;border-block:1px solid var(--rim)}
+.access-screen #mail-check p:first-child{margin:0;font-weight:700;color:#2b4032}
+.access-screen #mail-check button,.access-screen #method-label select,.access-screen.access-save button[data-action=copyCode]{width:100%;border:1px solid #a7b5a7;border-radius:9px;background:#eff4ed}
+.access-screen #access-note:not(:empty),.access-screen [role=alert]{padding:11px 14px;color:#873517;background:#fff1e8;border-left:3px solid #a04c28;border-radius:4px;font-size:14px}
+.access-screen #access-note:empty{display:none}
+.access-screen #recovery{display:block;padding:18px;background:#eaf0e5;border:1px solid #cbd6c4;border-radius:9px;font:16px/1.7 "DM Mono",monospace;overflow-wrap:anywhere;margin:18px 0 10px}
+.access-profile button[data-action=skill]{min-height:38px;padding:6px 10px;font-size:13px;border-radius:6px;background:#e9efe5}
+.access-profile h1,.access-save h1{font-size:clamp(32px,3vw,42px)}
+@media(min-width:861px) and (max-height:650px){
+ body:has(.access-screen:not([hidden]))>header{padding-block:18px}
+ body:has(.access-screen:not([hidden]))>header:before{inset:22% 0 9%}
+ body:has(.access-screen:not([hidden]))>header:after{display:none}
+}
+@media(max-width:860px){
+ body:has(.access-screen:not([hidden]))>header{
+  position:relative;width:100%;height:clamp(104px,16svh,152px);padding:env(safe-area-inset-top) max(24px,calc((100vw - 420px)/2)) 0;justify-content:center;
+ }
+ body:has(.access-screen:not([hidden]))>header img{width:110px}
+ body:has(.access-screen:not([hidden]))>header:before{inset:0;background-size:clamp(300px,80vw,380px) auto;background-position:calc(100% + 55px) 17%;opacity:.94}
+ body:has(.access-screen:not([hidden]))>header:after{display:none}
+ body:has(.access-screen:not([hidden])) #account{margin:0;gap:10px}
+ body:has(.access-screen:not([hidden])) #account button{font-size:12px}
+ body:has(.access-screen:not([hidden]))>main{margin:0 auto;padding:32px 24px calc(28px + env(safe-area-inset-bottom));min-height:auto}
+ .access-screen .access-intro{margin-bottom:23px;font-size:15px}
+ .access-screen .access-links{margin-top:24px}
+ .access-screen .access-back{margin:-12px 0 12px}
+}
+@media(max-width:365px){body:has(.access-screen:not([hidden]))>main{padding-inline:18px}body:has(.access-screen:not([hidden]))>header:before{background-position:calc(100% + 76px) 17%}}
+@media(max-height:500px) and (max-width:860px){body:has(.access-screen:not([hidden]))>header{height:74px}}
