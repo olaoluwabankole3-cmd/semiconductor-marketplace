@@ -27,3 +27,16 @@ test('feed reply drafts stay on their own post and closed posts cannot be replie
  assert.doesNotMatch(quickComment({...post,id:'other'}),/draft/);
  assert.equal(quickComment({...post,closed:true}),'');
 `));
+test('quiet feeds use a labeled editorial prompt without creating a member post',()=>check(`
+ me.profile.skills='Physical design, RISC-V';
+ const rows=[];
+ assert.match(community(rows,{}),/SAGE prompt · Physical design/);
+ assert.equal(rows.length,0);
+ card=()=>'<article>member</article>';
+ assert.doesNotMatch(community([{}, {}, {}],{}),/sage-prompt/);
+ for(const key of ['news','latest','following','mine','search']){
+  filters={[key]:true};
+  assert.doesNotMatch(community([],{}),/sage-prompt/);
+ }
+ filters={};promptHidden=true;assert.equal(promptPanel(),'');
+`));

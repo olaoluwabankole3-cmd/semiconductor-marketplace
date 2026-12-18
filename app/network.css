@@ -476,3 +476,15 @@ nav .dock-post,.home .post-kind{display:none}
  .home .entry .by>div button{overflow-wrap:anywhere}
  .home .entry .latest-reply .by{margin-bottom:6px}
 }
+
+/* A quiet feed gets one editorial question, separate from member bylines. */
+.stream.home .sage-prompt{position:relative;background:#eff3ea;color:#202b23;border-left:3px solid #728762;padding:18px 20px;min-width:0}
+.sage-prompt small{display:block;padding-right:64px;color:#455c42;line-height:1.55;font-weight:650;letter-spacing:.025em}
+.sage-prompt h3{margin:12px 0;font-size:clamp(18px,2vw,21px);line-height:1.32;letter-spacing:-.025em;text-wrap:pretty}
+.sage-prompt .prompt-actions{display:flex;align-items:center;gap:4px 12px;flex-wrap:wrap}
+.sage-prompt button{min-height:44px;font-size:14px}
+.sage-prompt button:not(.primary){background:none;border:0;color:#3d553e;padding:0 4px}
+.sage-prompt button[data-action=hidePrompt]{position:absolute;right:13px;top:6px;font-size:12px}
+.sage-prompt button:hover{text-decoration:underline}
+@media(min-width:701px){.stream.home .sage-prompt{border-radius:0 12px 12px 0}}
+@media(max-width:700px){.stream.home .sage-prompt{margin:12px 0;padding:16px 13px}.sage-prompt .prompt-actions{gap:4px 7px}.sage-prompt .prompt-actions button{font-size:13px;padding:0 9px}}

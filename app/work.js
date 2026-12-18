@@ -145,7 +145,7 @@ function gate(mode='login'){
  if(typeof missionUI!=='undefined')missionUI.clear();
  if(mode===true)mode='activate';
  if(!mode)mode='login';
- stopInbox();threadRows=[];feedRows=[];profileHistory=[];currentBrief=null;center={};discussionId=null;drafts.clear();replyDrafts.clear();document.title=baseTitle;
+ stopInbox();promptHidden=false;threadRows=[];feedRows=[];profileHistory=[];currentBrief=null;center={};discussionId=null;drafts.clear();replyDrafts.clear();document.title=baseTitle;
  mailWaits.clear();modal.close();$('#editor').innerHTML='';filters={};me=null;person=null;account.innerHTML=nav.innerHTML='';section='Home';offset=0;
  const register=mode==='register',recover=mode==='recover',legacy=mode==='activate',login=mode==='login';
  const [heading,description,label]={
@@ -952,6 +952,31 @@ function story(item,index,lead,reason,postId){
  '<span class="source">'+esc(source)+' <time>'+esc(day)+'</time></span><h3>'+esc(title)+' ↗</h3></a>'+
  '<footer><small>'+esc(topic)+(reason?' · '+esc(reason):'')+'</small>'+(postId?btn('showPost','Join discussion',postId):btn('discussStory','Start a discussion',String(index)))+'</footer></article>';
 }
+// Editorial prompts only. Never count them as posts or attribute them to members.
+const prompts=[
+ [/physical design|timing|sta\b/i,'Physical design','A path misses timing just after routing. What do you check first?','Describe the report or measurement that would guide your next step.'],
+ [/verif|uvm|cocotb/i,'Verification','A regression fails once in 500 runs. What would you log on the next run?','Which details would help someone else reproduce the failure?'],
+ [/fpga|rtl|verilog|vhdl/i,'FPGA','Your simulation passes, but the board stays silent. Where do you start?','Name the first signal you would probe and explain why.'],
+ [/risc.?v|cpu|architecture/i,'Architecture','Your core runs out of area. What would you simplify first?','Describe the workload and the performance trade-off.'],
+ [/analog|mixed.signal/i,'Analog','Your amplifier oscillates on the bench. What is your first measurement?','Explain how you would separate a circuit problem from a measurement issue.'],
+ [/packag|chiplet/i,'Packaging','When would you split a design into chiplets?','Pick a product and explain which constraint drives your decision.'],
+ [/software|developer|python|eda/i,'Design tools','Which repetitive step in your design flow would you automate first?','Describe the input, the output and how you would check the result.'],
+ [/student|learn/i,'Learning','What small project helped you understand how a chip works?','Share a starting point and one mistake worth avoiding.']
+];
+let promptHidden=false;
+function promptIndex(){
+ const match=prompts.findIndex(([pattern])=>pattern.test(me?.profile?.skills||''));
+ return match<0?Math.floor(Date.now()/86400000)%prompts.length:match;
+}
+function promptBody(i){
+ const [,topic,question]=prompts[i];
+ return '<div aria-live="polite"><small>SAGE prompt · '+esc(topic)+'</small><h3>'+esc(question)+'</h3></div>'+
+ '<div class="prompt-actions">'+btn('answerPrompt','Write a post',String(i),'primary')+btn('nextPrompt','Another question',String(i))+'</div>';
+}
+function promptPanel(){
+ if(tour||promptHidden||!forYou())return '';
+ return '<section class="sage-prompt" aria-label="Community question">'+btn('hidePrompt','Dismiss')+'<div class="prompt-body">'+promptBody(promptIndex())+'</div></section>';
+}
 function community(rows,spotlight){
  if(filters.explore)return (spotlight?.fallback?'<p>Suggestions are temporarily unavailable. Browse the network or try again later.</p>':'')+discovery(spotlight);
  if(filters.mine||filters.search||filters.following||filters.entryId||filters.companyId||offset){
@@ -967,7 +992,8 @@ function community(rows,spotlight){
  const wire=tour?'':'<section class="wire" aria-label="Industry news" data-posts="'+posts.length+'"><p role="status">Loading industry headlines…</p></section>';
  const recommendations=forYou()?'<div class="in-stream-suggestions">'+discovery(spotlight,true)+'</div>':'';
  const note=spotlight?.fallback?'<p>Showing the latest posts while suggestions are unavailable.</p>':'';
- return note+posts.slice(0,2).map(card).join('')+wire+recommendations+posts.slice(2).map(card).join('');
+ const prompt=posts.length<3?promptPanel():'';
+ return note+posts.slice(0,2).map(card).join('')+prompt+wire+recommendations+posts.slice(2).map(card).join('');
 }
 function dmButton(id){
  return id&&id!==me.uid?btn('dm','Message',id,'dm-button'):'';
@@ -1271,6 +1297,20 @@ async function act(action,id,data){
    await render();window.scrollTo(0,y);return;
  }
  case 'topicSearch':filters={search:id};offset=0;break;
+ case 'hidePrompt':promptHidden=true;$('.sage-prompt')?.remove();return;
+ case 'nextPrompt':{
+  const panel=$('.prompt-body');
+  panel.innerHTML=promptBody((Number(id)+1)%prompts.length);
+  panel.querySelector('[data-action=nextPrompt]').focus({preventScroll:true});return;
+ }
+ case 'answerPrompt':{
+  if(section!=='Home'||!prompts[id])return;
+  const [,,question,guide]=prompts[id];
+  await act('create');
+  $('#editor [name=title]').value=question;
+  const details=$('#editor [name=details]');
+  details.placeholder=guide;details.focus();return;
+ }
  case 'composeExtra':{
    await act('create');
    if(id==='code'){

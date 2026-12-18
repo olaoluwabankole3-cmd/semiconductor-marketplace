@@ -58,6 +58,16 @@ const origin='https://member.invalid';
   try{
    await page.goto(origin+'/app/index.html');
    await page.waitForSelector('.timeline .entry');await check('feed');
+   const prompt=page.locator('.sage-prompt h3');
+   assert.match(await prompt.innerText(),/simulation passes/);
+   await click('[data-action=nextPrompt]');
+   const question=await prompt.innerText();
+   assert.match(question,/core runs out/);
+   await click('[data-action=answerPrompt]');
+   assert.equal(await page.inputValue('dialog [name=title]'),question);
+   assert.equal(await page.inputValue('dialog [name=details]'),'');
+   await check('draft');await click('#dismiss');await click('[data-action=hidePrompt]');
+   await page.waitForSelector('.sage-prompt',{state:'detached'});
    await open('Profile');await open('Network');
    await click('article [data-action=dm]');await page.waitForSelector('.direct-log .bubble');
    await click('#dismiss');await open('Inbox');
