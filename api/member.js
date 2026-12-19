@@ -13,13 +13,23 @@ module.exports = async (req,res) => {
   if(!cfg)return send(503,'Member access is unavailable.');
   let b;
   try { b=c.body(req,150000);if(b.action!=='publish')c.body(req,42000); } catch {return send(400,'Invalid request.');}
+  const cohort=process.env.SAGE_COHORT==='true';
+  const privateCircuits=cohort||process.env.SAGE_PRIVATE_CIRCUITS==='true';
   const t=c.token(req);
   const rpc=(path,data)=>c.request(cfg,'/rest/v1/rpc/'+path,{method:'POST',data});
   try {
     if(b.action==='logout'){
       c.cookie(res,'',0);
-      if(t)await c.request(cfg,'/auth/v1/logout?scope=local',{method:'POST',auth:true,token:t});
-      return ok();
+      if(!t)return ok();
+      // Retrying local revocation is safe. Never replay a registration or password change.
+      for(let attempt=0;attempt<2;attempt++){
+        const result=await c.request(cfg,'/auth/v1/logout?scope=local',{
+          method:'POST',auth:true,token:t,timeout:4000
+        }).catch(()=>null);
+        if(result?.ok)return ok();
+        if(result && ![502,503,504].includes(result.status))break;
+      }
+      return send(503,'Signed out in this browser. Could not confirm session revocation. Use Sign out everywhere after signing back in.');
     }
     if(['register','recover','login','sendCode'].includes(b.action))return await require('../lib/accounts.cjs').accounts(req,res,cfg,b);
     if(b.action==='activate'){
@@ -38,7 +48,7 @@ module.exports = async (req,res) => {
         }
         return ok({message:'If invited, check your email to confirm, then return here to sign in.'});
     }
-    if(!await c.access(cfg,t))return c.send(res,401,{message:'Sign in to continue.',emailCodes:require('../lib/mailbox.cjs').enabled()});
+    if(!await c.access(cfg,t))return c.send(res,401,{message:'Sign in to continue.',...(cohort?{cohort:true}:{}),emailCodes:require('../lib/mailbox.cjs').enabled()});
     const uid=JSON.parse(Buffer.from(t.split('.')[1],'base64url')).sub;
     if(!c.uuid.test(uid))throw Error();
     const db=async(path,method='GET',data,prefer)=>{
@@ -76,6 +86,22 @@ module.exports = async (req,res) => {
     if(b.action==='intelligence')return await require('../lib/intelligence.cjs').handle(b,db,uid,c,ok,send);
     if(b.action==='organization')return await require('../lib/organizations.cjs').handle(b,db,c,req,cfg,ok,send);
     if(b.action==='design')return await require('../lib/collaboration.cjs').handle(b,db,c,req,cfg,ok,send);
+    const privateProject=(op,payload)=>db('rpc/sage_cohort','POST',{op,payload});
+    if(privateCircuits&&b.action==='projectAccess'){
+      if(!c.uuid.test(b.id)||!['access','add','revoke'].includes(b.op)||
+         (b.op!=='access'&&!c.uuid.test(b.peer)))return send(400,'Choose a project and reviewer.');
+      const result=await privateProject(b.op,{id:b.id,peer:b.peer});
+      return result?ok(result):send(403,'Project access unavailable.');
+    }
+    if(privateCircuits&&['passport','explorer'].includes(b.action)){
+      const passport=b.action==='passport',skip=b.skip??0,key=b.key??'';
+      const logic=require('../app/logic.js');
+      if(!Number.isSafeInteger(skip)||skip<0||skip>12000||(passport&&!c.uuid.test(b.id))||
+         (key!==''&&!logic.missions.some(x=>x.key===key)))return send(400,'Invalid project search.');
+      const rows=await privateProject('list',{id:passport?b.id:null,key,skip});
+      const items=rows.slice(0,12).filter(row=>passport||logic.inspect(row));
+      return ok({items,more:rows.length>12,progress:require('../lib/arena.cjs').progress(items)});
+    }
     if(b.action==='explorer')return await require('../lib/explorer.cjs').browse(b,db,ok,send);
     if(b.action==='reputation')return await require('../lib/reputation.cjs').handle(b,db,c,req,cfg,ok,send);
     if(b.action==='arena')return await require('../lib/arena.cjs').arena(b,db,uid,c,req,cfg,ok,send);
@@ -84,6 +110,7 @@ module.exports = async (req,res) => {
       if(!record)return send(400,'Test every input combination before publishing.');
       const details=c.field(b.details,500,10);
       if(!await c.rate(req,cfg,'login',8,'logic-publish'))return send(429,'Wait before publishing another circuit.');
+      if(privateCircuits)return ok(await privateProject('create',{...record,details,projectName:b.projectName?c.field(b.projectName,72,3):null}));
       await db('entries','POST',{...record,details});
       return ok();
     }
@@ -143,7 +170,7 @@ module.exports = async (req,res) => {
     }
     if(b.action==='state'){
       const [company,me,admin,study]=await Promise.all([db("companies?id=eq."+uid),db('profiles?id=eq.'+uid),c.access(cfg,t,true),db('rpc/sage_study','POST',{op:'state',payload:{}}).catch(()=>null)]);
-      return ok({uid,company:company[0],profile:me[0],admin,study});
+      return ok({uid,...(privateCircuits?{privateCircuits:true}:{}),...(cohort?{cohort:true}:{}),company:company[0],profile:me[0],admin,study});
     }
     const projectFields=()=>({
       contribution:c.field(b.contribution??'',140),tooling:c.field(b.tooling??'',180),outcome:c.field(b.outcome??'',400)
@@ -322,6 +349,11 @@ module.exports = async (req,res) => {
     if(b.action==='publish'&&kinds.includes(b.kind)){
       const link=c.field(b.link,500);
       if(link && (!/^https:\/\//.test(link)||!URL.canParse(link)||new URL(link).username||new URL(link).password))return send(400,'Provide an HTTPS link without credentials.');
+      if(privateCircuits&&!cohort&&b.kind==='Portfolio'&&String(b.snippet||'').trimStart().startsWith('SAGE/1 '))return send(400,'Save circuits privately through Missions.');
+      if(cohort&&b.kind==='Portfolio'){
+        return ok(await privateProject('create',{...projectFields(),title:c.field(b.title,120,4),
+          details:c.field(b.details,1600,10),snippet:c.field(b.snippet??'',3000),link}));
+      }
       const lessons=b.kind==='Academy'&&b.lessons?c.field(b.lessons,16000).split(/^---[ \t]*\r?$/m).map(v=>v.trim()):[];
       if(lessons.length>10||lessons.some(v=>v.length<15||v.length>4000))return send(400,'Use up to ten lessons, each 15–4,000 characters.');
       const media=['Post','Portfolio'].includes(b.kind)?feed.media(b):{};

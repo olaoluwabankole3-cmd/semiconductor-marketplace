@@ -15,7 +15,7 @@ Deno.serve(async req=>{
   if(req.method!=='POST'||!gateway||gateway.length<32||gateway.length>128)return respond(403);
   const check=await request('/rest/v1/rpc/fusein_gateway_ok',{},'POST',gateway);
   if(!check.ok||await check.json()!==true)return respond(403);
-  const {action,username,password,previous,digest}=await req.json();
+  const {action,username,password,previous,digest,invitation}=await req.json();
   if(!['register','recover'].includes(action)||typeof username!=='string'||!/^[a-z][a-z0-9_]{2,23}$/.test(username)
     ||typeof password!=='string'||password.length<12||new TextEncoder().encode(password).length>72
     ||!/^[a-f0-9]{64}$/.test(digest))return respond(400);
@@ -26,8 +26,14 @@ Deno.serve(async req=>{
     return r.json();
   };
   if(action==='register'){
+   if(invitation!==undefined){
+    if(!/^[a-f0-9]{64}$/.test(invitation))return respond(403);
+    const valid=await request('/rest/v1/rpc/sage_invite_available',{proof:invitation});
+    if(!valid.ok)return respond(503);
+    if(await valid.json()!==true)return respond(403);
+   }
    const created=await request('/auth/v1/admin/users',{email:username+'@members.fusein.invalid',password,
-    email_confirm:true,app_metadata:{fusein_kind:'handle'}});
+    email_confirm:true,app_metadata:{fusein_kind:'handle',sage_invite:invitation}});
    if(!created.ok)return respond(created.status===422?409:503);
    const {id}=await created.json();
    if(!id||await op('bind',id)!==id)return respond(503);

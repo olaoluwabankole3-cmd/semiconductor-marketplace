@@ -75,3 +75,12 @@ test('members can replace a lost code in Help without exposing the option to fou
    gate('recover');assert.match(view.innerHTML,/Lost your private code/);
  })()`,{assert,document,window:{scrollTo(){},addEventListener(){}},history:{replaceState(){}}});
 });
+
+test('password screening retries a transient outage once and still checks the result',async t=>{
+ const value='temporary example for simulated outage';
+ const suffix=crypto.createHash('sha1').update(value).digest('hex').toUpperCase().slice(5);
+ let calls=0;
+ t.mock.method(global,'fetch',async()=>++calls===1?new Response(null,{status:503}):new Response(suffix+':1'));
+ assert.match(await passwordIssue(value),/known data breach/);
+ assert.equal(calls,2);
+});

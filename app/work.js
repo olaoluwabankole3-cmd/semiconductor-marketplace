@@ -58,7 +58,7 @@ async function requestData(action,data={}){
   throw Error('Could not confirm the request. Check your connection and refresh before sending it again.');
  }
  if(!r.ok){
-   if(r.status===401&&action!=='login'){emailCodes=body.emailCodes===true;gate();}
+   if(r.status===401&&action!=='login'){cohort=body.cohort===true;emailCodes=body.emailCodes===true;gate();}
    throw Object.assign(Error(body.message||'Please try again.'),{emailCodes:body.emailCodes,retryAfter:body.retryAfter});
  }
  return body;
@@ -73,7 +73,7 @@ const goals={
  Careers:['Find a job','Careers','Explore careers','tab'],
  Supply:['Offer industry services','Companies','Create a company page','companyEditor']
 };
-let emailCodes=false;
+let emailCodes=false,cohort=false;
 const mailWaits=new Map();
 let mailTick;
 function renderMailWait(){
@@ -149,7 +149,7 @@ function gate(mode='login'){
  mailWaits.clear();modal.close();$('#editor').innerHTML='';filters={};me=null;person=null;account.innerHTML=nav.innerHTML='';section='Home';offset=0;
  const register=mode==='register',recover=mode==='recover',legacy=mode==='activate',login=mode==='login';
  const [heading,description,label]={
-   register:['Join SAGE',invitedGoal==='Explore'?'Create your semiconductor network profile.':roleNotes[invitedGoal],'Create account'],
+   register:['Join SAGE',cohort?'Use a single-use invitation from the founder.':invitedGoal==='Explore'?'Create your semiconductor network profile.':roleNotes[invitedGoal],'Create account'],
    recover:['Recover account',emailCodes?'Enter your sign-in details to choose a recovery method.':'Use your email or username and saved recovery code to choose a new password. You’ll get a replacement code.','Reset password'],
    activate:['Activate invitation','Use the email approved by the founder and a password of at least 12 characters.','Confirm by email'],
    login:['Sign in',supportRequested?'Sign in to open Help and privacy.':'Access your semiconductor network.','Sign in']
@@ -158,6 +158,7 @@ function gate(mode='login'){
  const identity=identityInput.replace('<input ','<input autocapitalize="none" spellcheck="false" autocomplete="username" ');
  const method=emailCodes&&recover?'<label id="method-label" hidden>Recovery method<select id="recovery-method"><option value="email">8-digit email code</option><option value="private">Private recovery code</option></select></label>':'';
  const mailbox=emailCodes&&(register||recover)?'<div id="mail-check" hidden><p class="hint">'+(register?'Verify this address to join.':'Use your verified sign-in email.')+'</p>'+'<p class="hint">The code expires in 10 minutes.</p>'+btn('sendCode','Email me a code',mode)+'<p id="delivery" role="status" aria-atomic="true"></p><label>Email code<input name="emailCode" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" disabled></label></div>':'';
+ const invitation=register&&cohort?'<label>One-time invitation code<input name="invitation" type="password" autocomplete="off" required minlength="32" maxlength="32"></label><p class="hint">Keep the invitation code private. It expires seven days after issue.</p>':'';
  const confirm=register?'<label class="consent"><input type="checkbox" name="accepted" required><span>My profile and listings will be visible to members. I’ve read the <a href="/app/privacy.html" target="_blank" rel="noopener">data notice ↗</a>.</span></label>':'';
  const password=`<div class="password-block"><div class="password-line"><label for="access-password">${login?'Password':'New password'}</label>${login?btn('recoverView','Forgot password?'):''}</div>
  <div class="password-entry"><input id="access-password" name="password" type="password" autocomplete="${login?'current-password':'new-password'}" required minlength="${login?1:12}" maxlength="${login?256:72}"${login?'':' aria-describedby="password-tip"'}><button class="reveal-password" type="button" aria-label="Show password" aria-pressed="false" aria-controls="access-password"></button></div>
@@ -169,10 +170,10 @@ function gate(mode='login'){
  view.innerHTML=`<section class="access-screen" aria-labelledby="access-title">
  ${back}<h1 id="access-title" tabindex="-1">${heading}</h1><p class="access-intro">${esc(description)}</p>
  <p id="access-note" role="status" aria-live="polite"></p>
- ${form(mode,identity+method+mailbox+fallback+backup+password+confirm,label)}
+ ${form(mode,invitation+identity+method+mailbox+fallback+backup+password+confirm,label)}
  ${recover?'<details><summary>Lost your private code?</summary><p>Use email recovery if you verified your address. If you know your password, sign in and open Help → Account security to replace your code. Without either option, we cannot restore access.</p></details>':''}
  ${login?'<div class="access-join">New to SAGE? '+btn('signup','Create an account')+'</div>':''}
- <div class="access-links"><a href="/tour/">Explore the demo ↗</a><a href="/app/privacy.html">Privacy</a></div></section>`;
+ <div class="access-links">${cohort?'':'<a href="/tour/">Explore the demo ↗</a>'}<a href="/app/privacy.html">Privacy</a></div></section>`;
  document.getElementById?.('access-title')?.focus({preventScroll:true});
  const user=$('form input');
  user.autocomplete='username';user.autocapitalize='none';user.spellcheck=false;
@@ -578,7 +579,7 @@ function forYou(){
 }
 function feedTools(){
  const active=filters.news?'news':filters.explore?'explore':filters.following?'following':filters.mine?'mine':filters.latest?'latest':forYou()?'all':'';
- const sections=[['all','For you'],['latest','Latest'],['following','Following'],...(tour?[]:[['news','News']]),['explore','Explore']];
+ const sections=[['all','For you'],['latest','Latest'],['following','Following'],...(tour||me?.cohort?[]:[['news','News']]),['explore','Explore']];
  return '<div class="feedtools discover-tabs">'+sections.map(([key,name])=>btn('feed',name,key,key===active?'selected':'')).join('')+'<button type="button" class="phone-only" data-action="searchToggle" aria-label="Search activity" aria-expanded="'+Boolean(filters.search||filters.companyId||filters.entryId)+'">'+icon('Search')+'</button></div>';
 }
 const opportunities={Careers:'Job',Academy:'Learning',Industry:'Supplier',Service:'Service',Request:'Design brief',IP:'IP listing'};
@@ -631,29 +632,30 @@ function timeline(type,own){
  '<p>'+(type==='Experience'?'Include internships, research placements or industry roles.':'Include a degree, certification program or technical training.')+'</p>')+'</section>';
 }
 function labActions(){
- return !tour&&typeof missionUI!=='undefined'?missionUI.actions()+btn('teamList','Shared projects')+btn('orgHub','Engineering teams')+btn('intel','SAGE Intelligence'):'';
+ if(tour||typeof missionUI==='undefined')return '';
+ return missionUI.actions()+(me?.cohort?'':btn('teamList','Shared projects')+btn('orgHub','Engineering teams')+btn('intel','SAGE Intelligence'));
 }
 function reviewLink(r){return !tour&&r.kind==='Portfolio'&&!r.closed?btn('repProject','Peer reviews',r.id):'';}
 function circuitKey(r){
  return !tour&&typeof missionUI!=='undefined'?missionUI.proofButton(r):'';
 }
-function professionalProfile(p,own){
+function professionalProfile(p,own,privateCards=''){
  return '<section class="profile-intro">'+(p.discipline?'<strong>'+esc(p.discipline)+'</strong>':'')+
  '<p>'+esc([p.location,p.availability].filter(Boolean).join(' · '))+'</p>'+(p.bio?'<p>'+esc(p.bio)+'</p>':'')+
  (own?'':connectionReason(p))+chips(p.skills||'')+external(p.website,'Personal website')+
- (!tour&&typeof missionUI!=='undefined'?(own?labActions()+btn('plans','Plans & access'):btn('passport','Silicon Passport',person)+btn('teamChoose','Invite to project',person))+btn('repHistory','Engineering reputation',own?me.uid:person):'')+'</section>'+
- '<div class="portfolio-title"><h2>Technical portfolio</h2>'+(own?btn('create','Add project +','','primary'):'')+'</div>';
+ (!tour&&typeof missionUI!=='undefined'?me?.cohort?'<div class="cohort-tools">'+(own?labActions():btn('passport','Silicon Passport',person))+'</div>':(own?(me.privateCircuits?'<div class="cohort-tools">'+missionUI.actions()+'</div><details><summary>More tools</summary>'+btn('teamList','Shared projects')+btn('orgHub','Engineering teams')+btn('intel','SAGE Intelligence')+btn('plans','Plans & access')+'</details>':labActions()+btn('plans','Plans & access')):btn('passport','Silicon Passport',person)+btn('teamChoose','Invite to project',person))+btn('repHistory','Engineering reputation',own?me.uid:person):'')+'</section>'+
+ privateCards+'<div class="portfolio-title"><h2>'+(me?.cohort?'Private portfolio':'Technical portfolio')+'</h2>'+(own?btn('create',me.privateCircuits&&!me.cohort?'Add public project +':'Add project +','','primary'):'')+'</div>';
 }
 function projectForm(r={}){
  const edit=!!r.id;
- openEditor('<small>Technical portfolio</small><h2>'+(edit?'Edit project':'Add a project')+'</h2><p>Share only work you have permission to show. Leave out confidential layouts, code and client information.</p>'+
+ openEditor('<small>Technical portfolio</small><h2>'+(edit?'Edit project':'Add a project')+'</h2><p>'+(me.cohort?'This project starts private. Select reviewers in Silicon Passport after saving. ':me.privateCircuits?'Portfolio posts are visible to members. Use Missions for private Chip DNA circuits. ':'')+'Share only work you have permission to show. Leave out confidential layouts, code and client information.</p>'+
  (edit?'<p>Changes to project content will remove existing peer reviews and endorsements.</p>':'')+form(edit?'projectEdit':'publish','<input type="hidden" name="kind" value="Portfolio">'+
  field('title','Project title',120,4,r.title)+field('contribution','Your role or contribution',140,0,r.contribution)+
  field('details','What did you build? (at least 10 characters)',1600,10,r.details,'area')+
  field('tooling','Tools and technologies, separated by commas',180,0,r.tooling)+
  field('outcome','Results or lessons learned',400,0,r.outcome,'area')+
- (edit?field('snippet','Code or simulation output',3000,0,r.snippet,'area'):postExtras())+
- field('link','Project, paper or repository link (HTTPS)',500,0,r.link,'url'),edit?'Save project':'Publish project',r.id));
+ ((edit||me.cohort)?field('snippet','Code or simulation output',3000,0,r.snippet,'area'):postExtras())+
+ field('link','Project, paper or repository link (HTTPS)',500,0,r.link,'url'),edit?'Save project':me.cohort?'Save privately':'Publish project',r.id));
 }
 function projectTile(r){
  const own=me.uid===r.owner;
@@ -1061,7 +1063,7 @@ function community(rows,spotlight){
    const lead=posts.findIndex(r=>r.kind==='Post'&&!r.closed);
    if(lead>0)posts.unshift(posts.splice(lead,1)[0]);
  }
- const wire=tour?'':'<section class="wire" aria-label="Industry news" data-posts="'+posts.length+'"><p role="status">Loading industry headlines…</p></section>';
+ const wire=(tour||me?.cohort)?'':'<section class="wire" aria-label="Industry news" data-posts="'+posts.length+'"><p role="status">Loading industry headlines…</p></section>';
  const recommendations=forYou()?'<div class="in-stream-suggestions">'+discovery(spotlight,true)+'</div>':'';
  const note=spotlight?.fallback?'<p>Showing the latest posts while suggestions are unavailable.</p>':'';
  const prompt=posts.length<3?promptPanel():'';
@@ -1229,7 +1231,7 @@ function empty(){
  if(section==='Home'&&!offset)return '<article><small>Community</small><h3>Start a conversation</h3><p>Introduce your work or ask a technical question.</p>'+btn('create','Write a post →')+'</article>';
  if(section==='Marketplace'||section==='Companies'||section==='Profile'&&(!person||person===me.uid)){
    const company=section==='Companies',market=section==='Marketplace';
-   return '<article class="starter"><small>Get started</small><h3>'+(company?'Put your company on the map':market?'What do you need built?':'Document your first project')+'</h3><p>'+
+   return '<article class="starter"><small>Get started</small><h3>'+(company?'Put your company on the map':market?'What do you need built?':'Add a public portfolio project')+'</h3><p>'+
     (company?'Describe your specialty, capabilities and public website. Your page can appear on your listings.':market?'Start a design brief with a deliverable, constraints, timeline and acceptance criteria. You can also list a service or IP.':'Describe the problem, your contribution, tools and measurable result. Link a public repository or demo.')+'</p>'+
     btn(company?'companyEditor':'create',company?'Create company page':market?'Create listing':'Add project','','primary')+'</article>';
  }
@@ -1282,11 +1284,23 @@ function card(r){
  ${btn('comments','Comments · '+(r.discussion?.[0]?.count||0),r.id)}
  ${listingActions(r,own)} ${progress(r)}${reportButton(r)}</footer>${latestReply(r)}${quickComment(r)}</article>`;
 }
+function privatePortfolio(portfolio,owner){
+ if(!portfolio.items.length)return '<article><h3>'+(owner===me.uid?'Start a private design':'No projects shared with you')+'</h3><p>'+(owner===me.uid?'Build a circuit in Missions. Select reviewers in Silicon Passport.':'Only projects shared with your account appear here.')+'</p></article>';
+ const cards=portfolio.items.slice(0,3).map(r=>'<article class="private-card"><small>Private · '+esc(r.projectName?r.title:'Portfolio')+'</small><h3>'+esc(r.projectName||r.title)+'</h3><span class="dna-id">'+esc(window.SageLogic.identity(r))+'</span>'+btn('repProject','Project and reviews',r.id)+'</article>');
+ if(portfolio.items.length>3)cards.push(btn('passport','View all in Silicon Passport',owner));
+ return cards.join('');
+}
 async function render(){
  const profile=section==='Profile',owner=profile?(person||me.uid):null;
  const p=profile?(person?(await api('person',{id:person})).profile:me.profile):null;
  if(profile&&!p){person=null;section='Network';filters={};notice('This member profile is unavailable.');return render();}
- const {rows,more,counts={},spotlight,background,brief}=await api('browse',{personalized:section==='Home'&&forYou(),view:profile?'Portfolio':section,offset,owner,...filters});
+ const privateView=profile&&(me.cohort||me.privateCircuits);
+ const [listing,portfolio]=await Promise.all([
+  api('browse',{personalized:section==='Home'&&forYou(),view:profile?'Portfolio':section,offset,owner,...filters}),
+  privateView?api('passport',{id:owner,skip:0}):null
+ ]);
+ if(privateView&&(section!=='Profile'||owner!==(person||me?.uid)))return;
+ const {rows,more,counts={},spotlight,background,brief}=listing;
  if(section==='Home'&&(forYou()||filters.explore))me.profile.privateTerms=spotlight?.keywords||[];
  currentBrief=brief||null;profileHistory=background||[];center=counts;feedRows=rows;showTools();
  const composeKey=section==='Home'?'<button type="button" class="dock-post" data-action="create" aria-label="New post">＋</button>':'';
@@ -1304,10 +1318,10 @@ async function render(){
  const heading=home?'':'<div class="section-head '+(profile?'profile-head cover-'+(covers.includes(p.cover)?p.cover:'wafer'):'')+'">'+(p?face(p):'')+'<div class="identity"><h1>'+esc(title)+'</h1><p>'+esc(profile?p.headline:sections[section])+'</p></div><div class="section-actions">'+action+'</div></div>';
  const shelf=resourceShelf();
  visiblePeers=profile?[p]:section==='Network'?rows:[];
- const body=home?community(rows,spotlight):rows.map(profile?projectTile:card).join('')||(!shelf?empty():'');
+ const body=profile&&me.cohort?privatePortfolio(portfolio,owner):home?community(rows,spotlight):rows.map(profile?projectTile:card).join('')||(!shelf?empty():'');
  view.innerHTML=(tour?guide():studyBar())+heading+
  (home?'<div class="stream home">'+feedIdentity()+'<div class="timeline">'+overview()+returnStrip()+feedTools():'')+
- (p?professionalProfile(p,owner===me.uid):'')+
+ (p?professionalProfile(p,owner===me.uid,privateView&&!me.cohort?'<section class="circuit-shelf"><h2>Private circuits</h2>'+privatePortfolio(portfolio,owner)+'</section>':''):'')+
  searchBar()+(section==='Network'?networkTopics():'')+supplierSheet(rows)+'<div class="grid'+(profile?' project-gallery':'')+'">'+body+'</div>'+
  '<div class="row inbox-pages">'+(offset?btn('prev','← Previous'):'')+(more&&!filters.news?btn('next','Next →'):'')+'</div>'+
  (p?'<div class="profile-records">'+timeline('Experience',owner===me.uid)+timeline('Education',owner===me.uid)+'</div>'+(profileHistory.length?'<p class="record-note">Experience and education are provided by the member.</p>':''):'')+
@@ -1325,7 +1339,7 @@ async function render(){
 let sharedMember=!tour&&typeof location!=='undefined'?new URLSearchParams(location.search).get('member'):null;
 let supportRequested=!tour&&typeof location!=='undefined'&&new URLSearchParams(location.search).get('help')==='1';
 async function start(){
- me=await api('state');
+ me=await api('state');cohort=me.cohort===true;
  account.innerHTML=tour?btn('updates','Activity')+btn('restart','Reset tour'):(me.admin?'<a href="/founder/">Founder dashboard</a>':'')+btn('help','Help')+btn('logout','Sign out');
  if(!me.profile){document.title='Member profile · SAGE';view.innerHTML=onboarding();window.scrollTo(0,0);}
  else {
@@ -1361,7 +1375,7 @@ async function act(action,id,data){
   if(!tour)return reputationUI(action,id,data);
   return;
  }
- if(!tour&&typeof missionUI!=='undefined'&&['competitions','board','arenaProfile','hostForm','hostRound','endRound','leaveRound','enterRound','missions','passport','passportPage','buildLogic','addGate','undoGate','publishLogic','inspectLogic'].includes(action))return missionUI.handle(action,id,data);
+ if(!tour&&typeof missionUI!=='undefined'&&['projectAccess','grantReviewer','revokeReviewer','competitions','board','arenaProfile','hostForm','hostRound','endRound','leaveRound','enterRound','missions','passport','passportPage','buildLogic','addGate','undoGate','publishLogic','inspectLogic'].includes(action))return missionUI.handle(action,id,data);
  switch(action){
  case 'feedReply':{
    if(!data.message.trim())return notice('Write a comment first.');
@@ -1672,6 +1686,10 @@ async function act(action,id,data){
    if(action==='publish'&&data.attachment){
      if(data.attachment.size)data.illustration=await compressPost(data.attachment);
      delete data.attachment;
+   }
+   if(me?.cohort&&action==='publish'&&data.kind==='Portfolio'){
+     await api(action,data);
+     return act('passport',me.uid);
    }
    await api(action,{...data,id});if(action==='withdraw')drafts.delete(id);modal.close();offset=0;if(action==='publish'||action==='reply')filters={};if(action==='publish'){person=null;if(section==='Home')filters={latest:true};}
    if(action==='company'){filters={};return start();}

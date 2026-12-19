@@ -40,3 +40,20 @@
 .dna-table .active{background:#e0eddc}
 .dna-table button{font-family:monospace}
 @media(max-width:700px){.dna-control{top:54px;z-index:1}}
+.dna-id{display:block;font:500 12px/1.55 ui-monospace,monospace;color:#496252;letter-spacing:0;text-transform:none;overflow-wrap:anywhere;margin:6px 0}
+.dna-stats{display:grid;grid-template-columns:1fr 1fr;border:1px solid #ccdad1;border-radius:12px;margin:12px 0;overflow:hidden;font-size:13px;line-height:1.5;background:#f1f6f1}
+.dna-stats>div{padding:10px 12px}
+.dna-stats>div+div{border-left:1px solid #ccdad1}
+.dna-unused{padding:9px 12px;border-left:3px solid #99631c;background:#fff6e7;color:#694208}
+.profile-intro .cohort-tools{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.profile-intro .cohort-tools button{flex:1 1 130px;min-height:44px;border-radius:10px;background:#e6f0e9;color:#164634;padding:10px;font-weight:600}
+.profile-intro .cohort-tools button[data-action=dnaBrowse]{background:#174939;color:white}
+.dna .dna-control{z-index:3}
+@media(max-width:440px){.dna .dna-control{top:0;padding:8px 0}.dna-table th{font-size:12px}.dna-stats>div{padding:8px}.dna-control output{font-size:13px}}
+.private-card{min-width:0;overflow-wrap:anywhere}
+.private-card h3{margin:6px 0;letter-spacing:-.02em}
+.private-card button{background:#e5f0e8;color:#174939;padding:10px 14px;border-radius:10px;min-height:44px;margin-top:6px}
+.dna .dna-tile:hover,.dna .dna-tile:focus,.cohort-tools button:hover{text-decoration:none}
+.circuit-shelf{margin:22px 0 30px;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr))}
+.circuit-shelf h2{grid-column:1/-1;font-size:20px;margin:0}
+.circuit-shelf article{padding:16px;border-radius:14px;background:#f1f6f1;border:1px solid #d2dfd3}

@@ -5,8 +5,8 @@ const missionUI=(()=>{
  const draft=new Map();
  const wrap=body=>openEditor('<section class="silicon">'+body+'</section>');
  const actions=()=>btn('missions','Missions')+btn('dnaBrowse','Chip DNA Explorer')+btn('passport','Silicon Passport',me.uid);
- const catalogue=()=>wrap('<small>SAGE / Digital logic</small><h2>Missions</h2><p>Wire a circuit, test it and add the result to your Silicon Passport. Practice is private until you publish.</p>'+
-  btn('dnaBrowse','Chip DNA Explorer')+btn('competitions','Competitions & teams →','','primary')+engine.missions.map((m,i)=>'<button class="mission-choice" data-action="buildLogic" data-id="'+m.key+'"><span>0'+(i+1)+'</span><span>'+m.title+'<small>'+m.pins.length+' inputs · Up to '+m.limit+' gates</small></span>→</button>').join('')+
+ const catalogue=()=>wrap('<small>SAGE / Digital logic</small><h2>Missions</h2><p>Wire a circuit, test it and add the result to your Silicon Passport. '+((me.cohort||me.privateCircuits)?'Saved designs are private until you select reviewers.':'Practice is private until you publish.')+'</p>'+
+  btn('dnaBrowse','Chip DNA Explorer')+ ((me.cohort||me.privateCircuits)?'':btn('competitions','Competitions & teams →','','primary'))+engine.missions.map((m,i)=>'<button class="mission-choice" data-action="buildLogic" data-id="'+m.key+'"><span>0'+(i+1)+'</span><span>'+m.title+'<small>'+m.pins.length+' inputs · Up to '+m.limit+' gates</small></span>→</button>').join('')+
   btn('passport','My Silicon Passport →',me.uid));
  function select(name,options,value){
   return '<label>'+name+'<select name="'+name+'">'+options.map(x=>'<option'+(x===value?' selected':'')+'>'+x+'</option>').join('')+'</select></label>';
@@ -23,8 +23,8 @@ const missionUI=(()=>{
    '<div class="logic-stack"><small>'+gates.length+' / '+m.limit+' gates · Last gate drives Y</small>'+
    (gates.map(([op,a,b],i)=>'<div>G'+(i+1)+' ← '+op+' ('+[a,b].filter(Boolean).join(', ')+')</div>').join('')||'<div>Inputs · '+[...m.pins].join(' &nbsp; ')+'</div>')+'</div>'+
    (gates.length?btn('undoGate','Undo last gate'):'')+
-   (ok?'<h3>All inputs passed</h3><p>Members will see your circuit and explanation in your portfolio and feed. Share only your own work.</p>'+
-     form('publishLogic',field('details','How does your design work? (10+ characters)',500,10,'','area'),'Publish to Silicon Passport',key):
+   (ok?'<h3>All inputs passed</h3><p>'+((me.cohort||me.privateCircuits)?'Only you can see this circuit until you select reviewers in Silicon Passport.':'Members will see your circuit and explanation in your portfolio and feed. Share only your own work.')+'</p>'+
+     form('publishLogic',((me.cohort||me.privateCircuits)?field('projectName','Project name',72,3):'')+field('details','How does your design work? (10+ characters)',500,10,'','area'),(me.cohort||me.privateCircuits)?'Save privately':'Publish to Silicon Passport',key):
     (gates.length<m.limit?'<form data-action="addGate"><div class="wire-picker">'+select('Gate',engine.ops,'AND')+select('Left',wires,'A')+select('Right',wires,gates.length?prev:'B')+'</div><button class="primary">Add gate & test</button></form>':'<p>Gate limit reached. Undo a gate to try another path.</p>')+
     '<details><summary>Show a hint</summary><p>'+m.hint+'</p></details>')+table(design));
  }
@@ -37,7 +37,8 @@ const missionUI=(()=>{
   records=data.items;owner=id;
   wrap('<small>SAGE / Digital logic</small><h2>Silicon Passport</h2><p>Each circuit is tested again when viewed. Checks cover logic outputs only. Authorship, timing and physical silicon are unverified.</p>'+
    (data.name?'<h3>'+esc(data.name)+'</h3>':'')+(id!==me.uid&&me.company?.reviewed_at?'<button data-action="orgRecruit" data-id="'+esc(id)+'" data-name="'+esc(data.name)+'">Invite to company team</button>':'')+
-   level(data.progress)+btn('repHistory','Engineering reputation',id)+btn('competitions','Competitions & teams →')+(records.map(r=>'<article><strong>'+esc(r.title)+'</strong><p>'+esc(r.details)+'</p>'+proofButton(r)+'</article>').join('')||'<p>No passing circuits on this page.</p>')+
+   ((me.cohort||me.privateCircuits)?'<p>Only the owner and selected reviewers can see each project and its reviews.</p>':level(data.progress)+btn('repHistory','Engineering reputation',id)+btn('competitions','Competitions & teams →'))+(records.map(r=>'<article><strong>'+esc(r.projectName||r.title)+'</strong>'+((me.cohort||me.privateCircuits)?'<small class="dna-id">'+esc(engine.identity(r))+'</small>':'')+'<p>'+esc(r.details)+'</p>'+proofButton(r)+
+    ((me.cohort||me.privateCircuits)?btn('repProject','Project and reviews',r.id)+(r.owner===me.uid?btn('projectAccess','Manage reviewers',r.id):''):'')+'</article>').join('')||((me.cohort||me.privateCircuits)?'<p>No private projects to show here.</p>':'<p>No passing circuits on this page.</p>'))+
    (skip?btn('passportPage','Newer',skip-12):'')+(data.more?btn('passportPage','Older',skip+12):'')+btn('missions','Explore missions →'));
  }
  let rounds=[],room,eligible=false;
@@ -92,6 +93,16 @@ const missionUI=(()=>{
     const [project,slot]=id.split('|');
     await arena('enter',{room,project,partner:slot||null});return board(room);
    }
+   case 'projectAccess':case 'grantReviewer':case 'revokeReviewer':{
+    const [project,peer]=id.split('|');
+    const op={projectAccess:'access',grantReviewer:'add',revokeReviewer:'revoke'}[action];
+    const {people}=await api('projectAccess',{op,id:project,peer});
+    wrap(btn('passport','← Silicon Passport',me.uid)+'<h2>Manage reviewers</h2><p>'+esc(records.find(r=>r.id===project)?.projectName||'Private project')+' · '+esc(engine.identity(records.find(r=>r.id===project)||{id:project}))+'</p>'+
+     '<p>Selected reviewers can replay the project and see all reviews. Removing a reviewer ends access but keeps their feedback.</p>'+
+     (people.map(p=>'<article><strong>'+esc(p.name)+'</strong><p>'+esc(p.headline)+'</p><small class="cohort-id">Member ID '+esc(p.id)+'</small><div>'+
+       btn(p.selected?'revokeReviewer':'grantReviewer',p.selected?'Remove access':'Grant access',project+'|'+p.id)+'</div></article>').join('')||'<p>No other profiles yet.</p>'));
+    return;
+   }
    case 'missions':return catalogue();
    case 'passport':return passport(id);
    case 'passportPage':return passport(owner,Number(id));
@@ -104,8 +115,8 @@ const missionUI=(()=>{
     draft.set(design.m.key,gates);return build(design.m.key);
    }
    case 'publishLogic':{
-    await api(action,{key:id,gates:design.gates,details:data.details});
-    draft.delete(id);modal.close();pendingConfirmation='Circuit published to your Silicon Passport.';
+    await api(action,{key:id,gates:design.gates,details:data.details,...((me.cohort||me.privateCircuits)?{projectName:data.projectName}:{})});
+    draft.delete(id);modal.close();if((me.cohort||me.privateCircuits))return passport(me.uid);pendingConfirmation='Circuit published to your Silicon Passport.';
     return act('tab','Profile');
    }
    case 'inspectLogic':{

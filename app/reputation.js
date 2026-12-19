@@ -17,12 +17,12 @@ const reputationUI=(()=>{
  }
  async function project(id,skip){
   const r=await get('project',{id,skip});
-  show('<small>Peer review / Technical portfolio</small><h2>'+esc(r.title)+'</h2><p>'+esc(r.details)+'</p>'+
+  show('<small>Peer review / Technical portfolio</small><h2>'+esc(r.projectName||r.title)+'</h2>'+((me.cohort||r.privateCircuit)?'<small class="dna-id">'+esc(window.SageLogic.identity(r))+'</small>':'')+'<p>'+esc(r.details)+'</p>'+
    [r.contribution,r.tooling,r.outcome].filter(Boolean).map(t=>'<p>'+esc(t)+'</p>').join('')+
    (r.snippet?'<details><summary>Code and output</summary><pre>'+esc(r.snippet)+'</pre></details>':'')+external(r.link,'Evidence')+
-   (r.canReview?'<details class="write-review"><summary>Review this project</summary><p>Members can see your name and review. Describe what you checked and give a concrete suggestion. Keep confidential details out.</p>'+
+   (r.canReview?'<details class="write-review"><summary>Review this project</summary><p>'+((me.cohort||r.privateCircuit)?'The owner and selected reviewers can see your name and feedback.':'Members can see your name and review.')+' Describe what you checked and give a concrete suggestion. Keep confidential details out.</p>'+
     form('repWrite','<input type="hidden" name="version" value="'+esc(r.version)+'">'+options()+field('note','Technical feedback · 30–600 characters',600,30,'','area')+
-    '<label class="endorse"><input name="endorsed" type="checkbox"> Endorse this skill based on the project</label>','Publish review',id)+'</details>':'')+
+    '<label class="endorse"><input name="endorsed" type="checkbox"> Endorse this skill based on the project</label>',(me.cohort||r.privateCircuit)?'Save private review':'Publish review',id)+'</details>':'')+
    '<h3>Member reviews</h3>'+(r.reviews.slice(0,10).map(x=>'<article><small>'+esc(stamp(x.created_at))+'</small>'+profile(x.reviewer,x.name)+'<strong>'+esc(x.skill)+(x.endorsed?' · Endorsed':' · Feedback')+'</strong><p>'+esc(x.note)+'</p>'+
    (x.reviewer===me.uid||me.admin?btn('repRemove',x.reviewer===me.uid?'Withdraw review':'Remove review',x.id+'|'+id):'')+
    (x.reviewer!==me.uid?btn('repReport','Report review',x.id+'|'+id):'')+'</article>').join('')||'<p>No member reviews yet.</p>')+page(r.reviews,skip,'repProject',id));

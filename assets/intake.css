@@ -17,3 +17,5 @@
 #beta-grid span{color:#dbe8d5;font-size:13px}
 @media(max-width:740px){#beta-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:380px){#beta-grid{grid-template-columns:1fr}}
+
+#cohort-code{display:block;overflow-wrap:anywhere;font-family:monospace;margin-block:1rem}

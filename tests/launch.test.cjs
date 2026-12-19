@@ -163,3 +163,24 @@ test('accept JSON with charset but reject media type lookalikes and block upstre
  });
  await c.request({u:'https://demo.supabase.co',anon:'test',salt:'test'},'/rest/v1/rpc/member_access');
 });
+
+test('local logout clears the cookie but never claims a failed revocation succeeded',async t=>{
+ const s=setup(t);
+ s.allow=false;
+ const r=await s.call(member,{action:'logout'},503);
+ assert.match(r['Set-Cookie'],/Max-Age=0/);
+ assert.match(r.data.message,/could not confirm/i);
+ assert.equal(s.calls.length,2);
+});
+test('local logout retries a dropped connection once',async t=>{
+ const s=setup(t);
+ let attempts=0;
+ t.mock.method(global,'fetch',async url=>{
+  assert.match(url,/logout\?scope=local$/);
+  if(++attempts===1)throw new TypeError('fetch failed');
+  return new Response(null,{status:204});
+ });
+ const r=await s.call(member,{action:'logout'},200);
+ assert.equal(attempts,2);
+ assert.match(r['Set-Cookie'],/Max-Age=0/);
+});

@@ -345,3 +345,5 @@ textarea[name=lessons]{min-height:200px}
 #method-label[hidden],#mail-check[hidden],#private-reset[hidden]{display:none!important}
 #mail-check input[autocomplete="one-time-code"]{font-variant-numeric:tabular-nums;letter-spacing:.18em;font-size:1.1rem}
 #mail-check .primary{width:100%}
+
+.cohort-id{overflow-wrap:anywhere}

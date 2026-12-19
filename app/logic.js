@@ -40,7 +40,22 @@
   const canonical=record(key,gates);
   return canonical&&canonical.snippet===row.snippet&&canonical.title===row.title?simulate(key,gates):null;
  }
- const logic={missions,ops:Object.keys(ops),simulate,record,inspect};
+ function identity(row){
+  const short=v=>String(v||'').slice(0,8).toUpperCase();
+  const date=Date.parse(row.created_at);
+  return [row.id&&'ID '+short(row.id),row.version&&'Rev '+short(row.version),
+   Number.isFinite(date)&&new Date(date).toISOString().slice(0,10)].filter(Boolean).join(' · ');
+ }
+ function compare(a,b){
+  if(!a||!b||a.m.key!==b.m.key||a.rows.length!==b.rows.length)return null;
+  const matches=a.rows.map((r,i)=>r.input===b.rows[i].input&&r.out===b.rows[i].out);
+  return {passed:matches.filter(Boolean).length,firstMismatch:matches.indexOf(false)};
+ }
+ function gateDelta(a,b){
+  const difference=Math.abs(a.gates.length-b.gates.length);
+  return difference?difference+' gate difference':'Same gate count';
+ }
+ const logic={identity,compare,gateDelta,missions,ops:Object.keys(ops),simulate,record,inspect};
  if(typeof module!=='undefined')module.exports=logic;
  else window.SageLogic=logic;
 })();
