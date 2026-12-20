@@ -788,6 +788,24 @@ function openEditor(html){
  const saved=commercialDrafts.get(commercialKey(editorForm));
  if(saved)for(const [name,value] of saved)editorForm.elements.namedItem(name).value=value;
  $('[role=alert]').textContent='';if(!modal.open)modal.showModal();
+ if(busy)lockConversation(true);
+}
+// Rendering a conversation can finish before its accompanying Inbox refresh.
+// Keep the composer editable, but don't offer actions the busy guard would drop.
+function lockConversation(wait){
+ const editor=$('#editor');
+ if(!editor?.querySelectorAll)return;
+ const selector=wait?'form:is([data-action=message],[data-action=dmSend],[data-action=milestone],[data-action=stage]) button.primary:not(:disabled),button[data-action=award]:not(:disabled),button[data-action=downloadDelivery]:not(:disabled)':'button[data-busy-label]';
+ for(const button of editor.querySelectorAll(selector)){
+  if(wait){
+   button.dataset.busyLabel=button.textContent;
+   if(button.matches('form button'))button.textContent='Please wait…';
+  }else{
+   button.textContent=button.dataset.busyLabel;
+   delete button.dataset.busyLabel;
+  }
+  button.disabled=wait;
+ }
 }
 let filters={},page=0;
 const units=['USD','NGN','EUR','GBP','INR'];
@@ -1064,19 +1082,48 @@ function progress(r){
  if(!current)return btn('save','Save +',r.id);
  return `<form data-action="track" data-id="${r.id}" class="progress"><select name="status" aria-label="My progress">${Array.from(new Set(['Saved',...steps,current,'Remove'])).map(v=>`<option value="${v==='Remove'?'':v}" ${current===v?'selected':''}>${v}</option>`).join('')}</select><button>Update</button></form>`;
 }
+function deliveryFiles(p){
+ if(!p.files?.length)return '';
+ return '<section class="deliveries"><h3>Private deliveries</h3>'+p.files.map(f=>
+  '<div><span>Milestone '+(f.step+1)+' · Version '+f.revision+' · '+esc(f.decision)+'</span>'+
+  btn('downloadDelivery','Download '+f.name,p.id+'|'+f.id+'|'+f.sha256)+
+  '<small>'+f.bytes+' bytes</small></div>').join('')+'</section>';
+}
+async function readDelivery(file){
+ if(!file?.name)return;
+ if(!file.size||file.size>98304)throw Error('Choose a file between 1 byte and 96 KiB.');
+ const bytes=new Uint8Array(await file.arrayBuffer());
+ let binary='';
+ for(const byte of bytes)binary+=String.fromCharCode(byte);
+ return {name:file.name,data:btoa(binary)};
+}
+async function downloadDelivery(key){
+ const [id,file,expected]=key.split('|');
+ const result=await api('downloadDelivery',{id,file});
+ const bytes=Uint8Array.from(atob(result.data),c=>c.charCodeAt(0));
+ const digest=await crypto.subtle.digest('SHA-256',bytes);
+ const actual=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');
+ if(actual!==expected||actual!==result.sha256)throw Error('File integrity check failed. Refresh the conversation.');
+ const link=document.createElement('a');
+ link.href=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}));
+ link.download=result.name;document.body.append(link);link.click();link.remove();
+ setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+}
 function bidReview(p){
  const buyer=p.entries.owner===me.uid,index=p.checkpoint||0;
  const summary=amount(p)+projectState(p)+'<ol class="steps">'+p.plan.map((step,i)=>'<li class="'+(i<index?'done':i===index&&p.chosen?'current':'')+'">'+esc(step)+(i<index?' · Approved':'')+'</li>').join('')+'</ol>';
  if(!p.chosen)return summary+(buyer&&!p.entries.assigned?stageForm(p,['New','Shortlisted','Declined'])+
   (!p.entries.closed&&p.stage!=='Declined'?btn('award','Select proposal',p.id,'primary'):''):'<small>'+esc(p.stage)+'</small>');
- if(index===p.plan.length)return summary;
+ const files=deliveryFiles(p);
+ if(index===p.plan.length)return summary+files;
  const waiting=p.pending_review;
  const prompt=waiting?'Review the latest submission':'Submit a nonconfidential delivery summary';
  const actionable=buyer===waiting;
- return summary+'<small>Milestone '+(index+1)+' / '+p.plan.length+'</small><h3>'+esc(p.plan[index])+'</h3>'+
+ return summary+files+'<small>Milestone '+(index+1)+' / '+p.plan.length+'</small><h3>'+esc(p.plan[index])+'</h3>'+
  (actionable?form('milestone','<input type="hidden" name="expected" value="'+index+'">'+
  (buyer?'<label>Decision<select name="operation"><option value="revise">Request changes</option><option value="approve">Approve milestone</option></select></label>':'<input type="hidden" name="operation" value="submit">')+
- field('note',prompt,800,3,'','area'),buyer?'Record decision':'Submit for review',p.id):
+  field('note',prompt,800,3,'','area')+
+  (!buyer&&me.handover?'<label>Private file (optional)<input type="file" name="delivery" accept=".sv,.svh,.v,.vh,.vhd,.vhdl,.txt,.mem,.hex,.vcd,.sdc"></label><p class="hint">UTF-8 text up to 96 KiB. Use letters, numbers, hyphens or underscores in the filename. Only the client and selected designer can download revisions. Use non-confidential samples only.</p>':''),buyer?'Record decision':'Submit for review',p.id):
  tour&&buyer?btn('simulateDelivery','Simulate engineer delivery',p.id,'primary'):'<p>'+(waiting?'Waiting for the buyer to review your work.':'Waiting for the engineer to submit this milestone.')+'</p>');
 }
 function review(p){
@@ -1828,10 +1875,12 @@ async function act(action,id,data){
    await api('reviewCompany',{id:company,revision,approve});break;
  }
  case 'simulateDelivery':if(!tour)return;await api(action,{id});await thread(id);return render();
+ case 'downloadDelivery':return downloadDelivery(id);
  case 'award':case 'milestone':{
    if(action==='award'&&!confirm('Select this proposal? This closes the brief and declines the other bids. SAGE does not process payments or sign contracts.'))return;
    if(data?.operation==='approve'&&!confirm('Approve this milestone? This decision advances the project and cannot be undone.'))return;
-   await api('project',{id,operation:data?.operation||'select',expected:Number(data?.expected||0),note:data?.note||''});
+   const file=await readDelivery(data?.delivery);
+   await api('project',{id,operation:data?.operation||'select',expected:Number(data?.expected||0),note:data?.note||'',file});
    await thread(id);return render();
  }
  case 'bid':return openEditor('<small>Marketplace / Private</small><h2>Submit a proposal</h2>'+listingTerms(feedRows.find(r=>r.id===id))+'<p>Quote the total price and delivery time. Agree on contracts and payments separately.</p>'+
@@ -1893,10 +1942,11 @@ async function run(task){
  for(const element of document.querySelectorAll('.confirmation'))element.textContent='';
  const submitting=document.querySelector('.access-screen form button.primary:focus,button[type=submit]:focus,form button:not([type]):focus');
  if(submitting)submitting.disabled=true;
+ lockConversation(true);
  try{
   await task();
   if(pendingConfirmation)showConfirmation(pendingConfirmation);
- }catch(e){notice((pendingConfirmation?pendingConfirmation+' ':'')+(e.message||'Something went wrong. Please try again.'));}finally{busy=false;if(submitting)submitting.disabled=false;restoreSection();}
+ }catch(e){notice((pendingConfirmation?pendingConfirmation+' ':'')+(e.message||'Something went wrong. Please try again.'));}finally{busy=false;lockConversation(false);if(submitting)submitting.disabled=false;restoreSection();}
 }
 // A virtual keyboard may cover the layout viewport on mobile Safari.
 const viewport=window.visualViewport;

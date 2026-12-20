@@ -12,7 +12,8 @@ module.exports = async (req,res) => {
   const cfg=c.config();
   if(!cfg)return send(503,'Member access is unavailable.');
   let b;
-  try { b=c.body(req,150000);if(b.action!=='publish')c.body(req,42000); } catch {return send(400,'Invalid request.');}
+  try { b=c.body(req,150000);if(b.action!=='publish'&&!(b.action==='project'&&b.file))c.body(req,42000); } catch {return send(400,'Invalid request.');}
+  const handover=process.env.SAGE_HANDOVER==='true';
   const cohort=process.env.SAGE_COHORT==='true';
   const privateCircuits=cohort||process.env.SAGE_PRIVATE_CIRCUITS==='true';
   const t=c.token(req);
@@ -170,7 +171,7 @@ module.exports = async (req,res) => {
     }
     if(b.action==='state'){
       const [company,me,admin,study]=await Promise.all([db("companies?id=eq."+uid),db('profiles?id=eq.'+uid),c.access(cfg,t,true),db('rpc/sage_study','POST',{op:'state',payload:{}}).catch(()=>null)]);
-      return ok({uid,...(privateCircuits?{privateCircuits:true}:{}),...(cohort?{cohort:true}:{}),company:company[0],profile:me[0],admin,study});
+      return ok({uid,...(handover?{handover:true}:{}),...(privateCircuits?{privateCircuits:true}:{}),...(cohort?{cohort:true}:{}),company:company[0],profile:me[0],admin,study});
     }
     const projectFields=()=>({
       contribution:c.field(b.contribution??'',140),tooling:c.field(b.tooling??'',180),outcome:c.field(b.outcome??'',400)
@@ -422,10 +423,26 @@ module.exports = async (req,res) => {
         return send(409,'The company page changed. Refresh and review it again.');
       return ok();
     }
+    if(b.action==='downloadDelivery'&&handover){
+      if(!c.uuid.test(b.file))return send(400,'Invalid file reference.');
+      const file=await db('rpc/sage_handover','POST',{bid:b.id,op:'download',params:{file:b.file}});
+      return file?ok(file):send(404,'File unavailable.');
+    }
     if(b.action==='project'){
       if(!['select','submit','approve','revise'].includes(b.operation)||!Number.isInteger(b.expected)||b.expected<0||b.expected>5)
         return send(400,'Invalid project step.');
       const note=b.operation==='select'?'':c.field(b.note,800,3);
+      if(b.file!=null){
+        if(!handover||b.operation!=='submit'||typeof b.file.name!=='string'||typeof b.file.data!=='string'||
+          !/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}\.(sv|svh|v|vh|vhd|vhdl|txt|mem|hex|vcd|sdc)$/.test(b.file.name))
+          return send(400,'Choose a supported engineering text file.');
+        const bytes=Buffer.from(b.file.data,'base64');
+        if(!bytes.length||bytes.length>98304||bytes.toString('base64')!==b.file.data||
+          !Buffer.from(bytes.toString('utf8')).equals(bytes)||/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(bytes.toString('utf8')))
+          return send(400,'Upload UTF-8 text between 1 byte and 96 KiB.');
+        const result=await db('rpc/sage_handover','POST',{bid:b.id,op:'submit',params:{step:b.expected,note,name:b.file.name,data:b.file.data}});
+        return result===true?ok():send(409,'Delivery unavailable. Check the milestone status and file limits.');
+      }
       if(!await db('rpc/sage_project_step','POST',{bid:b.id,operation:b.operation,expected:b.expected,note}))
         return send(409,'This step is unavailable. Refresh the conversation and check the current stage.');
       return ok();
@@ -446,6 +463,7 @@ module.exports = async (req,res) => {
       if(!Number.isSafeInteger(offset)||offset<0||offset>100000)return send(400,'Invalid page.');
       const [proposal]=await db('proposals?select=*,profiles!proposals_sender_fkey(name),entries!proposals_entry_fkey(title,owner,kind,closed,assigned,profiles!entries_owner_fkey(name))&id=eq.'+b.id);
       if(!proposal)return send(404,'Conversation unavailable.');
+      if(handover&&proposal.chosen)proposal.files=await db('rpc/sage_handover','POST',{bid:b.id,op:'list',params:{}});
       const rows=await db('replies?proposal=eq.'+b.id+'&order=created_at.desc,id.desc&limit=21&offset='+offset);
       if(offset===0)await db('receipts','POST',{member:uid,proposal:b.id,seen:proposal.activity_at},'resolution=merge-duplicates');
       return ok({proposal,rows:rows.slice(0,20).reverse(),more:rows.length>20});

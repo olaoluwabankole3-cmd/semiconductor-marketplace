@@ -482,3 +482,9 @@ dialog:has(.dm-head) #dismiss{width:44px;height:44px;background:none;padding:0}
 #editor .dm-head h2{margin:0}
 #view[data-area="Inbox"] .section-head:has(.workspace-mark){grid-template-columns:minmax(0,1fr) auto}
 dialog:has(.dm-head)>[role="alert"]:empty{margin:0}
+#editor .deliveries{margin:18px 0;border-block:1px solid var(--rule)}
+#editor .deliveries>div{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px 8px;padding:10px 0}
+#editor .deliveries span{grid-column:1/-1;font-size:13px;color:#535b52}
+#editor .deliveries button{overflow-wrap:anywhere;text-align:left;padding:6px 0;min-height:44px;text-decoration:underline;text-underline-offset:3px}
+#editor input[name=delivery]{width:100%;min-width:0;font-size:16px}
+#editor button[data-busy-label]{opacity:.65;cursor:progress}

@@ -23,6 +23,25 @@ function setup(t){
  };
  return state;
 }
+test('handover validates engineering files and binds downloads to the requested proposal',async t=>{
+ const s=setup(t),prior=process.env.SAGE_HANDOVER;
+ t.after(()=>{if(prior===undefined)delete process.env.SAGE_HANDOVER;else process.env.SAGE_HANDOVER=prior});
+ const data=Buffer.from('module example; endmodule').toString('base64');
+ const delivery={action:'project',id,expected:0,operation:'submit',note:'Test version',file:{name:'example.sv',data}};
+ process.env.SAGE_HANDOVER='false';
+ await s.call(member,delivery,400);
+ process.env.SAGE_HANDOVER='true';
+ for(const file of [{name:'../example.sv',data},{name:'run.exe',data},{name:'empty.txt',data:''},
+  {name:'binary.v',data:'AA=='},{name:'bad.v',data:'/w=='},{name:'large.mem',data:Buffer.alloc(98305,65).toString('base64')}])
+  await s.call(member,{...delivery,file},400);
+ await s.call(member,{...delivery,operation:'approve'},400);
+ assert.equal(s.calls.length,0);
+ await s.call(member,delivery,200);
+ assert.deepEqual(s.calls[0].body,{bid:id,op:'submit',params:{step:0,note:delivery.note,name:'example.sv',data}});
+ s.allow=false;
+ await s.call(member,{action:'downloadDelivery',id,file:uid},404);
+ assert.deepEqual(s.calls.at(-1).body,{bid:id,op:'download',params:{file:uid}});
+});
 test('global sign-out needs an active member and only clears the cookie on confirmation',async t=>{
  const s=setup(t),body={action:'logoutAll'};
  s.valid=false;await s.call(member,body,401);assert.equal(s.calls.length,0);

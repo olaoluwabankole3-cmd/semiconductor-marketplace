@@ -12,13 +12,16 @@ async function verify(browser,width){
  const sample={};
  require('node:vm').runInNewContext(fs.readFileSync('tour/sample.js','utf8'),{window:sample});
  const simulate=sample.sampleWorkspace;
- let failure='state',submitted=0,complete=false;
+ let failure='state',submitted=0,complete=false,releaseRefresh,messages=0;
  await p.route('**/*',async route=>{
   const request=route.request(),url=new URL(request.url());
   if(url.origin!==origin)return route.abort();
   if(url.pathname==='/api/member'){
    const data=request.postDataJSON(),action=data.action;
    if(action===failure)return route.abort();
+   if(action==='browse'&&complete&&releaseRefresh===undefined)
+    await new Promise(resolve=>{releaseRefresh=resolve});
+   if(action==='message'){messages++;return route.fulfill({json:{}})}
    if(action==='reply'){submitted++;return route.fulfill({json:{}})}
    if(action==='logout')return route.fulfill({json:{}});
    if(action==='thread'&&complete){
@@ -71,6 +74,14 @@ async function verify(browser,width){
   assert.equal(submitted,3);
   await open('Marketplace');await button('compare');await at('Inbox');complete=true;await button('thread');
   await p.getByText('Project complete',{exact:true}).waitFor();
+  const reply=p.locator('dialog form[data-action=message]');
+  await reply.locator('textarea').fill('Please confirm revision two.');
+  assert(await reply.locator('button.primary').isDisabled());
+  assert.equal(messages,0);
+  releaseRefresh();
+  await reply.locator('button.primary').click();
+  await p.waitForSelector('dialog form[data-action=message] button.primary:enabled');
+  assert.equal(messages,1);
   assert.equal(await p.locator('dialog').getByText(/All milestones approved/).count(),0);
   await click('#dismiss');
   if(!await p.isVisible('[data-action=logout]'))await button('account');
