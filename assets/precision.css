@@ -480,3 +480,5 @@ dialog:has(.dm-head) #dismiss{width:44px;height:44px;background:none;padding:0}
 #view[data-area="Inbox"] .dm-row.unread .dm-text{color:var(--charcoal);font-weight:700}
 #view[data-area="Inbox"] article.conversation.dm-row:hover{background:var(--mist)}
 #editor .dm-head h2{margin:0}
+#view[data-area="Inbox"] .section-head:has(.workspace-mark){grid-template-columns:minmax(0,1fr) auto}
+dialog:has(.dm-head)>[role="alert"]:empty{margin:0}
