@@ -25,6 +25,10 @@ let me,section='Home',offset=0,person,busy=false;
 function notice(s){
  const node=modal.open?$('[role=alert]'):(document.getElementById?.('access-note')||$('#status'));
  node.textContent=s;
+ if(s&&node.id==='access-note'&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
+  const form=node.parentElement?.querySelector('form');
+  form?.animate?.([0,-6,5,-3,2,0].map(x=>({transform:'translateX('+x+'px)'})),{duration:320});
+ }
  if(s)node.scrollIntoView?.({block:'nearest'});
 }
 const tour=typeof window.sampleWorkspace==='function'||(typeof location!=='undefined'&&location.pathname.startsWith('/tour/'));
@@ -77,10 +81,65 @@ const goals={
 let emailCodes=false,cohort=false;
 const mailWaits=new Map();
 let mailTick;
+// Keep a single native field for autofill, paste, keyboard navigation and screen readers.
+function mountDigits(input){
+ if(!input?.parentNode||input.closest('.otp-track'))return;
+ const track=document.createElement('span');
+ track.className='otp-track';
+ const row=document.createElement('span');
+ row.className='otp-slots';row.setAttribute('aria-hidden','true');
+ const cells=Array.from({length:8},()=>row.appendChild(document.createElement('span')));
+ input.before(track);track.append(input,row);
+ const sync=()=>{
+  const value=input.value,focused=document.activeElement===input;
+  cells.forEach((cell,i)=>{
+   const digit=value[i]||'';
+   if(cell.textContent!==digit){
+    cell.textContent=digit;
+    if(digit&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+     cell.animate?.([{transform:'translateY(4px) scale(.97)',opacity:.4},{transform:'none',opacity:1}],{duration:155,easing:'ease-out'});
+   }
+   const start=input.selectionStart??value.length,end=input.selectionEnd??start;
+   cell.classList.toggle('here',focused&&(start===end?i===Math.min(start,7):i>=start&&i<end));
+  });
+  track.classList.toggle('filled',value.length===8);
+  const screen=input.closest('.access-screen');
+  if(screen?.classList.contains('code-step')&&value.length===8){
+   screen.classList.remove('code-step');
+   screen.querySelector('#access-password')?.focus();
+  }
+ };
+ input.addEventListener('paste',event=>{
+  const text=event.clipboardData?.getData('text');
+  if(!text)return;
+  event.preventDefault();
+  const digits=text.replace(/[\s-]/g,'');
+  if(!/^\d{1,8}$/.test(digits))return;
+  if(digits.length===8)input.value=digits;
+  else input.setRangeText(digits, input.selectionStart,input.selectionEnd,'end');
+  input.dispatchEvent(new Event('input',{bubbles:true}));
+ });
+ input.addEventListener('input',()=>{
+  const cleaned=input.value.replace(/\D/g,'').slice(0,8);
+  if(cleaned!==input.value)input.value=cleaned;
+  sync();
+ });
+ input.addEventListener('click',event=>{
+  if(event.detail){
+   const i=cells.findIndex(c=>event.clientX<c.getBoundingClientRect().right);
+   const pos=Math.min(i<0?8:i,input.value.length);
+   input.setSelectionRange(pos,Math.min(input.value.length,pos+1));
+  }
+  sync();
+ });
+ for(const ev of ['focus','blur','keyup','select','change','selectionchange'])input.addEventListener(ev,sync);
+ input.refreshDigits=sync;sync();
+}
 function renderMailWait(){
  if(mailTick)clearTimeout(mailTick);
  const button=$('#mail-check button[data-action=sendCode]');
  if(!button||!button.isConnected)return;
+ mountDigits($('input[name=emailCode]'));
  const address=$('input[name=username]').value.trim().toLowerCase();
  const state=mailWaits.get(button.dataset?.id==='enroll'?'enroll:'+address:address);
  const seconds=Math.max(0,Math.ceil(((state?.until||0)-Date.now())/1000));
@@ -116,6 +175,25 @@ async function requestMailCode(purpose){
   if(enrolling&&field.isConnected&&field.value.trim().toLowerCase()===address){
    password.value='';
    $('#mail-otp').focus();
+  }
+  if(field.isConnected&&field.value.trim().toLowerCase()===address){
+   const otp=$('input[name=emailCode]');
+   if(!enrolling&&!otp.disabled){
+    const screen=otp.closest('.access-screen');
+    const box=otp.closest('#mail-check');
+    if(screen&&box){
+     let intro=box.querySelector('.code-intro');
+     if(!intro){
+      intro=document.createElement('div');intro.className='code-intro';
+      intro.innerHTML='<span class="section-index">Email verification</span><h2>Enter the code</h2><p>Use the eight digits sent to <strong></strong></p><button type="button">Change address</button>';
+      intro.querySelector('button').onclick=()=>{screen.classList.remove('code-step');field.focus()};
+      box.prepend(intro);
+     }
+     intro.querySelector('strong').textContent=address;
+     screen.classList.add('code-step');
+    }
+   }
+   otp.value='';otp.refreshDigits?.();otp.focus();
   }
   mailWaits.set(key,{message:result.message,until:Date.now()+(result.retryAfter||30)*1000});
  }catch(e){
@@ -153,12 +231,12 @@ function gate(mode='login'){
    register:['Join SAGE',cohort?'Use a single-use invitation from the founder.':invitedGoal==='Explore'?'Create your semiconductor network profile.':roleNotes[invitedGoal],'Create account'],
    recover:['Recover account',emailCodes?'Enter your sign-in details to choose a recovery method.':'Use your email or username and saved recovery code to choose a new password. You’ll get a replacement code.','Reset password'],
    activate:['Activate invitation','Use the email approved by the founder and a password of at least 12 characters.','Confirm by email'],
-   login:['Sign in',supportRequested?'Sign in to open Help and privacy.':'Access your semiconductor network.','Sign in']
+   login:['Sign in',supportRequested?'Sign in to open Help and privacy.':'Continue to your projects, reviews and network.','Sign in']
  }[mode];
  const identityInput=login?field('email','Email or username',254,3):legacy?field('email','Email',254,3,'','email'):field('username','Email or username',254,3);
  const identity=identityInput.replace('<input ','<input autocapitalize="none" spellcheck="false" autocomplete="username" ');
  const method=emailCodes&&recover?'<label id="method-label" hidden>Recovery method<select id="recovery-method"><option value="email">8-digit email code</option><option value="private">Private recovery code</option></select></label>':'';
- const mailbox=emailCodes&&(register||recover)?'<div id="mail-check" hidden><p class="hint">'+(register?'Verify this address to join.':'Use your verified sign-in email.')+'</p>'+'<p class="hint">The code expires in 10 minutes.</p>'+btn('sendCode','Email me a code',mode)+'<p id="delivery" role="status" aria-atomic="true"></p><label>Email code<input name="emailCode" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" disabled></label></div>':'';
+ const mailbox=emailCodes&&(register||recover)?'<div id="mail-check" hidden><p class="hint">'+(register?'Verify this address to join.':'Use your verified sign-in email.')+'</p>'+'<p class="hint">The code expires in 10 minutes.</p>'+btn('sendCode','Email me a code',mode)+'<p id="delivery" role="status" aria-atomic="true"></p><label>8-digit email code<input name="emailCode" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" disabled></label></div>':'';
  const invitation=register&&cohort?'<label>One-time invitation code<input name="invitation" type="password" autocomplete="off" required minlength="32" maxlength="32"></label><p class="hint">Keep the invitation code private. It expires seven days after issue.</p>':'';
  const confirm=register?'<label class="consent"><input type="checkbox" name="accepted" required><span>My profile and listings will be visible to members. I’ve read the <a href="/app/privacy.html" target="_blank" rel="noopener">data notice ↗</a>.</span></label>':'';
  const password=`<div class="password-block"><div class="password-line"><label for="access-password">${login?'Password':'New password'}</label>${login?btn('recoverView','Forgot password?'):''}</div>
@@ -168,8 +246,8 @@ function gate(mode='login'){
  const fallback=register&&!emailCodes?'<p class="hint">Your email stays private. We don’t verify it or send reset emails. Save your private recovery code.</p>':'';
  const back=login?'':btn('gate','Back to sign in','','access-back');
  document.title=heading+' · SAGE';
- view.innerHTML=`<section class="access-screen" aria-labelledby="access-title">
- ${back}<span class="section-index">Member access</span><h1 id="access-title" tabindex="-1">${heading}</h1><p class="access-intro">${esc(description)}</p>
+ view.innerHTML=`<section class="access-screen" data-screen="${mode}" aria-labelledby="access-title">
+ ${back}<span class="section-index">${login?"Member workspace":"Member access"}</span><h1 id="access-title" tabindex="-1">${login?"Welcome back":heading}</h1><p class="access-intro">${esc(description)}</p>
  <p id="access-note" role="status" aria-live="polite"></p>
  ${form(mode,invitation+identity+method+mailbox+fallback+backup+password+confirm,label)}
  ${recover?'<details><summary>Lost your private code?</summary><p>Use email recovery if you verified your address. If you know your password, sign in and open Help → Account security to replace your code. Without either option, we cannot restore access.</p></details>':''}
@@ -1784,7 +1862,7 @@ document.addEventListener('input',e=>{
    return;
  }
  if((emailCodes||el.form?.dataset.action==='confirmMailbox')&&['username','emailCode'].includes(el.name)&&$('#mail-check')){
-   if(el.name==='username'){$('input[name=emailCode]').value='';$('#delivery').textContent='';}
+   if(el.name==='username'){el.closest?.('.access-screen')?.classList.remove('code-step');$('input[name=emailCode]').value='';$('input[name=emailCode]').refreshDigits?.();$('#delivery').textContent='';}
    if(el.form?.dataset.action==='confirmMailbox')renderMailWait();
   else toggleEmailFields();
  }

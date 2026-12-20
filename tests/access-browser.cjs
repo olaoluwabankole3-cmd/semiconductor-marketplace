@@ -53,6 +53,12 @@ const origin='https://access.invalid';
    await click('[data-action=gate]');await click('[data-action=signup]');
    await page.fill('[name=username]','qa@example.invalid');await click('[data-action=sendCode]');
    await page.getByText('Check your inbox.').waitFor();assert.ok(await page.isDisabled('[data-action=sendCode]'));assert.equal(sent,1);await check('join');
+   await page.fill('[name=emailCode]','4829');assert.ok(await page.isVisible('.code-step .otp-slots'));
+   assert.equal(await page.locator('.otp-slots').textContent(),'4829');
+   await page.locator('[name=emailCode]').press('Backspace');assert.equal(await page.locator('.otp-slots').textContent(),'482');
+   await page.locator('[name=emailCode]').evaluate(el=>{const t=new DataTransfer();t.setData('text/plain','0012 3456');el.dispatchEvent(new ClipboardEvent('paste',{clipboardData:t,bubbles:true,cancelable:true}))})
+   assert.equal(await page.inputValue('[name=emailCode]'),'00123456');assert.equal(await page.locator('.otp-slots').textContent(),'00123456');
+   assert.ok(await page.isVisible('#access-password'));
    await page.fill('[name=emailCode]','12345678');await page.fill('[name=password]','a sample passphrase');await page.check('[name=accepted]');await click('form .primary');
    await page.waitForSelector('#recovery');await check('save');
    await page.check('.access-save input');await click('form .primary');await page.waitForSelector('[name=skills]');await check('profile');
