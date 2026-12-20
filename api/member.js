@@ -169,7 +169,7 @@ module.exports = async (req,res) => {
       const result=await db('rpc/sage_study','POST',{op:b.op,payload});
       return result?ok(result):send(409,'Study unavailable. Enrollment may be closed or the link may have changed. Your SAGE account is unaffected.');
     }
-    if(cohort&&b.action==='setup'){
+    if(b.action==='setup'){
       if(!['read','discard','draft','finish','handle'].includes(b.op))return send(400,'Choose a setup step.');
       if(b.op==='handle'&&!c.uuid.test(b.id))return send(400,'Invalid profile.');
       try{

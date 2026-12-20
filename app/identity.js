@@ -38,11 +38,13 @@ window.identityJourney=(()=>{
  function clear(){draft={};demo=false;existing=false;step=1}
  function registration(){
   const root=$('.access-screen');root.classList.add('joining');
-  root.querySelector('.section-index').textContent='Private cohort';
+  const invitation=root.querySelector('input[name=invitation]');
+  root.querySelector('.section-index').textContent=invitation?'Private cohort':'Create account';
   root.querySelector('h1').textContent='Join SAGE';
-  root.querySelector('.access-intro').textContent='Use your private invitation to get started. Next, you’ll choose how to introduce yourself.';
+  root.querySelector('.access-intro').textContent=!invitation?'Start with your email. Then choose what you want to do on SAGE and review your profile before publishing.':'Use your private invitation to get started. Next, you’ll choose how to introduce yourself.';
   root.querySelector('input[name=username]').autocomplete='email';
-  root.querySelector('input[name=invitation]').autocomplete='one-time-code';
+  if(!invitation)return;
+  invitation.autocomplete='one-time-code';
   root.querySelector('form').insertAdjacentHTML('afterend','<a class="preview-link" href="/app/?preview=1">Preview setup with a sample profile →</a>');
  }
  function preview(){

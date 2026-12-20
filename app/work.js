@@ -248,7 +248,7 @@ function gate(mode='login'){
  stopInbox();visiblePeers=[];promptHidden=false;threadRows=[];feedRows=[];profileHistory=[];currentBrief=null;center={};discussionId=null;drafts.clear();replyDrafts.clear();document.title=baseTitle;
  mailWaits.clear();modal.close();$('#editor').innerHTML='';filters={};me=null;person=null;account.innerHTML=nav.innerHTML='';section='Home';offset=0;
  const register=mode==='register',recover=mode==='recover',legacy=mode==='activate',login=mode==='login';
- const guided=register&&cohort&&window.identityJourney;
+ const guided=register&&!tour&&window.identityJourney;
  const [heading,description,label]={
    register:['Join SAGE',cohort?'Use a single-use invitation from the founder.':invitedGoal==='Explore'?'Create your semiconductor network profile.':roleNotes[invitedGoal],'Create account'],
    recover:['Recover account',emailCodes?'Enter your sign-in details to choose a recovery method.':'Use your email or username and saved recovery code to choose a new password. You’ll get a replacement code.','Reset password'],
@@ -745,7 +745,7 @@ function circuitKey(r){
 }
 function professionalProfile(p,own,privateCards=''){
  return '<section class="profile-intro">'+(p.handle?'<strong>@'+esc(p.handle)+'</strong>':'')+
- (own&&me.cohort&&window.identityJourney?'<div class="setup-nudge">'+btn('setupEdit',p.handle?'Update your interests and identity':'Complete your SAGE identity →')+'</div>':'')+
+ (own&&!tour&&window.identityJourney?'<div class="setup-nudge">'+btn('setupEdit',p.handle?'Update your interests and identity':'Complete your SAGE identity →')+'</div>':'')+
  (p.discipline?'<strong>'+esc(p.discipline)+'</strong>':'')+
  '<p>'+esc([p.location,p.availability].filter(Boolean).join(' · '))+'</p>'+(p.bio?'<p>'+esc(p.bio)+'</p>':'')+
  (own?'':connectionReason(p))+chips(p.skills||'')+external(p.website,'Personal website')+
@@ -1480,7 +1480,7 @@ function privatePortfolio(portfolio,owner){
 async function render(){
  const profile=section==='Profile',owner=profile?(person||me.uid):null;
  const p=profile?(person?(await api('person',{id:person})).profile:me.profile):null;
- if(p&&me.cohort&&window.identityJourney)p.handle=(await api('setup',{op:'handle',id:owner})).handle;
+ if(p&&!tour&&window.identityJourney){try{p.handle=(await api('setup',{op:'handle',id:owner})).handle}catch{ /* Keep the profile readable during a setup outage. */ }}
  if(profile&&!p){person=null;section='Network';filters={};notice('This member profile is unavailable.');return render();}
  const privateView=profile&&(me.cohort||me.privateCircuits);
  const [listing,portfolio]=await Promise.all([
@@ -1563,7 +1563,7 @@ async function start(){
  if(window.identityJourney&&location.hostname==='cohort.sage-private-cohort-fteb.pages.dev'&&new URLSearchParams(location.search).get('preview')==='1')return window.identityJourney.preview();
  me=await api('state');cohort=me.cohort===true;
  account.innerHTML=tour?btn('updates','Activity')+btn('restart','Reset tour'):(me.admin?'<a href="/founder/">Founder dashboard</a>':'')+btn('help','Help')+btn('logout','Sign out');
- if(!me.profile&&cohort&&window.identityJourney)return window.identityJourney.resume();
+ if(!me.profile&&!tour&&window.identityJourney)return window.identityJourney.resume();
  if(!me.profile){document.title='Member profile · SAGE';view.innerHTML=onboarding();window.scrollTo(0,0);}
  else {
    if(window.history?.state?.sageSection)section=safeSection(history.state);

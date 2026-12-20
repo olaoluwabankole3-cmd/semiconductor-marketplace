@@ -21,19 +21,20 @@ const {clean}=require('../lib/member-setup.cjs');
    signed=true;
    return r.fulfill({json:{signedIn:true,recovery:'example-only'}});
   }
-  if(!signed)return r.fulfill({status:401,json:{cohort:true,emailCodes:false}});
+  if(!signed)return r.fulfill({status:401,json:{cohort:mobile,emailCodes:!mobile}});
   if(b.action==='setup'){
    if(b.op==='draft')draft=clean(b.details,false);
    if(b.op==='finish')finished=clean(b.details,true);
    return r.fulfill({json:b.op==='read'?{draft}:{ok:true}});
   }
-  return r.fulfill({json:{uid:'qa',cohort:true,profile:null}});
+  return r.fulfill({json:{uid:'qa',cohort:mobile,profile:null}});
  });
  const next=()=>p.click('form button.primary');
  const fill=async fields=>{for(const [key,value] of Object.entries(fields))await p.fill('[name='+key+']',value)};
  try{
  await p.goto('https://member.invalid/app/?join=1');
- await fill({invitation:'a'.repeat(32),username:'example@example.invalid',password:'Fictional-test-234'});
+ await fill({...(mobile?{invitation:'a'.repeat(32)}:{}),username:'example@example.invalid',password:'Fictional-test-234'});
+ if(!mobile)await fill({emailCode:'12345678'});
  await p.check('[name=accepted]');await next();
  await p.check('.access-save input');await next();
  await fill({first:'Ada',last:'Test',handle:'ada_test',birth:'1999-05-12'});await next();
