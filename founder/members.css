@@ -1,41 +1,41 @@
 #members{margin:28px 0 44px;border:1px solid var(--line);background:white;border-radius:20px;padding:clamp(18px,3vw,36px)}
 #members h2{margin:.2em 0;font-size:clamp(1.65rem,3vw,2.25rem);letter-spacing:-.04em;line-height:1.2}
-#members p{max-width:78ch;color:#52634f;overflow-wrap:anywhere}
+#members p{max-width:78ch;color:#555953;overflow-wrap:anywhere}
 #members summary{font-weight:650;color:var(--teal);cursor:pointer}
-#members details{padding:12px 16px;background:#f7f8f4;border-radius:10px}
+#members details{padding:12px 16px;background:#ffffff;border-radius:10px}
 #members button{font:600 14px/1.5 "DM Sans",system-ui,sans-serif;cursor:pointer;padding:10px 16px;background:white;color:var(--teal);border:1px solid var(--line);border-radius:24px}
 #members .primary{background:var(--teal);color:white}
 #members button:hover{border-color:var(--teal)}
 #members button:disabled{cursor:default;opacity:.45}
-#members .revoke{color:#98391a}
+#members .revoke{color:#393c39}
 .access-row,.access-top,.access-nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .access-top,.access-nav{justify-content:space-between}
 .access-row{align-items:end;margin:22px 0}
 .access-row label{font-weight:600;font-size:14px;flex:1 1 240px;max-width:540px}
-#members input{display:block;margin-top:5px;border-radius:10px;padding:12px;width:100%;font:16px system-ui;border:1px solid #a1a59f}
+#members input{display:block;margin-top:5px;border-radius:10px;padding:12px;width:100%;font:16px system-ui;border:1px solid #a3b18a}
 #lookup-form{border-top:1px solid var(--line);padding-top:22px}
 #member-list{margin-bottom:14px}
 #member-list article{display:grid;grid-template-columns:minmax(0,1fr) minmax(160px,auto) 110px;align-items:center;gap:14px;padding:16px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
-#member-list small{display:block;color:#52634f;margin-top:5px}
-#member-list span{font-weight:600;font-size:13px;color:#52634f;border-radius:20px;background:#dde5d7;padding:5px 12px;justify-self:start}
-#member-list .off{background:#f7f8f4;color:#52634f}
+#member-list small{display:block;color:#555953;margin-top:5px}
+#member-list span{font-weight:600;font-size:13px;color:#555953;border-radius:20px;background:#dfe3da;padding:5px 12px;justify-self:start}
+#member-list .off{background:#ffffff;color:#555953}
 #members #member-note{font-weight:600;color:var(--teal)}
-#members #member-note.error{color:#98391a}
+#members #member-note.error{color:#393c39}
 @media(max-width:640px){#member-list article{grid-template-columns:minmax(0,1fr) auto}#member-list article div{grid-column:1/-1}.access-row label{min-width:100%}#members button{padding:9px 12px}}
 #ticket-list article{padding:22px;background:white;border:1px solid var(--line);margin:12px 0;border-radius:16px;overflow-wrap:anywhere}
 #ticket-list textarea{display:block;width:100%;min-height:90px;margin-bottom:12px;font-size:16px}
 #ticket-list select{margin-right:14px}
-#pilot-message,#pilot-role{display:block;width:100%;font:inherit;line-height:1.5;padding:12px 14px;margin:8px 0 12px;border:1px solid #abafa9;border-radius:10px;background:#fff;color:#262a27}
+#pilot-message,#pilot-role{display:block;width:100%;font:inherit;line-height:1.5;padding:12px 14px;margin:8px 0 12px;border:1px solid #a3b18a;border-radius:10px;background:#fff;color:#202321}
 #pilot-message{resize:vertical;min-height:210px}
-#pilot-note{color:#4a4e48}
+#pilot-note{color:#393c39}
 
 #scenario{margin-top:24px;padding:clamp(16px,3vw,30px);background:#202321;color:white;border-radius:18px}
-#scenario summary{color:#dce9ce;font-size:1.12rem;font-weight:650;cursor:pointer}
-#scenario p{color:#d8dfd6;max-width:70ch}
+#scenario summary{color:#eef1e9;font-size:1.12rem;font-weight:650;cursor:pointer}
+#scenario p{color:#dfe3da;max-width:70ch}
 .assumptions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:16px}
 #scenario label{color:white;display:grid;align-content:end;gap:8px;font-size:.9rem;min-width:0}
 #scenario input,#scenario select{font:inherit;color:#202321;background:#fff;padding:12px;border-radius:10px;min-width:0;width:100%;box-sizing:border-box;border:0}
-#scenario output{display:block;color:#dce9ce;font-size:1.15rem;padding:20px 0;overflow-wrap:anywhere}
+#scenario output{display:block;color:#eef1e9;font-size:1.15rem;padding:20px 0;overflow-wrap:anywhere}
 #scenario button{font:inherit;background:transparent;border:1px solid #a3b18a;color:white;border-radius:24px;padding:9px 16px;cursor:pointer}
 @media(max-width:700px){
  .founder-shell{padding:20px 14px 45px;overflow-wrap:anywhere}
@@ -51,13 +51,13 @@
  #ticket-list article{padding:15px}
  #member-list article{grid-template-columns:minmax(0,1fr) auto}
 }
-#ticket-list details{padding:12px;background:#eef3ea;border-radius:9px;margin:12px 0}
+#ticket-list details{padding:12px;background:#f5f7f2;border-radius:9px;margin:12px 0}
 #ticket-list summary{font-weight:600;cursor:pointer;min-height:38px}
 #ticket-list img{display:block;max-width:100%}
 
 #study{border-block:1px solid var(--line);padding:18px 0;margin:18px 0}
 #study-totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(124px,100%),1fr));gap:9px;margin:15px 0}
-#study-totals div{background:#eef3ea;color:#304f40;padding:14px;font-size:.86rem;border-radius:10px}
+#study-totals div{background:#f5f7f2;color:#393c39;padding:14px;font-size:.86rem;border-radius:10px}
 #study-totals strong{display:block;font-size:1.7rem}
 #study textarea{width:100%;padding:12px;font:inherit;border:1px solid var(--line);border-radius:8px;margin:12px 0}
 #study-notes article{padding:14px 0;border-top:1px solid var(--line)}
@@ -65,9 +65,9 @@
 #study .access-row{flex-wrap:wrap;gap:8px}
 #study details{margin-top:10px}
 
-#team-trials{margin:24px 0;padding-block:16px;border-block:1px solid #d7ded2}
+#team-trials{margin:24px 0;padding-block:16px;border-block:1px solid #dfe3da}
 #trial-counts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,138px),1fr));gap:8px;margin:16px 0}
-#trial-counts div{background:#edf1e8;color:#27312a;font-size:14px;padding:12px;border-radius:10px}
+#trial-counts div{background:#f5f7f2;color:#202321;font-size:14px;padding:12px;border-radius:10px}
 #trial-counts strong{display:block;font-size:24px}
 #trial-model{margin-top:18px}
 #trial-model label,#trial-model output{display:block;margin:12px 0}

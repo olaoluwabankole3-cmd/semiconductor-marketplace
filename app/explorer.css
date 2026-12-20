@@ -1,59 +1,59 @@
 @media(min-width:800px){dialog:has(.dna-layout.two){width:min(94vw,960px)}}
 .identity-column .feed-links button:nth-child(4){grid-column:1/-1}
-.dna{color:#203a30;overflow-wrap:anywhere}
+.dna{color:#202321;overflow-wrap:anywhere}
 .dna h2{margin:12px 0 6px;letter-spacing:-.045em}
 .dna h3{font-size:17px;margin:22px 0 8px}
 .dna button,.dna summary{min-height:44px;white-space:normal;max-width:100%;overflow-wrap:anywhere}
-.dna .dna-tile{width:100%;display:flex;align-items:center;justify-content:space-between;text-align:left;color:#1d362c;background:#eff3ed;border-radius:12px;padding:13px;margin:6px 0}
-.dna .dna-tile:hover{background:#dfe9df}
-.dna-tile small{display:block;font-size:13px;color:#506658;font-weight:400;margin-top:4px}
+.dna .dna-tile{width:100%;display:flex;align-items:center;justify-content:space-between;text-align:left;color:#202321;background:#f5f7f2;border-radius:12px;padding:13px;margin:6px 0}
+.dna .dna-tile:hover{background:#eef1e9}
+.dna-tile small{display:block;font-size:13px;color:#555953;font-weight:400;margin-top:4px}
 .dna-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
 @media(min-width:800px){.dna-layout.two{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .dna-control,.dna-by,.dna-readout{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px}
-.dna-control{position:sticky;top:42px;background:#fff;z-index:2;padding:8px 0;border-bottom:1px solid #d4dfd7}
-.dna-control button{min-width:49px;background:#e9eee8;color:#1a382b;margin-right:4px;padding:9px}
-.dna-control button[aria-pressed=true]{background:#254b3d;color:#e6ffc8}
+.dna-control{position:sticky;top:42px;background:#fff;z-index:2;padding:8px 0;border-bottom:1px solid #dfe3da}
+.dna-control button{min-width:49px;background:#eef1e9;color:#202321;margin-right:4px;padding:9px}
+.dna-control button[aria-pressed=true]{background:#393c39;color:#f5f7f2}
 .dna-control output{font:600 15px monospace}
 .dna-by{min-height:44px;font-size:13px;margin:6px 0}
-.dna-by small{color:#445e50;font-weight:600}
+.dna-by small{color:#393c39;font-weight:600}
 .dna-panel{min-width:0}
-.dna .dna-die{border-radius:16px;background:radial-gradient(#3a51465c 1px,transparent 1px) 0 0/14px 14px,#13251f;color:#f2f9ef;overflow:hidden}
-.dna-die svg{display:block;width:100%;max-width:415px;margin:auto;font:600 14px monospace;fill:#edfae7}
-.dna-die .high{stroke:#c2fb8b;color:#c2fb8b}
-.dna-die .low{stroke:#77988c;color:#77988c}
+.dna .dna-die{border-radius:16px;background:radial-gradient(#393c395c 1px,transparent 1px) 0 0/14px 14px,#202321;color:#ffffff;overflow:hidden}
+.dna-die svg{display:block;width:100%;max-width:415px;margin:auto;font:600 14px monospace;fill:#f5f7f2}
+.dna-die .high{stroke:#dfe3da;color:#dfe3da}
+.dna-die .low{stroke:#747970;color:#747970}
 .dna-die circle{fill:currentColor}
 .dna-die path{fill:none;stroke-width:1.7;stroke-linejoin:round}
 .dna-die .high:is(path){stroke-width:2.6}
 .dna-die .dim{opacity:.32}
-.dna-die rect{fill:#204337;stroke:#82a393}
-.dna-die .chosen rect,.primary-die .component:hover rect{stroke:#ceff9a;stroke-width:2}
+.dna-die rect{fill:#202321;stroke:#747970}
+.dna-die .chosen rect,.primary-die .component:hover rect{stroke:#eef1e9;stroke-width:2}
 .primary-die .component{cursor:pointer}
-.dna-die .operands{fill:#bad0c5;font-size:13px}
-.dna-die .bit{fill:#dbf7b7;font-size:16px}
-.dna-readout,.dna-parts{font:600 13px/1.5 monospace;padding:12px 16px;background:#243c32}
-.dna-parts{color:#d3e5d4}
+.dna-die .operands{fill:#cad2bc;font-size:13px}
+.dna-die .bit{fill:#eef1e9;font-size:16px}
+.dna-readout,.dna-parts{font:600 13px/1.5 monospace;padding:12px 16px;background:#202321}
+.dna-parts{color:#dfe3da}
 .dna-panel label{margin:12px 0}
-.dna .dna-legend{font-size:13px;color:#52655b}
+.dna .dna-legend{font-size:13px;color:#555953}
 .dna-table summary{cursor:pointer;padding:12px 0;font-weight:600}
 .dna-table table{width:100%;text-align:center;font:14px monospace;border-collapse:collapse}
 .dna-table th{text-align:center}
-.dna-table .active{background:#e0eddc}
+.dna-table .active{background:#eef1e9}
 .dna-table button{font-family:monospace}
 @media(max-width:700px){.dna-control{top:54px;z-index:1}}
-.dna-id{display:block;font:500 12px/1.55 ui-monospace,monospace;color:#496252;letter-spacing:0;text-transform:none;overflow-wrap:anywhere;margin:6px 0}
-.dna-stats{display:grid;grid-template-columns:1fr 1fr;border:1px solid #ccdad1;border-radius:12px;margin:12px 0;overflow:hidden;font-size:13px;line-height:1.5;background:#f1f6f1}
+.dna-id{display:block;font:500 12px/1.55 ui-monospace,monospace;color:#555953;letter-spacing:0;text-transform:none;overflow-wrap:anywhere;margin:6px 0}
+.dna-stats{display:grid;grid-template-columns:1fr 1fr;border:1px solid #dfe3da;border-radius:12px;margin:12px 0;overflow:hidden;font-size:13px;line-height:1.5;background:#f5f7f2}
 .dna-stats>div{padding:10px 12px}
-.dna-stats>div+div{border-left:1px solid #ccdad1}
-.dna-unused{padding:9px 12px;border-left:3px solid #99631c;background:#fff6e7;color:#694208}
+.dna-stats>div+div{border-left:1px solid #dfe3da}
+.dna-unused{padding:9px 12px;border-left:3px solid #555953;background:#ffffff;color:#393c39}
 .profile-intro .cohort-tools{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
-.profile-intro .cohort-tools button{flex:1 1 130px;min-height:44px;border-radius:10px;background:#e6f0e9;color:#164634;padding:10px;font-weight:600}
-.profile-intro .cohort-tools button[data-action=dnaBrowse]{background:#174939;color:white}
+.profile-intro .cohort-tools button{flex:1 1 130px;min-height:44px;border-radius:10px;background:#eef1e9;color:#202321;padding:10px;font-weight:600}
+.profile-intro .cohort-tools button[data-action=dnaBrowse]{background:#202321;color:white}
 .dna .dna-control{z-index:3}
 @media(max-width:440px){.dna .dna-control{top:0;padding:8px 0}.dna-table th{font-size:12px}.dna-stats>div{padding:8px}.dna-control output{font-size:13px}}
 .private-card{min-width:0;overflow-wrap:anywhere}
 .private-card h3{margin:6px 0;letter-spacing:-.02em}
-.private-card button{background:#e5f0e8;color:#174939;padding:10px 14px;border-radius:10px;min-height:44px;margin-top:6px}
+.private-card button{background:#eef1e9;color:#202321;padding:10px 14px;border-radius:10px;min-height:44px;margin-top:6px}
 .dna .dna-tile:hover,.dna .dna-tile:focus,.cohort-tools button:hover{text-decoration:none}
 .circuit-shelf{margin:22px 0 30px;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr))}
 .circuit-shelf h2{grid-column:1/-1;font-size:20px;margin:0}
-.circuit-shelf article{padding:16px;border-radius:14px;background:#f1f6f1;border:1px solid #d2dfd3}
+.circuit-shelf article{padding:16px;border-radius:14px;background:#f5f7f2;border:1px solid #dfe3da}

@@ -1,14 +1,14 @@
-.reputation{overflow-wrap:anywhere;color:#20372d}
+.reputation{overflow-wrap:anywhere;color:#202321}
 .reputation h2{letter-spacing:-.035em;margin:8px 0 16px}
-.reputation article{padding:16px 0;border-top:1px solid #dce4db}
+.reputation article{padding:16px 0;border-top:1px solid #dfe3da}
 .reputation article p,.reputation pre{white-space:pre-wrap;overflow-wrap:anywhere}
-.reputation pre{background:#192a23;color:#e4f1da;border-radius:12px;padding:14px;font:14px/1.55 monospace}
+.reputation pre{background:#202321;color:#eef1e9;border-radius:12px;padding:14px;font:14px/1.55 monospace}
 .reputation article strong,.reputation article small{display:block}
 .reputation button,.reputation summary{min-height:44px;white-space:normal;overflow-wrap:anywhere;max-width:100%}
 .reputation summary{cursor:pointer;padding:12px 0;font-weight:650}
-.reputation .write-review{border-block:1px solid #d2ddcf;margin-top:16px}
+.reputation .write-review{border-block:1px solid #dfe3da;margin-top:16px}
 .reputation .endorse{display:flex;align-items:center;gap:10px}
-.reputation .endorse input{width:22px;height:22px;flex:none;accent-color:#325240}
-.peer-skill{display:inline-block;background:#eef3e9;border-radius:8px;padding:7px 10px;color:#294534;font-size:14px;font-weight:650;margin:4px 0}
-.peer-skill.specialist{background:#20392f;color:#ddf3c7}
+.reputation .endorse input{width:22px;height:22px;flex:none;accent-color:#393c39}
+.peer-skill{display:inline-block;background:#f5f7f2;border-radius:8px;padding:7px 10px;color:#202321;font-size:14px;font-weight:650;margin:4px 0}
+.peer-skill.specialist{background:#202321;color:#eef1e9}
 .skill-evidence,.peer-pages{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center}

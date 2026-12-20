@@ -1,11 +1,11 @@
 /* Semiconductor Network — static landing-page styles. */
 :root {
-  --ink:#16252b;
-  --muted:#617178;
-  --green:#0d6b61;
-  --lime:#d9f2c6;
-  --cream:#f7f8f2;
-  --line:#dfe6e0
+  --ink:#202321;
+  --muted:#555953;
+  --green:#393c39;
+  --lime:#eef1e9;
+  --cream:#ffffff;
+  --line:#eef1e9
 }
 
 * {
@@ -38,7 +38,7 @@ header {
   position:sticky;
   top:0;
   z-index:5;
-  background:rgba(247,248,242,.94);
+  background:rgba(255,255,255,.94);
   backdrop-filter:blur(14px);
   border-bottom:1px solid var(--line)
 }
@@ -76,7 +76,7 @@ nav {
   display:flex;
   gap:29px;
   font-size:14px;
-  color:#465d60
+  color:#393c39
 }
 
 .button {
@@ -95,7 +95,7 @@ nav {
 }
 
 .button:hover {
-  background:#07564e
+  background:#393c39
 }
 
 .button.light {
@@ -117,10 +117,10 @@ nav {
   align-items:center;
   gap:9px;
   padding:9px 13px;
-  border:1px solid #cee6d7;
+  border:1px solid #dfe3da;
   border-radius:30px;
-  background:#ebf8e9;
-  color:#236850;
+  background:#f5f7f2;
+  color:#393c39;
   font-size:12px;
   font-weight:700;
   letter-spacing:.07em;
@@ -131,7 +131,7 @@ nav {
   width:7px;
   height:7px;
   border-radius:100%;
-  background:#35a77a
+  background:#a3b18a
 }
 
 h1 {
@@ -167,7 +167,7 @@ h1 em {
 
 .visual {
   min-height:460px;
-  background:#123e3c;
+  background:#202321;
   border-radius:30px;
   position:relative;
   overflow:hidden;
@@ -175,14 +175,14 @@ h1 em {
   display:flex;
   align-items:center;
   justify-content:center;
-  box-shadow:0 26px 60px #123e3c20
+  box-shadow:0 26px 60px #20232120
 }
 
 .visual:before {
   content:"";
   position:absolute;
   inset:-20%;
-  background:repeating-radial-gradient(circle at center,transparent 0 38px,#c1e8d21a 39px 40px);
+  background:repeating-radial-gradient(circle at center,transparent 0 38px,#dfe3da1a 39px 40px);
   transform:rotate(-17deg)
 }
 
@@ -190,13 +190,13 @@ h1 em {
   height:280px;
   width:280px;
   position:relative;
-  border:1px solid #bdebdc88;
+  border:1px solid #dfe3da88;
   border-radius:50%;
   display:flex;
   justify-content:center;
   align-items:center;
-  box-shadow:0 0 0 50px #c4efda0c,0 0 0 100px #c4efda0a;
-  background:radial-gradient(circle at 35% 25%,#58b49e,#0f5a55 65%,#093b3e)
+  box-shadow:0 0 0 50px #eef1e90c,0 0 0 100px #eef1e90a;
+  background:radial-gradient(circle at 35% 25%,#a3b18a,#393c39 65%,#202321)
 }
 
 .orb svg {
@@ -272,8 +272,8 @@ section {
 .card .symbol {
   height:43px;
   width:43px;
-  background:#eaf6e6;
-  color:#207160;
+  background:#f5f7f2;
+  color:#555953;
   border-radius:12px;
   display:grid;
   place-items:center;
@@ -294,9 +294,9 @@ section {
 }
 
 .band {
-  background:#eaf2e8;
-  border-top:1px solid #d7e4d8;
-  border-bottom:1px solid #d7e4d8
+  background:#f5f7f2;
+  border-top:1px solid #dfe3da;
+  border-bottom:1px solid #dfe3da
 }
 
 .steps {
@@ -323,7 +323,7 @@ section {
 }
 
 .waitbox {
-  background:#143f3c;
+  background:#202321;
   color:white;
   border-radius:28px;
   padding:55px;
@@ -341,7 +341,7 @@ section {
 }
 
 .waitbox > div:not(.formbox) > p {
-  color:#cde1d9;
+  color:#dfe3da;
   line-height:1.75
 }
 
@@ -363,8 +363,8 @@ section {
   width:100%;
   padding:13px 14px;
   font:inherit;
-  background:#fbfcf9;
-  border:1px solid #d9e2dc;
+  background:#ffffff;
+  border:1px solid #dfe3da;
   border-radius:10px;
   margin-bottom:15px
 }
@@ -536,7 +536,7 @@ footer {
 
 
 :focus-visible {
-  outline:3px solid #a84e0d;
+  outline:3px solid #555953;
   outline-offset:4px
 }
 
@@ -605,7 +605,7 @@ fieldset {
 .preview-notice {
   font-size:13px;
   line-height:1.6;
-  background:#eef5ed;
+  background:#f5f7f2;
   border-radius:10px;
   padding:12px;
   margin:0 0 22px;
