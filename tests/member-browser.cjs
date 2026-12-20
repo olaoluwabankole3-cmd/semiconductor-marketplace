@@ -60,7 +60,9 @@ const origin='https://member.invalid';
     }else if(!await page.locator('nav [data-id="'+name+'"]').isVisible()){
       await click('nav .all-menu');await click('dialog [data-id="'+name+'"]');
     }else await click('nav [data-id="'+name+'"]');
-    await page.waitForSelector('nav [aria-current=page][data-id="'+name+'"]',{state:'attached'});
+    await page.waitForSelector('#view[data-area="'+name+'"]');
+    const visible=await page.isVisible('nav [data-id="'+name+'"]');
+    assert.deepEqual(await page.locator('nav [aria-current=page]:visible').evaluateAll(nodes=>nodes.map(n=>n.dataset.id)),[visible?name:'More']);
     await check(name);
   };
   try{

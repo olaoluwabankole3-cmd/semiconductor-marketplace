@@ -128,7 +128,9 @@ const origin='https://test.invalid';
     }else if(!await page.locator('nav [data-id="'+name+'"]').isVisible()){
       await click('nav .all-menu');await click('dialog [data-id="'+name+'"]');
     }else await click('nav [data-id="'+name+'"]');
-    await page.waitForSelector('nav [aria-current=page][data-id="'+name+'"]',{state:'attached'});
+    await page.waitForSelector('#view[data-area="'+name+'"]');
+    const visible=await page.isVisible('nav [data-id="'+name+'"]');
+    assert.deepEqual(await page.locator('nav [aria-current=page]:visible').evaluateAll(nodes=>nodes.map(n=>n.dataset.id)),[visible?name:'More']);
     await check(name);
   };
   try{
@@ -369,7 +371,8 @@ const origin='https://test.invalid';
    await click('.hub-tabs [data-id=saved]');await page.waitForSelector('.supplier-sheet');
    assert.equal(await page.locator('.supplier-scroll>div').count(),2);await check('supplier comparison');
    await click('.supplier-scroll [data-action=rfq]');await check('quote request');await click('#dismiss');
-   await open('Careers');await page.selectOption('.hub-query [name=track_mode]','Remote');await click('.hub-query button.primary');
+   await open('Careers');await click('.hub-query details:not([open]) summary');
+   await page.selectOption('.hub-query [name=track_mode]','Remote');await click('.hub-query .criteria button.primary');
    await click('[data-action=applyJob]');await page.fill('dialog [name=message]','I have prototyped a DMA engine on FPGA.');await click('dialog form button.primary');
    await page.waitForSelector('nav [aria-current=page][data-id=Inbox]',{state:'attached'});
    await open('Careers');await click('.hub-tabs [data-id=activity]');await page.waitForSelector('.hub-status:has-text("Applied")');await check('my applications');

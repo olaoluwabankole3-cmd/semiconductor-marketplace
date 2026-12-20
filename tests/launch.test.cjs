@@ -169,6 +169,7 @@ test('local logout clears the cookie but never claims a failed revocation succee
  s.allow=false;
  const r=await s.call(member,{action:'logout'},503);
  assert.match(r['Set-Cookie'],/Max-Age=0/);
+ assert.equal(r.data.localSignOut,true);
  assert.match(r.data.message,/could not confirm/i);
  assert.equal(s.calls.length,2);
 });

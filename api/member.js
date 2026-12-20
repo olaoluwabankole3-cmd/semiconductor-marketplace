@@ -29,7 +29,7 @@ module.exports = async (req,res) => {
         if(result?.ok)return ok();
         if(result && ![502,503,504].includes(result.status))break;
       }
-      return send(503,'Signed out in this browser. Could not confirm session revocation. Use Sign out everywhere after signing back in.');
+      return c.send(res,503,{localSignOut:true,message:'Signed out in this browser. Could not confirm session revocation. Use Sign out everywhere after signing back in.'});
     }
     if(['register','recover','login','sendCode'].includes(b.action))return await require('../lib/accounts.cjs').accounts(req,res,cfg,b);
     if(b.action==='activate'){

@@ -64,7 +64,7 @@ async function requestData(action,data={}){
  }
  if(!r.ok){
    if(r.status===401&&action!=='login'){cohort=body.cohort===true;emailCodes=body.emailCodes===true;gate();}
-   throw Object.assign(Error(body.message||'Please try again.'),{emailCodes:body.emailCodes,retryAfter:body.retryAfter});
+   throw Object.assign(Error(body.message||'Please try again.'),{emailCodes:body.emailCodes,retryAfter:body.retryAfter,status:r.status,localSignOut:body.localSignOut===true});
  }
  return body;
 }
@@ -218,7 +218,27 @@ function toggleEmailFields(){
   if($('#private-reset'))$('#private-reset').hidden=useEmail;
  }
 }
+// Persist only the interrupted sign-out flag, never account data or drafts.
+function signOutPending(value){
+ if(tour)return false;
+ try{
+  const key='sage:retry-sign-out';
+  if(value===true)sessionStorage.setItem(key,'1');
+  if(value===false)sessionStorage.removeItem(key);
+  return sessionStorage.getItem(key)==='1';
+ }catch{return false;}
+}
+function accessFailure(signingOut){
+ gate();
+ document.title=(signingOut?'Sign-out not confirmed':'Unable to check your session')+' · SAGE';
+ view.innerHTML='<section class="access-screen" role="alert"><h1 id="access-title">'+(signingOut?'Sign-out not confirmed':'Unable to check your session')+'</h1><p class="access-intro">'+
+ (signingOut?'Your account may still be signed in on this device. Reconnect and retry before leaving it unattended.':'Check your connection and retry to open your workspace.')+
+ '</p>'+btn(signingOut?'logout':'retryStart',signingOut?'Retry sign-out':'Retry connection','','primary')+'</section>';
+}
 function gate(mode='login'){
+ commercialDrafts.clear();
+ pendingSection=null;
+ if(window.history?.state?.sageSection)history.replaceState(null,'');
  if(typeof intelligenceUI!=='undefined')intelligenceUI.clear();
  if(typeof teamUI!=='undefined')teamUI.clear();
  if(typeof missionUI!=='undefined')missionUI.clear();
@@ -754,10 +774,20 @@ function profileEditor(p={}){
  return `<small>Network / Member profile</small><h2>${p.name?'Edit profile':'Introduce yourself'}</h2><p>All members can see these details. Keep confidential project information private.</p>`+
  form('profile',appearance(p)+goalsInput(p.goal)+field('name','Display name',80,2,p.name)+field('headline','Professional headline',120,3,p.headline)+field('skills','Skills and tools',240,2,p.skills)+skillOptions()+'<label>Specialization'+specialtySelect(p.discipline)+'</label>'+field('location','Location (optional)',100,0,p.location)+field('availability','Availability or interests (optional)',80,0,p.availability)+field('website','Portfolio website (https://, optional)',500,0,p.website,'url')+field('bio','About you (optional)',800,0,p.bio,'area'),'Save profile');
 }
+// Keep unfinished forms in this session only. Separate bids, applications and enquiries.
+const commercialDrafts=new Map();
+function commercialKey(form){
+ if(!form?.elements||!['reply','inquiry'].includes(form.dataset?.action))return;
+ return [me?.uid,form.dataset.id,form.dataset.action,...Array.from(form.elements,x=>x.name)].join(':');
+}
 function openEditor(html){
  if(tour)html='<small>Practice mode · Sample data only</small><br>'+html;
  modal.scrollTop=0;
- $('#editor').innerHTML=html;$('[role=alert]').textContent='';if(!modal.open)modal.showModal();
+ $('#editor').innerHTML=html;
+ const editorForm=$('#editor form');
+ const saved=commercialDrafts.get(commercialKey(editorForm));
+ if(saved)for(const [name,value] of saved)editorForm.elements.namedItem(name).value=value;
+ $('[role=alert]').textContent='';if(!modal.open)modal.showModal();
 }
 let filters={},page=0;
 const units=['USD','NGN','EUR','GBP','INR'];
@@ -831,7 +861,7 @@ function projectState(p){
  if(!p.chosen)return '';
  const done=Number(p.checkpoint||0),total=p.plan.length,complete=done===total,buyer=p.entries.owner===me.uid;
  const deadline=p.selected_at?new Date(Date.parse(p.selected_at)+Number(p.days)*86400000):null;
- const next=complete?'All milestones approved':p.pending_review?(buyer?'Your turn · Review delivery':'Waiting for buyer review'):(buyer?'Waiting for delivery':'Your turn · Submit work');
+ const next=complete?'Project complete':p.pending_review?(buyer?'Your turn · Review delivery':'Waiting for buyer review'):(buyer?'Waiting for delivery':'Your turn · Submit work');
  return '<section class="project-state"><b>'+next+'</b><progress aria-label="Approved milestones" value="'+done+'" max="'+total+'"></progress>'+
  '<span>'+done+' of '+total+' approved</span>'+
  (!complete&&deadline?'<span>Estimated target · '+esc(deadline.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}))+'</span>':'')+
@@ -1039,7 +1069,7 @@ function bidReview(p){
  const summary=amount(p)+projectState(p)+'<ol class="steps">'+p.plan.map((step,i)=>'<li class="'+(i<index?'done':i===index&&p.chosen?'current':'')+'">'+esc(step)+(i<index?' · Approved':'')+'</li>').join('')+'</ol>';
  if(!p.chosen)return summary+(buyer&&!p.entries.assigned?stageForm(p,['New','Shortlisted','Declined'])+
   (!p.entries.closed&&p.stage!=='Declined'?btn('award','Select proposal',p.id,'primary'):''):'<small>'+esc(p.stage)+'</small>');
- if(index===p.plan.length)return summary+'<strong>All milestones approved · Project complete</strong>';
+ if(index===p.plan.length)return summary;
  const waiting=p.pending_review;
  const prompt=waiting?'Review the latest submission':'Submit a nonconfidential delivery summary';
  const actionable=buyer===waiting;
@@ -1328,11 +1358,12 @@ function empty(){
  if(filters.projects)return '<article><h3>No projects here yet</h3><p>Selected proposals appear here for delivery and review. Choose All projects to include completed work.</p></article>';
  if(filters.search||filters.mine||filters.firms||filters.unit||filters.market_area||filters.category||filters.companyId||filters.stage||filters.specialty)return '<article><h3>No matching results</h3><p>Clear the filters or try another keyword.</p></article>';
  if(section==='Home'&&!offset)return '<article><small>Community</small><h3>Start a conversation</h3><p>Introduce your work or ask a technical question.</p>'+btn('create','Write a post →')+'</article>';
- if(section==='Marketplace'||section==='Companies'||section==='Profile'&&(!person||person===me.uid)){
-   const company=section==='Companies',market=section==='Marketplace';
-   return '<article class="starter"><small>'+(company?'Company directory':market?'Design brief':'Public portfolio')+'</small><h3>'+(company?'Describe your engineering capabilities':market?'Define the acceptance test':'Add a public portfolio project')+'</h3><p>'+
-    (company?'List the design stages your team covers, supported tools and a public example of your work.':market?'For an RTL brief, specify the interface and clock constraints. Name the testbench and the result that counts as a pass. Omit confidential details.':'Include your contribution, tools and results. Only include designs and files you have permission to publish.')+'</p>'+
-    btn(company?'companyEditor':'create',company?'Create company page':market?'Create listing':'Add project','','primary')+'</article>';
+ if(section==='Marketplace')return '<article class="starter"><h3>No listings yet</h3><p>Use Create listing to post a design brief, offer a service or share an IP core. Keep confidential details out of public listings.</p></article>';
+ if(section==='Companies'||section==='Profile'&&(!person||person===me.uid)){
+   const company=section==='Companies';
+   return '<article class="starter"><small>'+(company?'Company directory':'Public portfolio')+'</small><h3>'+(company?'Describe your engineering capabilities':'Add a public portfolio project')+'</h3><p>'+
+    (company?'List the design stages your team covers, supported tools and a public example of your work.':'Include your contribution, tools and results. Only include designs and files you have permission to publish.')+'</p>'+
+    btn(company?'companyEditor':'create',company?'Create company page':'Add project','','primary')+'</article>';
  }
  const prompts={
  Saved:['Build your reference library','Save a testbench tutorial, shortlist a packaging supplier or keep a role for later.','Academy','Browse courses'],
@@ -1432,22 +1463,55 @@ async function render(){
  (p?'<div class="profile-records">'+timeline('Experience',owner===me.uid)+timeline('Education',owner===me.uid)+'</div>'+(profileHistory.length?'<p class="record-note">Experience and education are provided by the member.</p>':''):'')+
  (home?'</div>'+socialColumn(rows,spotlight)+'</div><details class="member-tools"><summary>My activity and suggestions</summary>'+sidebar(spotlight||{})+'</details>':'')+shelf;
  if(home)void populateNews(view.querySelector?.('.wire'));
- const active=nav.querySelector?.('.active');
- active?.setAttribute('aria-current','page');
- if(active)nav.scrollLeft=Math.max(0,active.offsetLeft-nav.offsetLeft-24);
- const menu=nav.querySelector?.('.all-menu');
- if(menu&&!['Home','Network','Inbox','Profile'].includes(section)){
-  menu.classList.add('active');menu.setAttribute('aria-label','More sections, viewing '+section);
+ syncNavigation();
+ if(window.history?.pushState&&pendingSection===null){
+  const last=history.state?.sageSection;
+  if(!last)history.replaceState({sageSection:section},'');
+  else if(last!==section)history.pushState({sageSection:section},'');
  }
  if(!modal.open)window.scrollTo(0,0);
 }
+function syncNavigation(){
+ const tabs=nav.querySelectorAll?.('button[data-id]');
+ if(!tabs?.length)return;
+ const destination=Array.from(tabs).find(b=>b.dataset.id===section);
+ const menu=nav.querySelector('.all-menu');
+ const active=destination?.offsetWidth?destination:menu;
+ if(!active)return;
+ for(const b of tabs){
+  b.classList.toggle('active',b===active);
+  if(b===active)b.setAttribute('aria-current','page');
+  else b.removeAttribute('aria-current');
+ }
+ if(active===menu)menu.setAttribute('aria-label','More sections, viewing '+section);
+ else menu?.removeAttribute('aria-label');
+ nav.scrollLeft=Math.max(0,active.offsetLeft-nav.offsetLeft-24);
+}
+window.addEventListener('resize',syncNavigation);
+function safeSection(state){
+ return Object.hasOwn(sections,state?.sageSection)?state.sageSection:'Home';
+}
+let pendingSection=null;
+function restoreSection(){
+ if(busy||!me?.profile||pendingSection===null)return;
+ const destination=pendingSection;pendingSection=null;
+ modal.close();
+ run(()=>act('tab',destination));
+}
+window.addEventListener('popstate',e=>{
+ if(!me?.profile)return;
+ pendingSection=safeSection(e.state);
+ restoreSection();
+});
 let sharedMember=!tour&&typeof location!=='undefined'?new URLSearchParams(location.search).get('member'):null;
 let supportRequested=!tour&&typeof location!=='undefined'&&new URLSearchParams(location.search).get('help')==='1';
 async function start(){
+ if(signOutPending())return accessFailure(true);
  me=await api('state');cohort=me.cohort===true;
  account.innerHTML=tour?btn('updates','Activity')+btn('restart','Reset tour'):(me.admin?'<a href="/founder/">Founder dashboard</a>':'')+btn('help','Help')+btn('logout','Sign out');
  if(!me.profile){document.title='Member profile · SAGE';view.innerHTML=onboarding();window.scrollTo(0,0);}
  else {
+   if(window.history?.state?.sageSection)section=safeSection(history.state);
    if(sharedMember&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(sharedMember)){
      person=sharedMember.toLowerCase();sharedMember=null;section='Profile';filters={};offset=0;
      history.replaceState(null,'','/app/');
@@ -1705,7 +1769,16 @@ async function act(action,id,data){
  case 'gate':history.replaceState(null,'','/app/');return gate();
  case 'login':await api(action,data);history.replaceState(null,'','/app/');return start();
  case 'activate':{const r=await api(action,data);gate();return notice(r.message);}
- case 'logout':studyKey=null;invitedGoal='Explore';try{await api(action);}finally{gate();}return;
+ case 'retryStart':try{return await start();}catch(e){return startupError(e);}
+ case 'logout':
+   studyKey=null;invitedGoal='Explore';
+   signOutPending(true);
+   try{await api(action);}
+   catch(e){
+     if(!e.localSignOut)return accessFailure(true);
+     signOutPending(false);gate();notice(e.message);return;
+   }
+   signOutPending(false);gate();return;
  case 'companyEditor':return openEditor(companyForm(me.company));
  case 'mine':filters={mine:true};section='Home';offset=0;break;
  case 'companyPosts':filters={companyId:id};section='Home';offset=0;break;
@@ -1801,7 +1874,9 @@ async function act(action,id,data){
      await api(action,data);
      return act('passport',me.uid);
    }
-   await api(action,{...data,id});if(action==='withdraw')drafts.delete(id);modal.close();offset=0;if(action==='publish'||action==='reply')filters={};if(action==='publish'){person=null;if(section==='Home')filters={latest:true};}
+   await api(action,{...data,id});
+   if(action==='reply')commercialDrafts.delete(commercialKey($('#editor form')));
+   if(action==='withdraw')drafts.delete(id);modal.close();offset=0;if(action==='publish'||action==='reply')filters={};if(action==='publish'){person=null;if(section==='Home')filters={latest:true};}
    if(action==='company'){filters={};return start();}
    if(action==='profile'){
      const initial=!me.profile;
@@ -1821,7 +1896,7 @@ async function run(task){
  try{
   await task();
   if(pendingConfirmation)showConfirmation(pendingConfirmation);
- }catch(e){notice((pendingConfirmation?pendingConfirmation+' ':'')+(e.message||'Something went wrong. Please try again.'));}finally{busy=false;if(submitting)submitting.disabled=false;}
+ }catch(e){notice((pendingConfirmation?pendingConfirmation+' ':'')+(e.message||'Something went wrong. Please try again.'));}finally{busy=false;if(submitting)submitting.disabled=false;restoreSection();}
 }
 // A virtual keyboard may cover the layout viewport on mobile Safari.
 const viewport=window.visualViewport;
@@ -1851,6 +1926,8 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('input',e=>{
  const el=e.target;
+ const key=commercialKey(el.form);
+ if(key)commercialDrafts.set(key,new FormData(el.form));
  if(el.name==='attachment'){
    const box=$('#proof'),image=box.querySelector('img'),file=el.files[0],alt=box.querySelector('input');
    box.hidden=true;alt.required=false;alt.value='';image.removeAttribute('src');
@@ -1921,4 +1998,12 @@ document.addEventListener('submit',e=>{
  }else run(()=>act(f.dataset.action,f.dataset.id,values));
 });
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
-run(async()=>{try{await start();}catch(e){if(!me&&!tour){emailCodes=e.emailCodes===true;const params=new URLSearchParams(location.search);gate(params.has('join')?'register':params.has('recover')?'recover':location.hash==='#activate'||params.has('activate')?'activate':'login');if(e.message==='Sign in to continue.')return;}throw e;}});
+function startupError(e){
+ if(tour)throw e;
+ if(e.status!==401)return accessFailure(false);
+ emailCodes=e.emailCodes===true;
+ const params=new URLSearchParams(location.search);
+ gate(params.has('join')?'register':params.has('recover')?'recover':location.hash==='#activate'||params.has('activate')?'activate':'login');
+ if(e.message!=='Sign in to continue.')throw e;
+}
+run(async()=>{try{await start();}catch(e){startupError(e);}});
