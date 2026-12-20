@@ -45,3 +45,11 @@ test('comparison gives a readable gate difference including ties',()=>{
  assert.equal(L.gateDelta(a,b),k==='sum'?'Same gate count':'1 gate difference');
  }
 });
+test('design traces are derived from simulator output, including both implementations',()=>{
+ for(const source of [T.references,T.alternatives])for(const key of Object.keys(source)){
+  const t=L.simulate(key,source[key]),svg=L.signature(t);
+  assert.ok(svg.includes(t.rows.map(r=>r.out).join('')));
+  assert.equal((svg.match(/H/g)||[]).length,t.rows.length+2);
+ }
+ assert.equal(L.signature(L.simulate('alarm',[])),'');
+});

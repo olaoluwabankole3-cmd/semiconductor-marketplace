@@ -55,7 +55,14 @@
   const difference=Math.abs(a.gates.length-b.gates.length);
   return difference?difference+' gate difference':'Same gate count';
  }
- const logic={identity,compare,gateDelta,missions,ops:Object.keys(ops),simulate,record,inspect};
+ // Step plot of simulated outputs in binary input order. No time scale.
+ function signature(test){
+  if(!test?.ok)return '';
+  const step=128/test.rows.length;
+  const line=test.rows.map(({out},i)=>(i?'V':'M0 ')+(out?5:25)+'H'+step*(i+1)).join('');
+  return '<svg class="logic-signature" viewBox="0 0 128 30" role="img" aria-label="Outputs in binary input order: '+test.rows.map(r=>r.out).join('')+'"><path stroke="currentColor" opacity=".22" stroke-dasharray="2 3" d="M0 5H128M0 25H128"/><path stroke="currentColor" fill="none" stroke-width="2.25" d="'+line+'"/></svg>';
+ }
+ const logic={signature,identity,compare,gateDelta,missions,ops:Object.keys(ops),simulate,record,inspect};
  if(typeof module!=='undefined')module.exports=logic;
  else window.SageLogic=logic;
 })();

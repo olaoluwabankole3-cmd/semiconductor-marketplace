@@ -35,9 +35,9 @@ const missionUI=(()=>{
  async function passport(id,skip=0){
   const data=await api('passport',{id,skip});
   records=data.items;owner=id;
-  wrap('<small>SAGE / Digital logic</small><h2>Silicon Passport</h2><p>Each circuit is tested again when viewed. Checks cover logic outputs only. Authorship, timing and physical silicon are unverified.</p>'+
+  wrap('<small>SAGE / Digital logic</small><h2>Silicon Passport</h2><p>Opening a circuit checks its truth table again. This verifies logic outputs only.</p>'+
    (data.name?'<h3>'+esc(data.name)+'</h3>':'')+(id!==me.uid&&me.company?.reviewed_at?'<button data-action="orgRecruit" data-id="'+esc(id)+'" data-name="'+esc(data.name)+'">Invite to company team</button>':'')+
-   ((me.cohort||me.privateCircuits)?'<p>Only the owner and selected reviewers can see each project and its reviews.</p>':level(data.progress)+btn('repHistory','Engineering reputation',id)+btn('competitions','Competitions & teams →'))+(records.map(r=>'<article><strong>'+esc(r.projectName||r.title)+'</strong>'+((me.cohort||me.privateCircuits)?'<small class="dna-id">'+esc(engine.identity(r))+'</small>':'')+'<p>'+esc(r.details)+'</p>'+proofButton(r)+
+   ((me.cohort||me.privateCircuits)?'<p>Only the owner and selected reviewers can see each project and its reviews.</p>':level(data.progress)+btn('repHistory','Engineering reputation',id)+btn('competitions','Competitions & teams →'))+(records.map(r=>'<article><strong>'+esc(r.projectName||r.title)+'</strong>'+((me.cohort||me.privateCircuits)?'<small class="dna-id">'+esc(engine.identity(r))+'</small>'+circuitSummary(r):'')+'<p>'+esc(r.details)+'</p>'+proofButton(r)+
     ((me.cohort||me.privateCircuits)?btn('repProject','Project and reviews',r.id)+(r.owner===me.uid?btn('projectAccess','Manage reviewers',r.id):''):'')+'</article>').join('')||((me.cohort||me.privateCircuits)?'<p>No private projects to show here.</p>':'<p>No passing circuits on this page.</p>'))+
    (skip?btn('passportPage','Newer',skip-12):'')+(data.more?btn('passportPage','Older',skip+12):'')+btn('missions','Explore missions →'));
  }

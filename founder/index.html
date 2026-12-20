@@ -4,20 +4,21 @@
 <link rel="stylesheet" href="/assets/sage.css">
 <link rel="stylesheet" href="/assets/access.css">
 <script defer src="/assets/access.js"></script>
+<link rel="stylesheet" href="/assets/precision.css">
 </head><body class="intake-page"><header class="intake-header"><a href="/"><img src="/assets/logo.svg" width="160" height="40" alt="SAGE"></a><a href="/">Back to website ↗</a></header><main class="founder-shell"><div class="overline">SAGE / PRIVATE FOUNDER WORKSPACE</div><h1>Founder overview</h1><a href="/app/">Return to member workspace →</a><p id="admin-status" role="status">Checking setup…</p><section id="signin" class="access-screen" hidden><h2>Founder sign-in</h2><form method="post" id="login"><label>Email<input name="email" type="email" autocomplete="username" required maxlength="254"></label><label for="founder-password">Password</label><div class="password-entry"><input id="founder-password" name="password" type="password" autocomplete="current-password" required maxlength="256"><button class="reveal-password" type="button" aria-label="Show password" aria-pressed="false" aria-controls="founder-password"></button></div><button class="primary" type="submit">Sign in</button></form><div class="access-links"><a href="/app/">Member sign-in</a><a href="/app/#activate">Activate invitation</a></div></section><section id="dashboard" hidden><section id="cohort-tools" hidden>
 <h2>Private cohort</h2>
 <p>Each code admits one person and expires in seven days. Share it privately. SAGE does not send an email.</p>
 <button type="button" id="cohort-generate">Create invitation code</button>
 <output id="cohort-code" aria-live="polite"></output>
-</section><div id="totals" class="stats"></div><div class="founder-tools"><button id="logout">Sign out</button><button id="refresh">Refresh</button></div><section id="beta-health" aria-labelledby="beta-title">
+</section><div class="founder-tools"><button id="logout">Sign out</button><button id="refresh">Refresh</button></div><section id="beta-health" aria-labelledby="beta-title">
 <h2 id="beta-title">Beta participation</h2>
 <p id="beta-status" role="status"></p><div id="beta-grid"></div>
 <details><summary>How to read these numbers</summary>
-<p>Current confirmed accounts exclude founders and revoked access. Test members count. Registration dates reflect account creation.</p>
+<p>Current confirmed accounts exclude founders and revoked access. When test activity appears separately, participant counts exclude those accounts. Registration dates reflect account creation.</p>
 <p>Active contributors published an entry, reviewed a project, commented, reacted or followed someone in the past 168 hours. Returning contributors did so on two or more UTC dates in that window. Counts use existing records. Reading and private messages are excluded.</p>
 <p>Task outcomes come from the voluntary study across all dates. A dash means there is no group to calculate a percentage for.</p></details>
-<a href="#study">Review study feedback →</a>
-</section><details id="scenario">
+<div class="founder-links"><a href="#members">Member access</a><a href="#study">Study feedback</a><a href="#tickets">Member requests</a></div>
+</section><details id="network-totals"><summary>Platform activity and inquiries</summary><p>These totals cover the whole platform and may include test activity.</p><div id="totals" class="stats"></div></details><details id="scenario">
  <summary>Explore monthly marketplace revenue</summary>
  <p>Enter your own assumptions. This estimate stays in your browser. It excludes taxes, refunds and processing costs. SAGE collects no fees.</p>
  <div class="assumptions">
@@ -32,7 +33,12 @@
  <div class="access-top"><div><div class="overline">MEMBER BETA</div><h2 id="member-title">Member access</h2></div>
  <button type="button" id="copy-activation">Copy signup link</button></div>
  <p>Anyone with the signup link can join using an email or username. Review accounts and revoke access below. Email verification is available for email-based member accounts.</p>
- <section id="team-trials" aria-labelledby="trial-title">
+ <p id="member-note" role="status"></p>
+ <form id="lookup-form" class="access-row"><label>Find by username or email<input type="search" name="query" autocomplete="off" maxlength="254"></label>
+ <button type="submit">Search</button><button type="button" id="clear-lookup">Clear</button></form>
+ <div id="member-list" aria-live="polite"></div>
+ <div class="access-nav"><button id="previous-members">Previous</button><span id="member-page"></span><button id="next-members">Next</button></div>
+<section id="team-trials" aria-labelledby="trial-title">
  <h3 id="trial-title">SAGE Teams trials</h3>
  <p>Free for 30 days. Interest is optional and can overlap with any trial status. No payments collected.</p>
  <div id="trial-counts" role="status"></div>
@@ -68,10 +74,5 @@
  <p>Only for existing team email accounts. Use the <a href="/app/?activate=1">email activation page</a> after approval.</p>
  <form method="post" id="invite-form" class="access-row"><label>Member email<input name="email" type="email" required maxlength="254" autocomplete="off"></label>
  <button type="submit" class="primary">Approve email</button></form>
- </details><p id="member-note" role="status"></p>
- <form id="lookup-form" class="access-row"><label>Find by username or email<input type="search" name="query" autocomplete="off" maxlength="254"></label>
- <button type="submit">Search</button><button type="button" id="clear-lookup">Clear</button></form>
- <div id="member-list" aria-live="polite"></div>
- <div class="access-nav"><button id="previous-members">Previous</button><span id="member-page"></span><button id="next-members">Next</button></div>
-</section>
+ </details></section>
 <section id="tickets"><h2>Member requests</h2><p>Replies appear in the member’s Help panel. Resolving a ticket does not delete an account.</p><div id="ticket-list"></div><div class="founder-tools"><button id="newer-tickets">Newer</button><button id="older-tickets">Older</button></div></section><h2>Early-access pipeline</h2><div class="founder-tools"><button id="export">Export current view (CSV)</button></div><div id="stats" class="stats"></div><div class="founder-tools"><label>Participation route<select id="filter"><option value="">All routes</option><option value="early_user">Early user</option><option value="founding_collaborator">Founding collaborator</option><option value="investor">Investor</option><option value="industry_partner">Industry partner</option></select></label><label>Status<select id="status-filter"><option value="">All statuses</option><option>new</option><option>reviewing</option><option>contacted</option><option>closed</option></select></label><label>Search current page<input id="search" type="search" maxlength="100"></label></div><p class="fine">Records shown in pages of 100. Export includes only the current filtered page; personal data must remain private.</p><div class="table-scroll"><table><thead><tr><th>Received</th><th>Contact</th><th>Route</th><th>Focus / interest</th><th>Message</th><th>Status</th><th>Actions</th></tr></thead><tbody id="rows"></tbody></table></div><div class="founder-tools"><button id="prev">Previous</button><span id="page"></span><button id="next">Next</button></div></section></main></body></html>

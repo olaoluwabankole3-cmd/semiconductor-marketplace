@@ -1,9 +1,10 @@
 'use strict';
 const $=s=>document.querySelector(s), view=$('#view'), nav=$('nav'), account=$('#account'), modal=$('dialog');
+const sectionLabels={Home:'Engineering feed',Companies:'Organization directory',Saved:'Personal library',Network:'Engineering directory',Marketplace:'Design exchange',Academy:'Technical learning',Careers:'Engineering roles',Industry:'Supply chain',Inbox:'Correspondence',Profile:'Engineering profile'};
 const sections={
  Home:'Recent activity across the semiconductor community.',
  Companies:'Browse member-managed company pages and their listings.',
- Saved:'Your private shortlist and progress across SAGE.',
+ Saved:'Return to saved designs, learning resources and opportunities.',
  Network:'Find engineers, educators and potential collaborators.',
  Marketplace:'Explore design briefs, reusable IP and engineering services.',
  Academy:'Browse learning resources and courses shared by members.',
@@ -168,7 +169,7 @@ function gate(mode='login'){
  const back=login?'':btn('gate','Back to sign in','','access-back');
  document.title=heading+' · SAGE';
  view.innerHTML=`<section class="access-screen" aria-labelledby="access-title">
- ${back}<h1 id="access-title" tabindex="-1">${heading}</h1><p class="access-intro">${esc(description)}</p>
+ ${back}<span class="section-index">Member access</span><h1 id="access-title" tabindex="-1">${heading}</h1><p class="access-intro">${esc(description)}</p>
  <p id="access-note" role="status" aria-live="polite"></p>
  ${form(mode,invitation+identity+method+mailbox+fallback+backup+password+confirm,label)}
  ${recover?'<details><summary>Lost your private code?</summary><p>Use email recovery if you verified your address. If you know your password, sign in and open Help → Account security to replace your code. Without either option, we cannot restore access.</p></details>':''}
@@ -282,10 +283,12 @@ function resourceShelf(){
  const query=(filters.search||'').trim().toLowerCase();
  const items=home?homePicks(resources,me.profile,center.library):resources.filter(([key,area,...text])=>(saved?center.library?.[key]:area===section)&&text.join(' ').toLowerCase().includes(query));
  if(!items.length||home&&query)return '';
- return '<section class="library"><div class="row"><h3>'+(saved?'Saved resources':home?'Picked for you':'Editor’s picks')+'</h3>'+
- (home?'<small>Based on your goal and skills</small>':'<small>External resources</small>')+'</div><div class="shelf">'+items.slice(0,home?2:items.length).map(([key,area,topic,title,source,note,url])=>{
+ return '<section class="library"><div class="row"><h3>'+(saved?'Saved resources':home?'Picked for you':({Academy:'Digital design practice',Careers:'Employer directories',Industry:'Industry references'}[section]||'Editor’s picks'))+'</h3>'+
+ (home?'<small>Based on your goal and skills</small>':'<small>External resources</small>')+'</div><div class="shelf resources-'+section+'">'+items.slice(0,home?2:items.length).map(([key,area,topic,title,source,note,url])=>{
    const status=center.library?.[key];
-   return '<article><small>'+(home?area+' · ':'')+topic+'</small><h3>'+title+'</h3><p>'+note+'</p>'+external(url,source)+
+   const focus={arm:'CPU design & verification',synopsys:'EDA & semiconductor IP'};
+   const sequence=section==='Academy'?'<span class="lesson-index">'+({nand:'01',hdl:'02',cocotb:'03',openroad:'04'}[key]||'')+'</span>':'';
+   return '<article>'+sequence+'<small>'+(home?area+' · ':'')+(section==='Careers'?focus[key]||topic:topic)+'</small><h3>'+title+'</h3><p>'+note+'</p>'+external(url,source)+
    (status?'<form class="progress" data-action="library" data-id="'+key+'"><select name="status" aria-label="Progress for '+title+'">'+['Saved','In progress','Done','Remove'].map(s=>'<option '+(s===status?'selected':'')+'>'+s+'</option>').join('')+'</select><button>Update</button></form>':btn('bookmark','Save resource +',key))+'</article>';
  }).join('')+'</div></section>';
 }
@@ -643,7 +646,7 @@ function professionalProfile(p,own,privateCards=''){
  return '<section class="profile-intro">'+(p.discipline?'<strong>'+esc(p.discipline)+'</strong>':'')+
  '<p>'+esc([p.location,p.availability].filter(Boolean).join(' · '))+'</p>'+(p.bio?'<p>'+esc(p.bio)+'</p>':'')+
  (own?'':connectionReason(p))+chips(p.skills||'')+external(p.website,'Personal website')+
- (!tour&&typeof missionUI!=='undefined'?me?.cohort?'<div class="cohort-tools">'+(own?labActions():btn('passport','Silicon Passport',person))+'</div>':(own?(me.privateCircuits?'<div class="cohort-tools">'+missionUI.actions()+'</div><details><summary>More tools</summary>'+btn('teamList','Shared projects')+btn('orgHub','Engineering teams')+btn('intel','SAGE Intelligence')+btn('plans','Plans & access')+'</details>':labActions()+btn('plans','Plans & access')):btn('passport','Silicon Passport',person)+btn('teamChoose','Invite to project',person))+btn('repHistory','Engineering reputation',own?me.uid:person):'')+'</section>'+
+ (!tour&&typeof missionUI!=='undefined'?me?.cohort?'<div class="cohort-tools">'+(own?labActions():btn('passport','Silicon Passport',person))+'</div>':(own?(me.privateCircuits?'<div class="cohort-tools">'+missionUI.actions()+'</div><details class="secondary-tools"><summary>Team and account tools</summary>'+btn('teamList','Shared projects')+btn('orgHub','Engineering teams')+btn('intel','SAGE Intelligence')+btn('plans','Plans & access')+btn('repHistory','Engineering reputation',me.uid)+'</details>':labActions()+btn('plans','Plans & access')):btn('passport','Silicon Passport',person)+btn('teamChoose','Invite to project',person))+(own&&me.privateCircuits?'':btn('repHistory','Engineering reputation',own?me.uid:person)):'')+'</section>'+
  privateCards+'<div class="portfolio-title"><h2>'+(me?.cohort?'Private portfolio':'Technical portfolio')+'</h2>'+(own?btn('create',me.privateCircuits&&!me.cohort?'Add public project +':'Add project +','','primary'):'')+'</div>';
 }
 function projectForm(r={}){
@@ -685,15 +688,32 @@ const choice=(name,label,items,current='')=>'<select aria-label="'+esc(label)+'"
  const [key,text]=Array.isArray(v)?v:[v,v];return '<option value="'+esc(key)+'"'+(key===current?' selected':'')+'>'+esc(text)+'</option>';
 }).join('')+'</select>';
 const orderOptions=[['','Newest first'],['days','Shortest delivery'],['price','Lowest price by currency']];
+// Fixed artwork for each workspace. None of these marks encode member data.
+function workspaceMark(area){
+ const drawings={
+  Academy:'M3 12H23V26H3M23 12H29A7 7 0 0 1 29 26H23M36 19H47V31H63M3 40H14V34H25V40H36V34H47V40H63',
+  Marketplace:'M22 10H46V36H22ZM27 16H41V30H27ZM5 8H12L18 14H22M5 23H22M5 38H12L18 32H22M46 14H51L57 8H63M46 23H63M46 32H51L57 38H63',
+  Careers:'M4 40H18V30H32V20H46V10H62M4 34H12V24H26V14H40V4H62M36 38H54L62 30M59 27L65 33',
+  Industry:'M4 13L33 3L62 13L33 23ZM4 20L33 30L62 20M4 27L33 37L62 27M4 34L33 44L62 34',
+  Inbox:'M5 14H60L53 7M60 14L53 21M61 32H6L13 25M6 32L13 39M19 7H36M29 39H46',
+  Network:'M4 5H18V17H4ZM4 29H18V41H4ZM47 17H61V29H47ZM18 11H26L32 17V23H47M18 35H26L32 29V23',
+  Companies:'M4 39H62M9 39V16H24V39M24 39V6H43V39M43 39V22H57V39M29 13H38M29 20H38M29 27H38M14 23H19M14 30H19',
+  Saved:'M8 8H58V17H8ZM12 17V39H54V17M27 23H39M18 4H48'
+ };
+ return drawings[area]?'<svg class="workspace-mark" aria-hidden="true" viewBox="0 0 68 48" fill="none" stroke="currentColor" stroke-width="1.6"><path d="'+drawings[area]+'"/></svg>':'';
+}
+function searchControls(advanced,active,reset){
+ return '<button class="primary">Search</button><details '+(active?'open':'')+'><summary>Filters'+(active?' · Applied':'')+'</summary><div class="criteria">'+advanced+'<button class="primary">Apply filters</button></div></details>'+reset;
+}
 function marketSearch(){
  const types=[['','All'],['Request','Design briefs'],['Suppliers','Suppliers'],['Service','Services'],['IP','IP cores']];
  return '<div class="market-switch">'+types.map(([id,label])=>btn('marketType',label,id,(filters.category||'')===id?'selected':'')).join('')+'</div>'+
- '<form class="market-filters" role="search" data-action="marketSearch"><input aria-label="Search marketplace" name="search" type="search" maxlength="64" placeholder="Search listings and deliverables" value="'+esc(filters.search)+'">'+
- choice('market_area','Technical area',[['','All technical areas'],...areas],filters.market_area)+choice('unit','Currency',[['','All currencies'],...units],filters.unit)+
+ '<form class="market-filters lookup" role="search" data-action="marketSearch"><input aria-label="Search marketplace" name="search" type="search" maxlength="64" placeholder="Search listings" value="'+esc(filters.search)+'">'+
+ searchControls(choice('market_area','Technical area',[['','All technical areas'],...areas],filters.market_area)+choice('unit','Currency',[['','All currencies'],...units],filters.unit)+
  choice('sort','Sort listings',orderOptions,filters.sort)+
  '<label><input type="checkbox" name="firms" '+(filters.firms?'checked':'')+'> Company listings</label>'+
- '<label><input type="checkbox" name="mine" '+(filters.mine?'checked':'')+'> My listings</label>'+
- '<div>'+btn('tab','Reset','Marketplace')+'<button class="primary">Search</button></div></form>';
+ '<label><input type="checkbox" name="mine" '+(filters.mine?'checked':'')+'> My listings</label>',
+ filters.market_area||filters.unit||filters.mine||filters.firms||filters.sort,btn('tab','Reset','Marketplace'))+'</form>';
 }
 function createListing(){
  const kind=['Service','IP'].includes(filters.category)?filters.category:filters.category==='Suppliers'?'Service':'Request';
@@ -722,12 +742,12 @@ function money(unit,value){
 function listingTerms(r){
  if(!r||!['Service','IP','Request'].includes(r.kind))return '';
  const brief=r.kind==='Request';
- return '<div class="listing-terms">'+
+ return (r.deliverables?'<details class="scope"><summary>Deliverables</summary><p>'+esc(r.deliverables)+'</p></details>':'')+
+ (r.license_terms?'<p><b>License</b> · '+esc(r.license_terms)+'</p>':'')+
+  '<div class="listing-terms" role="group" aria-label="Listing terms">'+
  (r.market_area?'<span>'+esc(r.market_area)+'</span>':'')+
  '<strong>'+(r.guide_price?(brief?'Budget up to ':'From ')+money(r.price_unit,r.guide_price):(brief?'Budget open':'Ask for price'))+'</strong>'+
- (r.lead_days?'<span>'+Number(r.lead_days)+' days</span>':'')+'</div>'+
- (r.deliverables?'<details class="scope"><summary>Deliverables</summary><p>'+esc(r.deliverables)+'</p></details>':'')+
- (r.license_terms?'<p><b>License</b> · '+esc(r.license_terms)+'</p>':'');
+ (r.lead_days?'<span>Delivery · '+Number(r.lead_days)+(Number(r.lead_days)===1?' day':' days')+'</span>':'')+'</div>';
 }
 function projectState(p){
  if(!p.chosen)return '';
@@ -784,9 +804,9 @@ function hubTools(){
  const industry=section==='Industry',learning=section==='Academy';
  const tabs=[['','Explore'],['activity',hubs[section][3]],['saved',industry?'Shortlist':'Saved'],['mine',learning?'Teaching':'My listings']];
  return '<div class="hub-tabs">'+tabs.map(([key,label])=>btn('hubTab',label,key,(filters.shelf||'')===key?'selected':'')).join('')+'</div>'+
- '<form class="hub-query" role="search" data-action="hubSearch"><input name="search" type="search" aria-label="Search '+section+'" maxlength="64" placeholder="'+(learning?'Search courses and prerequisites':industry?'Search suppliers or regions':'Search roles, skills or locations')+'" value="'+esc(filters.search)+'">'+hubOptions(section,true)+
- '<div>'+(learning?'<label><input type="checkbox" name="courses" '+(filters.courses?'checked':'')+'> Courses only</label>':'')+
- btn('hubTab','Reset',filters.shelf||'')+'<button class="primary">Search</button></div></form>';
+ '<form class="hub-query lookup" role="search" data-action="hubSearch"><input name="search" type="search" aria-label="Search '+section+'" maxlength="64" placeholder="'+(learning?'Search courses':industry?'Supplier or region':'Role or skill')+'" value="'+esc(filters.search)+'">'+searchControls(hubOptions(section,true)+
+ (learning?'<label><input type="checkbox" name="courses" '+(filters.courses?'checked':'')+'> Courses only</label>':''),filters.courses||filters.track_type||filters.track_mode,
+ btn('hubTab','Reset',filters.shelf||''))+'</form>';
 }
 function hubDetails(r){
  if(!hubs[r.kind])return '';
@@ -899,7 +919,7 @@ function introTopic(id){
 }
 function directory(r){
  const company=section==='Companies';
- return `<article>${face(r)}<h3>${esc(r.name)}</h3>
+ return `<article class="directory-card"><div class="directory-name">${face(r)}<h3>${esc(r.name)}</h3></div>
  <p>${esc(company?r.description:r.headline)}</p>
  ${!company&&r.discipline?'<strong>'+esc(r.discipline)+'</strong>':''}
  ${company?'':connectionReason(r)}
@@ -911,7 +931,7 @@ function courseButton(r){
  if(!r.lesson_count||(r.closed&&r.owner!==me.uid&&!r.course_progress?.length))return '';
  const n=r.course_progress?.[0]?.done;
  return '<div class="course-card"><small>'+r.lesson_count+' lessons'+(n!=null?' · '+n+' finished':'')+'</small>'+
- (n!=null?'<progress max="'+r.lesson_count+'" value="'+n+'"></progress>':'')+
+ (n!=null?'<progress aria-label="Lessons completed" max="'+r.lesson_count+'" value="'+n+'"></progress>':'')+
  btn('course',r.owner===me.uid?'Instructor overview':n==null?'Enroll and start':n===r.lesson_count?'Review course':'Continue course',r.id,'primary')+'</div>';
 }
 async function course(id,step){
@@ -919,13 +939,14 @@ async function course(id,step){
  const {lessons,done}=result,author=done==null;
  const header=author?'Instructor overview':done===lessons.length?'Course completed':done+' of '+lessons.length+' completed';
  const title=feedRows.find(r=>r.id===id)?.title;
- openEditor('<small>Academy / '+header+'</small>'+(title?'<h2>'+esc(title)+'</h2>':'')+
- (author?'<h2>'+result.enrolled+' enrolled · '+result.finished+' finished</h2>':'<progress max="'+lessons.length+'" value="'+done+'"></progress>')+
+ openEditor('<section class="course-reader"><small class="section-index">Academy / '+header+'</small>'+(title?'<h2>'+esc(title)+'</h2>':'')+
+ (done===lessons.length?'<p class="course-end">All '+done+' lessons complete. Open any lesson below to revisit the exercise.</p>':'')+
+ (author?'<h2>'+result.enrolled+' enrolled · '+result.finished+' finished</h2>':'<progress aria-label="Lessons completed" max="'+lessons.length+'" value="'+done+'"></progress>')+
  lessons.map((lesson,i)=>{
   const [title,...body]=lesson.split('\n');
-  return '<details class="lesson" '+(i===(author||done===lessons.length?0:done)?'open':'')+'><summary>'+(i+1)+'. '+esc(title)+(i<done?' ✓':'')+'</summary><p>'+esc(body.join('\n'))+'</p>'+
+  return '<details class="lesson" data-state="'+(author?'preview':i<done?'finished':i===done?'current':'upcoming')+'" '+(i===(author?0:done)?'open':'')+'><summary>'+(i+1)+'. '+esc(title)+(i<done?' ✓':i===done?' <span class="current-step">Current</span>':'')+'</summary><p>'+esc(body.join('\n'))+'</p>'+
   (i===done?form('lesson','<input type="hidden" name="step" value="'+i+'">',i+1===lessons.length?'Finish course':'Complete and continue',id):'')+'</details>';
- }).join(''));
+ }).join('')+'</section>');
  if(!author)await render();
 }
 function progress(r){
@@ -1182,7 +1203,7 @@ function drawChat(id,result,skip){
  directPage=skip;
  const draft=drafts.get('dm-'+id)||'';
  const {name,rows,disabled,blocked,waiting,request,intro,more}=result;
- openEditor('<div class="dm-head">'+avatar(name)+'<div><h2>'+esc(name)+'</h2><span id="dm-connection"></span></div></div>'+
+ openEditor('<small class="section-index">Direct message</small><div class="dm-head">'+avatar(name)+'<div><h2>'+esc(name)+'</h2><span id="dm-connection"></span></div></div>'+
  '<div class="row dm-nav">'+btn('dm','Latest',id)+'<span id="dm-older" '+(more?'':'hidden')+'>'+btn('dmOlder','Older',id)+'</span>'+(skip?btn('dmNewer','Newer',id):'')+'</div>'+
  '<div class="messages direct-log" role="log" aria-label="Conversation" data-peer="'+esc(id)+'" data-last="'+esc(rows.at(-1)?.id||'')+'">'+bubbles(result)+'</div>'+
  '<div id="dm-jump" hidden>'+btn('dm','New messages ↓',id)+'</div>'+
@@ -1223,21 +1244,21 @@ function empty(){
  if(hubs[section]&&(filters.track_type||filters.track_mode||filters.courses||filters.search))return '<article><h3>No matches</h3>'+btn('hubTab','Clear filters',filters.shelf||'')+'</article>';
  if(hubs[section]&&filters.shelf&&filters.shelf!=='mine')return '<article><h3>'+(filters.shelf==='activity'?hubs[section][3]:'Nothing saved yet')+'</h3><p>'+(filters.shelf==='activity'?hubs[section][5]:section==='Industry'?'Save suppliers to compare their capabilities and production terms here.':'Save a listing to find it here.')+'</p>'+btn('hubTab','Explore '+section)+'</article>';
  if(filters.compare)return '<article><h3>'+(filters.shortlist?'No shortlisted proposals':'No proposals yet')+'</h3>'+btn('tab','Back to marketplace','Marketplace')+'</article>';
- if(section==='Inbox'&&filters.direct)return '<article><h3>Direct messages</h3><p>Open a member profile to introduce yourself.</p>'+btn('tab','Find people','Network')+'</article>';
+ if(section==='Inbox'&&filters.direct)return '<article><h3>Direct messages</h3><p>Find an engineer and introduce yourself with a question about a shared tool or design.</p>'+btn('tab','Find people','Network')+'</article>';
  if(filters.following&&!filters.search)return '<article><h3>Build your feed</h3><p>Updates from people you follow will appear here.</p>'+btn('tab','Find people →','Network')+'</article>';
  if(filters.entryId)return section==='Inbox'?'<article>No responses match this view.</article>':'<article>Post no longer available.</article>';
- if(filters.projects)return '<article><h3>No projects here yet</h3><p>Selected proposals will appear here. Choose All projects to see all projects.</p></article>';
+ if(filters.projects)return '<article><h3>No projects here yet</h3><p>Selected proposals appear here for delivery and review. Choose All projects to include completed work.</p></article>';
  if(filters.search||filters.mine||filters.firms||filters.unit||filters.market_area||filters.category||filters.companyId||filters.stage||filters.specialty)return '<article><h3>No matching results</h3><p>Clear the filters or try another keyword.</p></article>';
  if(section==='Home'&&!offset)return '<article><small>Community</small><h3>Start a conversation</h3><p>Introduce your work or ask a technical question.</p>'+btn('create','Write a post →')+'</article>';
  if(section==='Marketplace'||section==='Companies'||section==='Profile'&&(!person||person===me.uid)){
    const company=section==='Companies',market=section==='Marketplace';
-   return '<article class="starter"><small>Get started</small><h3>'+(company?'Put your company on the map':market?'What do you need built?':'Add a public portfolio project')+'</h3><p>'+
-    (company?'Describe your specialty, capabilities and public website. Your page can appear on your listings.':market?'Start a design brief with a deliverable, constraints, timeline and acceptance criteria. You can also list a service or IP.':'Describe the problem, your contribution, tools and measurable result. Link a public repository or demo.')+'</p>'+
+   return '<article class="starter"><small>'+(company?'Company directory':market?'Design brief':'Public portfolio')+'</small><h3>'+(company?'Describe your engineering capabilities':market?'Define the acceptance test':'Add a public portfolio project')+'</h3><p>'+
+    (company?'List the design stages your team covers, supported tools and a public example of your work.':market?'For an RTL brief, specify the interface and clock constraints. Name the testbench and the result that counts as a pass. Omit confidential details.':'Include your contribution, tools and results. Only include designs and files you have permission to publish.')+'</p>'+
     btn(company?'companyEditor':'create',company?'Create company page':market?'Create listing':'Add project','','primary')+'</article>';
  }
  const prompts={
- Saved:['Keep track of opportunities','Save a course, job or supplier, then track your progress here.','Academy','Browse courses'],
- Inbox:['No conversations yet','Send a private response to a design brief to start a conversation.','Marketplace','Explore briefs'],
+ Saved:['Build your reference library','Save a testbench tutorial, shortlist a packaging supplier or keep a role for later.','Academy','Browse courses'],
+ Inbox:['No conversations yet','Reply to a design brief to discuss scope, test coverage and delivery with its author.','Marketplace','Explore briefs'],
  Profile:['No projects published','Technical projects will appear here.'],
  Companies:['No companies listed yet','Create a page to showcase your company’s capabilities.'],
  Academy:['No resources yet','Share a course or tutorial to help other members learn.'],
@@ -1275,7 +1296,7 @@ function card(r){
  const own=r.owner===me.uid;
  const label={Request:'Design brief',Academy:r.lesson_count?'Course':'Learning resource',Industry:'Supplier',Careers:'Job opening'}[r.kind]||r.kind;
  const linkLabel={Academy:'Start learning',Careers:'Apply externally',Industry:'Visit supplier',Portfolio:'Explore project'}[r.kind]||'View details';
- return `<article class="entry"><div class="by">${face(r.profiles)}<div>${r.companies?btn('companyPosts',r.companies.name,r.company)+(r.companies.reviewed_at?'<small>Company page reviewed</small>':''):btn('person',r.profiles.name,r.owner)}<time>${r.created_at?esc(stamp(r.created_at)):''}</time></div>${own?'':follow({...r.profiles,id:r.owner})}</div>
+ return `<article class="entry" data-kind="${esc(r.kind)}"><div class="by">${face(r.profiles)}<div>${r.companies?btn('companyPosts',r.companies.name,r.company)+(r.companies.reviewed_at?'<small>Company page reviewed</small>':''):btn('person',r.profiles.name,r.owner)}<time>${r.created_at?esc(stamp(r.created_at)):''}</time></div>${own?'':follow({...r.profiles,id:r.owner})}</div>
  ${r.reason?'<span class="match-reason">'+esc(r.reason)+'</span>':''}
  <small class="${r.kind==='Post'&&!r.closed?'post-kind':''}">${esc(label)} ${r.closed?' · Closed':''}</small><h3>${esc(r.title)}</h3>${hubDetails(r)}
  <p>${esc(r.details)}</p>${listingTerms(r)}${attachments(r)}${external(r.link,linkLabel)}${courseButton(r)}${circuitKey(r)}${reviewLink(r)}
@@ -1284,9 +1305,14 @@ function card(r){
  ${btn('comments','Comments · '+(r.discussion?.[0]?.count||0),r.id)}
  ${listingActions(r,own)} ${progress(r)}${reportButton(r)}</footer>${latestReply(r)}${quickComment(r)}</article>`;
 }
+function circuitSummary(row){
+ const engine=window.SageLogic,test=engine?.inspect(row);
+ if(!test)return '';
+ return '<div class="output-strip">'+engine.signature(test)+'<span>'+test.passed+'/'+test.rows.length+' passed</span></div>';
+}
 function privatePortfolio(portfolio,owner){
  if(!portfolio.items.length)return '<article><h3>'+(owner===me.uid?'Start a private design':'No projects shared with you')+'</h3><p>'+(owner===me.uid?'Build a circuit in Missions. Select reviewers in Silicon Passport.':'Only projects shared with your account appear here.')+'</p></article>';
- const cards=portfolio.items.slice(0,3).map(r=>'<article class="private-card"><small>Private · '+esc(r.projectName?r.title:'Portfolio')+'</small><h3>'+esc(r.projectName||r.title)+'</h3><span class="dna-id">'+esc(window.SageLogic.identity(r))+'</span>'+btn('repProject','Project and reviews',r.id)+'</article>');
+ const cards=portfolio.items.slice(0,3).map(r=>'<article class="private-card"><small>'+esc(r.projectName?r.title.replace(/^Chip DNA · /,''):'Portfolio')+'</small><h3>'+esc(r.projectName||r.title)+'</h3>'+circuitSummary(r)+'<span class="dna-id">'+esc(window.SageLogic.identity(r))+'</span>'+'<div class="circuit-open">'+(window.SageLogic.inspect(r)?btn('replayPrivate','Replay circuit',r.id):'')+btn('repProject','Reviews',r.id)+'</div></article>');
  if(portfolio.items.length>3)cards.push(btn('passport','View all in Silicon Passport',owner));
  return cards.join('');
 }
@@ -1315,12 +1341,13 @@ async function render(){
  if(section==='Network'&&!tour)action+=btn('repFind','Find by endorsed skill');
  if(section==='Marketplace')action+=btn('projects','My projects')+btn('tab','Companies','Companies');
  const home=section==='Home',title=p?p.name:filters.compare?'Compare proposals':filters.projects?'My projects':section;
- const heading=home?'':'<div class="section-head '+(profile?'profile-head cover-'+(covers.includes(p.cover)?p.cover:'wafer'):'')+'">'+(p?face(p):'')+'<div class="identity"><h1>'+esc(title)+'</h1><p>'+esc(profile?p.headline:sections[section])+'</p></div><div class="section-actions">'+action+'</div></div>';
+ const heading=home?'':'<div class="section-head '+(profile?'profile-head cover-'+(covers.includes(p.cover)?p.cover:'wafer'):'')+'">'+(p?face(p):workspaceMark(section))+'<div class="identity"><span class="section-index">'+sectionLabels[section]+'</span><h1>'+esc(title)+'</h1><p>'+esc(profile?p.headline:sections[section])+'</p></div><div class="section-actions">'+action+'</div></div>';
  const shelf=resourceShelf();
  visiblePeers=profile?[p]:section==='Network'?rows:[];
  const body=profile&&me.cohort?privatePortfolio(portfolio,owner):home?community(rows,spotlight):rows.map(profile?projectTile:card).join('')||(!shelf?empty():'');
+ view.setAttribute?.('data-area',section);
  view.innerHTML=(tour?guide():studyBar())+heading+
- (home?'<div class="stream home">'+feedIdentity()+'<div class="timeline">'+overview()+returnStrip()+feedTools():'')+
+ (home?'<div class="stream home">'+feedIdentity()+'<div class="timeline"><div class="stream-label">Engineering feed</div>'+overview()+returnStrip()+feedTools():'')+
  (p?professionalProfile(p,owner===me.uid,privateView&&!me.cohort?'<section class="circuit-shelf"><h2>Private circuits</h2>'+privatePortfolio(portfolio,owner)+'</section>':''):'')+
  searchBar()+(section==='Network'?networkTopics():'')+supplierSheet(rows)+'<div class="grid'+(profile?' project-gallery':'')+'">'+body+'</div>'+
  '<div class="row inbox-pages">'+(offset?btn('prev','← Previous'):'')+(more&&!filters.news?btn('next','Next →'):'')+'</div>'+
@@ -1356,6 +1383,11 @@ async function start(){
 }
 async function act(action,id,data){
  switch(action){
+ case 'replayPrivate':{
+  if(tour||!(me?.cohort||me?.privateCircuits))return;
+  const r=await api('reputation',{op:'project',id});
+  return chipExplorer.inspect({...r,kind:'Portfolio',profiles:{name:r.owner===me.uid?me.profile.name:'Project owner'}});
+ }
  case 'plans':case 'planAction':if(!tour)return planUI.handle(action,id);return;
  case 'intel':case 'intelApply':case 'intelHide':case 'intelRestore':case 'intelSave':case 'intelRole':case 'intelAnalyze':case 'intelBack':case 'intelPerson':case 'intelPost':
   if(!tour)return intelligenceUI.handle(action,id);

@@ -9,13 +9,13 @@ const chipExplorer=(()=>{
   const used=t.gates.filter((_,i)=>path.has('G'+(i+1))).length;
   return used+'/'+t.gates.length+' gates used · Depth '+depth;
  };
- const tag=x=>x.example?'':'<small class="dna-id">'+esc(engine.identity(x.row))+'</small>';
+ const tag=x=>x.example?'':'<small class="dna-id">'+esc(engine.identity(x.row)).replace(/(\d{4})-(\d\d)-(\d\d)/,'<time>$1‑$2‑$3</time>')+'</small>';
  let first,second,items=[],index=0,trace='',family='',page=0;
  function clear(){first=second=null;items=[];index=page=0;trace=family='';}
  const shell=html=>openEditor('<section class="dna">'+html+'</section>');
  const option=(v,label,current)=>'<option value="'+v+'"'+(v===current?' selected':'')+'>'+label+'</option>';
- const picker=()=>'<label>Architecture<select id="dna-family">'+option('','All logic families',family)+families.map(m=>option(m.key,m.title,family)).join('')+'</select></label>';
- const tile=(x,i,action)=>'<button class="dna-tile" type="button" data-action="'+action+'" data-id="'+i+'"><span>'+esc(x.row?.projectName||x.test.m.title)+tag(x)+'<small>'+(x.row?.projectName?esc(x.test.m.title)+' · ':'')+esc(author(x))+' · '+describe(x)+'</small></span>↗</button>';
+ const picker=()=>'<label>Logic family<select id="dna-family">'+option('','All logic families',family)+families.map(m=>option(m.key,m.title,family)).join('')+'</select></label>';
+ const tile=(x,i,action)=>'<button class="dna-tile" type="button" data-action="'+action+'" data-id="'+i+'"><span>'+esc(x.row?.projectName||x.test.m.title)+tag(x)+'<small>'+(x.row?.projectName?esc(x.test.m.title)+' · ':'')+esc(author(x))+' · '+describe(x)+'</small></span>'+engine.signature(x.test)+'<span aria-hidden="true">↗</span></button>';
  async function browse(key='',skip=0,mode='browse'){
   const compare=mode!=='browse';
   const r=await api('explorer',{key,skip});
@@ -27,9 +27,9 @@ const chipExplorer=(()=>{
   const members=items.map((x,i)=>tile(x,i,'dnaPick')).join('');
   items.push(...samples);
   const heading=compare?(mode==='pair'?'Complete the full adder':'Compare implementations'):'Chip DNA Explorer';
-  shell((compare?btn('dnaReturn','← Current circuit'):'<small>Digital logic lab · Beta</small>')+'<h2>'+heading+'</h2>'+(compare?'':'<p>Trace and compare five combinational logic exercises. Results cover binary inputs only. Timing, power and layout are outside this model.</p>')+
+  shell((compare?btn('dnaReturn','← Current circuit'):'<small>Digital logic lab · Beta</small>')+'<h2>'+heading+'</h2>'+(compare?'':'<p>Traces show output Y in binary input order. Compare logic only. Timing and power are outside this model.</p>')+
    (compare?'<p>'+esc(first.test.m.title)+' · '+esc(author(first))+'</p>':picker())+
-   ((me.cohort||me.privateCircuits)?'<h3>Your designs and shared projects</h3>':'<h3>Member designs</h3>')+(members||'<p>No matching designs on this page.</p>')+
+   ((me.cohort||me.privateCircuits)?'<h3>Private designs</h3>':'<h3>Member designs</h3>')+(members||'<p>No matching designs on this page.</p>')+
    (skip?btn('dnaPage','Previous',mode+'|'+key+'|'+(skip-12)):'')+(r.more?btn('dnaPage','Next',mode+'|'+key+'|'+(skip+12)):'')+
    '<h3>Reference circuits</h3>'+refs);
   for(const x of items)x.mode=mode;
