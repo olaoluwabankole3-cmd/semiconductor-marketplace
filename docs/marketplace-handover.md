@@ -1,7 +1,7 @@
 # Marketplace milestone files
 
-Staging pilot only. Keep SAGE_HANDOVER unset outside the isolated staging worker.
-Apply supabase/migrations/20261220163820_private_milestone_files.sql once before enabling SAGE_HANDOVER=true. The staging project already has this migration. Disable the flag to hide the feature and stop application uploads and downloads. This does not remove stored versions or revoke the underlying authenticated RPC.
+Enabled on the staging worker and the production SAGE deployment. Use only non-confidential pilot files.
+Apply supabase/migrations/20261220163820_private_milestone_files.sql once before enabling SAGE_HANDOVER=true. The staging and production projects already have this migration. Disable the flag to hide the feature and stop application uploads and downloads. This does not remove stored versions or revoke the underlying authenticated RPC.
 
 The selected designer can attach one UTF-8 engineering text file to each submission. The client and selected designer can retrieve each version, including requested revisions and completed work. The approval record tracks the milestone, not a signature on a file. Note-only submissions remain possible. Files are stored in the private database schema and follow proposal deletion. There is no public storage URL. Only non-confidential sample designs should be used. No malware scanning, end-to-end encryption or IP licensing service is provided. Treat downloaded code and constraints as untrusted.
 
