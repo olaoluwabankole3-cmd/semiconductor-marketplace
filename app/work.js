@@ -236,6 +236,7 @@ function accessFailure(signingOut){
  '</p>'+btn(signingOut?'logout':'retryStart',signingOut?'Retry sign-out':'Retry connection','','primary')+'</section>';
 }
 function gate(mode='login'){
+ window.identityJourney?.clear();
  commercialDrafts.clear();
  pendingSection=null;
  if(window.history?.state?.sageSection)history.replaceState(null,'');
@@ -247,13 +248,14 @@ function gate(mode='login'){
  stopInbox();visiblePeers=[];promptHidden=false;threadRows=[];feedRows=[];profileHistory=[];currentBrief=null;center={};discussionId=null;drafts.clear();replyDrafts.clear();document.title=baseTitle;
  mailWaits.clear();modal.close();$('#editor').innerHTML='';filters={};me=null;person=null;account.innerHTML=nav.innerHTML='';section='Home';offset=0;
  const register=mode==='register',recover=mode==='recover',legacy=mode==='activate',login=mode==='login';
+ const guided=register&&cohort&&window.identityJourney;
  const [heading,description,label]={
    register:['Join SAGE',cohort?'Use a single-use invitation from the founder.':invitedGoal==='Explore'?'Create your semiconductor network profile.':roleNotes[invitedGoal],'Create account'],
    recover:['Recover account',emailCodes?'Enter your sign-in details to choose a recovery method.':'Use your email or username and saved recovery code to choose a new password. You’ll get a replacement code.','Reset password'],
    activate:['Activate invitation','Use the email approved by the founder and a password of at least 12 characters.','Confirm by email'],
    login:['Sign in',supportRequested?'Sign in to open Help and privacy.':'Continue to your projects, reviews and network.','Sign in']
  }[mode];
- const identityInput=login?field('email','Email or username',254,3):legacy?field('email','Email',254,3,'','email'):field('username','Email or username',254,3);
+ const identityInput=login?field('email','Email or username',254,3):legacy?field('email','Email',254,3,'','email'):guided?field('username','Email address',254,3,'','email'):field('username','Email or username',254,3);
  const identity=identityInput.replace('<input ','<input autocapitalize="none" spellcheck="false" autocomplete="username" ');
  const method=emailCodes&&recover?'<label id="method-label" hidden>Recovery method<select id="recovery-method"><option value="email">8-digit email code</option><option value="private">Private recovery code</option></select></label>':'';
  const mailbox=emailCodes&&(register||recover)?'<div id="mail-check" hidden><p class="hint">'+(register?'Verify this address to join.':'Use your verified sign-in email.')+'</p>'+'<p class="hint">The code expires in 10 minutes.</p>'+btn('sendCode','Email me a code',mode)+'<p id="delivery" role="status" aria-atomic="true"></p><label>8-digit email code<input name="emailCode" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" disabled></label></div>':'';
@@ -282,6 +284,7 @@ function gate(mode='login'){
    input.autocomplete='off';input.spellcheck=false;input.autocapitalize='none';
  }
  if(emailCodes&&(register||recover))toggleEmailFields();
+ if(guided)window.identityJourney.registration();
  window.scrollTo(0,0);
 }
 function saveCode(result,name,rotated=false){
@@ -741,7 +744,9 @@ function circuitKey(r){
  return !tour&&typeof missionUI!=='undefined'?missionUI.proofButton(r):'';
 }
 function professionalProfile(p,own,privateCards=''){
- return '<section class="profile-intro">'+(p.discipline?'<strong>'+esc(p.discipline)+'</strong>':'')+
+ return '<section class="profile-intro">'+(p.handle?'<strong>@'+esc(p.handle)+'</strong>':'')+
+ (own&&me.cohort&&window.identityJourney?'<div class="setup-nudge">'+btn('setupEdit',p.handle?'Update your interests and identity':'Complete your SAGE identity →')+'</div>':'')+
+ (p.discipline?'<strong>'+esc(p.discipline)+'</strong>':'')+
  '<p>'+esc([p.location,p.availability].filter(Boolean).join(' · '))+'</p>'+(p.bio?'<p>'+esc(p.bio)+'</p>':'')+
  (own?'':connectionReason(p))+chips(p.skills||'')+external(p.website,'Personal website')+
  (!tour&&typeof missionUI!=='undefined'?me?.cohort?'<div class="cohort-tools">'+(own?labActions():btn('passport','Silicon Passport',person))+'</div>':(own?(me.privateCircuits?'<div class="cohort-tools">'+missionUI.actions()+'</div><details class="secondary-tools"><summary>Team and account tools</summary>'+btn('teamList','Shared projects')+btn('orgHub','Engineering teams')+btn('intel','SAGE Intelligence')+btn('plans','Plans & access')+btn('repHistory','Engineering reputation',me.uid)+'</details>':labActions()+btn('plans','Plans & access')):btn('passport','Silicon Passport',person)+btn('teamChoose','Invite to project',person))+(own&&me.privateCircuits?'':btn('repHistory','Engineering reputation',own?me.uid:person)):'')+'</section>'+
@@ -1475,6 +1480,7 @@ function privatePortfolio(portfolio,owner){
 async function render(){
  const profile=section==='Profile',owner=profile?(person||me.uid):null;
  const p=profile?(person?(await api('person',{id:person})).profile:me.profile):null;
+ if(p&&me.cohort&&window.identityJourney)p.handle=(await api('setup',{op:'handle',id:owner})).handle;
  if(profile&&!p){person=null;section='Network';filters={};notice('This member profile is unavailable.');return render();}
  const privateView=profile&&(me.cohort||me.privateCircuits);
  const [listing,portfolio]=await Promise.all([
@@ -1554,8 +1560,10 @@ let sharedMember=!tour&&typeof location!=='undefined'?new URLSearchParams(locati
 let supportRequested=!tour&&typeof location!=='undefined'&&new URLSearchParams(location.search).get('help')==='1';
 async function start(){
  if(signOutPending())return accessFailure(true);
+ if(window.identityJourney&&location.hostname==='cohort.sage-private-cohort-fteb.pages.dev'&&new URLSearchParams(location.search).get('preview')==='1')return window.identityJourney.preview();
  me=await api('state');cohort=me.cohort===true;
  account.innerHTML=tour?btn('updates','Activity')+btn('restart','Reset tour'):(me.admin?'<a href="/founder/">Founder dashboard</a>':'')+btn('help','Help')+btn('logout','Sign out');
+ if(!me.profile&&cohort&&window.identityJourney)return window.identityJourney.resume();
  if(!me.profile){document.title='Member profile · SAGE';view.innerHTML=onboarding();window.scrollTo(0,0);}
  else {
    if(window.history?.state?.sageSection)section=safeSection(history.state);
@@ -1571,6 +1579,11 @@ async function start(){
  if(supportRequested){supportRequested=false;await support();}
 }
 async function act(action,id,data){
+ switch(action){
+  case 'setupEdit':case 'setupGoal':case 'setupTopic':case 'setupNext':case 'setupRoute':
+  case 'setupBack':case 'setupDiscard':case 'setupPause':
+   return window.identityJourney.act(action,id,data);
+ }
  switch(action){
  case 'replayPrivate':{
   if(tour||!(me?.cohort||me?.privateCircuits))return;

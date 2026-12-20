@@ -169,6 +169,19 @@ module.exports = async (req,res) => {
       const result=await db('rpc/sage_study','POST',{op:b.op,payload});
       return result?ok(result):send(409,'Study unavailable. Enrollment may be closed or the link may have changed. Your SAGE account is unaffected.');
     }
+    if(cohort&&b.action==='setup'){
+      if(!['read','discard','draft','finish','handle'].includes(b.op))return send(400,'Choose a setup step.');
+      if(b.op==='handle'&&!c.uuid.test(b.id))return send(400,'Invalid profile.');
+      try{
+        const payload=b.op==='handle'?{id:b.id}:['draft','finish'].includes(b.op)?require('../lib/member-setup.cjs').clean(b.details||{},b.op==='finish'):{};
+        const result=await db('rpc/sage_member_setup','POST',{op:b.op,payload});
+        return ok(result||{});
+      }catch(err){
+        if(err.setup)return send(400,err.message);
+        if(err.status===409)return send(409,'That profile username is taken. Go back and choose another.');
+        throw err;
+      }
+    }
     if(b.action==='state'){
       const [company,me,admin,study]=await Promise.all([db("companies?id=eq."+uid),db('profiles?id=eq.'+uid),c.access(cfg,t,true),db('rpc/sage_study','POST',{op:'state',payload:{}}).catch(()=>null)]);
       return ok({uid,...(handover?{handover:true}:{}),...(privateCircuits?{privateCircuits:true}:{}),...(cohort?{cohort:true}:{}),company:company[0],profile:me[0],admin,study});
