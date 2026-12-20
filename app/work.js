@@ -1174,7 +1174,7 @@ function dmButton(id){
 function dmRow(r){
  return '<article class="conversation dm-row '+(r.fresh?'unread':'')+'"><div class="by">'+avatar(r.name)+'<div>'+
  btn('dm',r.name,r.id)+'<time>'+(r.fresh?'Unread · ':'')+esc(stamp(r.created_at))+'</time></div></div>'+
- '<p class="dm-text">'+(r.sent?'You · ':'')+esc(r.body)+'</p>'+btn('dm','Open messages →',r.id)+'</article>';
+ '<p class="dm-text">'+(r.sent?'You: ':'')+esc(r.body)+'</p></article>';
 }
 let directPage=0,watcher=null,connected=false;
 const chatLog=()=>modal.open?$('.direct-log'):null;
@@ -1281,14 +1281,14 @@ function drawChat(id,result,skip){
  directPage=skip;
  const draft=drafts.get('dm-'+id)||'';
  const {name,rows,disabled,blocked,waiting,request,intro,more}=result;
- openEditor('<small class="section-index">Direct message</small><div class="dm-head">'+avatar(name)+'<div><h2>'+esc(name)+'</h2><span id="dm-connection"></span></div></div>'+
+ openEditor('<div class="dm-head">'+avatar(name)+'<div><h2>'+esc(name)+'</h2><span id="dm-connection"></span></div>'+
+ '<details class="dm-menu"><summary aria-label="Conversation options">•••</summary><div>'+btn(blocked?'dmUnblock':'dmBlock',blocked?'Unblock':'Block',id)+(tour?'':btn('dmReport','Report abuse',id))+'</div></details></div>'+
  '<div class="row dm-nav">'+btn('dm','Latest',id)+'<span id="dm-older" '+(more?'':'hidden')+'>'+btn('dmOlder','Older',id)+'</span>'+(skip?btn('dmNewer','Newer',id):'')+'</div>'+
  '<div class="messages direct-log" role="log" aria-label="Conversation" data-peer="'+esc(id)+'" data-last="'+esc(rows.at(-1)?.id||'')+'">'+bubbles(result)+'</div>'+
  '<div id="dm-jump" hidden>'+btn('dm','New messages ↓',id)+'</div>'+
  (disabled?'<p>Direct messaging is unavailable.</p>':waiting?'<p>Introduction sent. You can continue when they reply.</p>':skip?'':(
  (intro?'<p>Send one introduction. Wait for a reply before sending more.</p>'+(introTopic(id)&&!draft?btn('suggestIntro','Draft a question about '+introTopic(id),id,'intro-topic'):''):request?'<p>Reply to allow further messages. You can block this member at any time.</p>':'')+
- form('dmSend',field('message',intro?'Introduction':'Message',1200,1,draft,'area'),intro?'Send introduction':'Send message',id)))+
- '<div class="row dm-actions">'+btn(blocked?'dmUnblock':'dmBlock',blocked?'Unblock':'Block',id)+(tour?'':btn('dmReport','Report abuse',id))+'</div>');
+ form('dmSend','<textarea rows="1" name="message" aria-label="'+(intro?'Introduction':'Message')+'" placeholder="'+(intro?'Introduce yourself…':'Write a message…')+'" maxlength="1200" required>'+esc(draft)+'</textarea>',intro?'Send introduction':'Send',id))));
  connectionLabel();
  const list=$('.direct-log');list.scrollTop=list.scrollHeight;
 }

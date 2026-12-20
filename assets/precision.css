@@ -439,3 +439,44 @@ body #mail-check .otp-track input[name=emailCode]{position:absolute;inset:0;opac
 @media(prefers-reduced-motion:no-preference){
  #view .code-step #mail-check{animation:access-in .26s ease-out}
 }
+
+/* Direct conversations */
+#view[data-area="Inbox"] .section-head :is(.section-index,.identity p,svg){display:none}
+#view .dm-row{position:relative;display:block}
+#view .dm-row .by button::after{content:"";position:absolute;inset:0}
+#view .dm-row .dm-text{margin:0 0 0 52px;-webkit-line-clamp:1}
+#view .dm-row:hover{background:var(--mist)}
+dialog[open]:has(.dm-head){padding:0 18px 12px;background:white;position:fixed;overflow:auto}
+dialog:has(.dm-head) .sheet-bar{position:absolute;right:14px;top:12px;min-height:0;background:none}
+dialog:has(.dm-head) .sheet-bar::before{display:none}
+dialog:has(.dm-head) #dismiss{width:44px;height:44px;background:none;padding:0}
+#editor:has(.dm-head){display:flex;flex-direction:column;height:min(76dvh,680px);gap:0}
+#editor .dm-head{padding:12px 48px 12px 0;gap:10px}
+#editor .dm-head h2{font-size:17px;overflow-wrap:anywhere}
+.dm-menu{margin-left:auto;position:relative}
+.dm-menu summary{display:grid;place-items:center;cursor:pointer;width:44px;height:44px;list-style:none}
+.dm-menu summary::-webkit-details-marker{display:none}
+.dm-menu>div{position:absolute;right:0;z-index:3;background:white;box-shadow:0 4px 20px #20232120;border-radius:12px;padding:6px;width:160px}
+.dm-menu button{display:block;width:100%;text-align:left;min-height:44px}
+#editor .dm-nav:has(#dm-older[hidden]:last-child){display:none}
+#editor .direct-log.messages{display:flex;flex-direction:column;flex:1;min-height:0;max-height:none;overflow:auto;background:white;padding:20px 0;gap:12px;margin:0}
+#editor .direct-log.messages .bubble{flex:none;margin:0 auto 0 0;border:none;background:var(--mist);border-radius:18px 18px 18px 4px;padding:10px 14px;max-width:84%}
+#editor .direct-log.messages .mine{margin:0 0 0 auto;border-radius:18px 18px 4px 18px;background:var(--charcoal)}
+#editor form[data-action="dmSend"]{display:flex;align-items:end;gap:6px;padding:4px;margin:0;background:var(--mist);border-radius:24px}
+#editor form[data-action="dmSend"] textarea{flex:1;min-width:0;min-height:44px;max-height:120px;field-sizing:content;resize:none;background:none;border:none;border-radius:20px;padding:11px 12px;margin:0;font:inherit;font-size:16px;line-height:22px}
+#editor form[data-action="dmSend"] button.primary{flex:none;width:auto;min-height:44px;margin:0;padding:0 16px;border-radius:22px}
+@media(max-width:700px){
+ body dialog[open]:has(.dm-head){inset:0;margin:0;height:100dvh;max-height:100dvh;border-radius:0;padding:env(safe-area-inset-top) 14px calc(12px + env(safe-area-inset-bottom));animation:none}
+ body.keyboard-open dialog[open]:has(.dm-head){top:var(--visible-top);height:var(--visible-height)}
+ dialog:has(.dm-head) .sheet-bar{top:calc(12px + env(safe-area-inset-top))}
+ #editor:has(.dm-head){height:100%}
+}
+#view[data-area="Inbox"] article.conversation.dm-row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:3px 12px;padding:14px 4px;border:0;border-bottom:1px solid var(--rule);border-radius:0;background:white;box-shadow:none}
+#view[data-area="Inbox"] .dm-row .by,#view[data-area="Inbox"] .dm-row .by>div{display:contents}
+#view[data-area="Inbox"] .dm-row .avatar{grid-row:1/3;align-self:center}
+#view[data-area="Inbox"] .dm-row .by button{grid-column:2;text-align:left;padding:0;min-height:24px;text-decoration:none;position:static}
+#view[data-area="Inbox"] .dm-row time{grid-column:3;grid-row:1;align-self:center;font-size:12px;pointer-events:none}
+#view[data-area="Inbox"] .dm-row .dm-text{grid-column:2/-1;margin:0;color:#555953}
+#view[data-area="Inbox"] .dm-row.unread .dm-text{color:var(--charcoal);font-weight:700}
+#view[data-area="Inbox"] article.conversation.dm-row:hover{background:var(--mist)}
+#editor .dm-head h2{margin:0}
