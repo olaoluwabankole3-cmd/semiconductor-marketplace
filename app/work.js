@@ -1528,7 +1528,7 @@ async function render(){
  const heading=home?'':'<div class="section-head '+(profile?'profile-head cover-'+(covers.includes(p.cover)?p.cover:'wafer'):'')+'">'+(p?face(p):workspaceMark(section))+'<div class="identity"><h1>'+esc(title)+'</h1>'+(profile?'<p>'+esc(p.headline)+'</p>':'')+'</div><div class="section-actions">'+action+'</div></div>';
  const shelf=resourceShelf();
  visiblePeers=profile?[p]:section==='Network'?rows:[];
- const body=profile&&me.cohort?privatePortfolio(portfolio,owner):home?community(rows,spotlight):rows.map(profile?projectTile:card).join('')||(!shelf?empty():'');
+ const body=profile&&me.cohort?privatePortfolio(portfolio,owner):home?(forYou()&&!tour?'<section class="edition" id="ed-home" hidden></section>':'')+community(rows,spotlight):rows.map(profile?projectTile:card).join('')||(!shelf?empty():'');
  view.setAttribute?.('data-area',section);
  view.innerHTML=(tour?guide():studyBar())+heading+
  (home?'<div class="stream home">'+feedIdentity(spotlight)+'<div class="timeline">'+(filters.explore?'':overview())+feedTools()+returnStrip():'')+
@@ -1537,6 +1537,7 @@ async function render(){
  '<div class="row inbox-pages">'+(offset?btn('prev','← Previous'):'')+(more&&!filters.news?btn('next','Next →'):'')+'</div>'+
  (p?'<div class="profile-records">'+timeline('Experience',owner===me.uid)+timeline('Education',owner===me.uid)+'</div>'+(profileHistory.length?'<p class="record-note">Experience and education are provided by the member.</p>':''):'')+
  (home?'</div>'+socialColumn(rows,spotlight)+'</div><details class="member-tools"><summary>My activity and suggestions</summary>'+sidebar(spotlight||{})+'</details>':'')+shelf;
+ if(home&&!tour&&view.querySelector?.('#ed-home'))void window.SageEditions?.mount(view.querySelector('#ed-home'),me.profile);
  if(home)void populateNews(view.querySelector?.('.wire'));
  syncNavigation();
  if(window.history?.pushState&&pendingSection===null){

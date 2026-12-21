@@ -63,6 +63,7 @@ module.exports = async (req,res) => {
       if(!link.startsWith('https://')||!URL.canParse(link)||new URL(link).username||new URL(link).password)throw Error('Invalid field');
       return link;
     }
+    if(b.action==='editorial')return await require('../lib/editorial.cjs').handle(req,res,cfg,b,false);
     if(b.action==='library'){
       if(!['nand','hdl','cocotb','openroad','chips','semi','riscv','arm','synopsys'].includes(b.id))return send(400,'Unknown resource.');
       if(b.status==='Remove')await db('reading_list?member=eq.'+uid+'&resource=eq.'+b.id,'DELETE');
