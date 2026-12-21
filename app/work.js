@@ -319,7 +319,7 @@ async function support(){
  (items.map(i=>`<article><small>${esc(i.topic)} · ${esc(i.status)}</small><p>${esc(i.message)}</p>${i.response?'<strong>Founder reply</strong><p>'+esc(i.response)+'</p>':''}</article>`).join('')||'<p>No requests yet.</p>'));
 }
 const covers=['wafer','die','engineering','fabrication','city'];
-const face=p=>p.photo?.startsWith('data:image/jpeg;base64,')?'<img loading="lazy" decoding="async" class="avatar" alt="" src="'+esc(p.photo)+'">':avatar(p.name);
+const face=p=>(p.photo?.startsWith('data:image/jpeg;base64,')?'<img loading="lazy" decoding="async" class="avatar" alt="" src="'+esc(p.photo)+'">':avatar(p.name));
 function follow(p){
  if(!p||p.id===me.uid)return '';
  return p.follows?.length?btn('unfollow','Unfollow',p.id):btn('follow','+ Follow',p.id);
@@ -389,12 +389,19 @@ function resourceShelf(){
    const status=center.library?.[key];
    const focus={arm:'CPU design & verification',synopsys:'EDA & semiconductor IP'};
    const sequence=section==='Academy'?'<span class="lesson-index">'+({nand:'01',hdl:'02',cocotb:'03',openroad:'04'}[key]||'')+'</span>':'';
-   return '<article>'+sequence+'<small>'+(home?area+' · ':'')+(section==='Careers'?focus[key]||topic:topic)+'</small><h3>'+title+'</h3><p>'+note+'</p>'+external(url,source)+
+   return '<article class="resource-line">'+sequence+'<small>'+(home?area+' · ':'')+(section==='Careers'?focus[key]||topic:topic)+'</small><h3>'+title+'</h3><details><summary>Overview</summary><p>'+note+'</p></details>'+external(url,source)+
    (status?'<form class="progress" data-action="library" data-id="'+key+'"><select name="status" aria-label="Progress for '+title+'">'+['Saved','In progress','Done','Remove'].map(s=>'<option '+(s===status?'selected':'')+'>'+s+'</option>').join('')+'</select><button>Update</button></form>':btn('bookmark','Save resource +',key))+'</article>';
  }).join('')+'</div></section>';
 }
 // Labels remain visible alongside the icons. Paths are fixed artwork.
 const marks={
+ Photo:'M3 4h18v16H3zM3 16l5-5 4 4 4-5 5 6M16 8h.1',
+ Code:'M8 6l-6 6 6 6M16 6l6 6-6 6M14 3l-4 18',
+ Ask:'M3 3h18v15H9l-6 4ZM9 8a3 3 0 1 1 4 3l-1 1m0 3h.01',
+ Like:'M8 10l4-7q4 0 2 6h6q2 0 1 4l-2 7H8zM3 10h5v10H3z',
+ Comment:'M3 4h18v13H9l-6 4Z',
+ Repost:'M3 12V6h16m-4-4 4 4-4 4M21 12v6H5m4-4-4 4 4 4',
+ Chip:'M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3',
  Home:'M3 10 12 3l9 7v10H15v-7H9v7H3Z',
  Network:'M15 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M3 21a8 7 0 0 1 16 0M18 5q5 3 0 6M20 15q3 2 2 5',
  Inbox:'M3 5h18v14H3zM3 6l9 7 9-7',
@@ -413,14 +420,14 @@ const icon=key=>'<svg class="mobile-mark" aria-hidden="true" width="22" height="
 const badge=n=>n?'<span class="phone-badge" aria-hidden="true">'+(n>99?'99+':Number(n))+'</span>':'';
 function navContent(key,count){
  const unread=key==='Inbox'?count:0;
- return icon(key)+'<span class="full-label">'+key+(unread?' · '+Number(unread):'')+'</span><span class="phone-only">'+key+'</span>'+badge(unread);
+ const label=key==='More'?'Explore':key==='Careers'?'Jobs':key;return icon(key)+'<span class="full-label">'+label+(unread?' · '+Number(unread):'')+'</span><span class="phone-only">'+(key==='Profile'?'Me':label)+'</span>'+badge(unread);
 }
 function navigation(key,count){
  return '<button type="button" class="'+(key==='More'?'all-menu':key===section?'active':'')+'" data-action="'+(key==='More'?'menu':'tab')+'" data-id="'+key+'"'+
- (key==='Inbox'&&count?' aria-label="Inbox · '+Number(count)+' unread"':'')+'>'+navContent(key,count)+'</button>';
+ (key==='Inbox'?' aria-label="Inbox'+(count?' · '+Number(count)+' unread':'')+'"':'')+'>'+navContent(key,count)+'</button>';
 }
 function phoneAccount(count){
- return '<button type="button" class="phone-only bell" data-action="updates" aria-label="Notifications'+(count?', '+count+' unread':'')+'">'+icon('Activity')+badge(count)+'</button>'+
+ return '<button class="global-find" type="button" data-action="findAll" aria-label="Search SAGE">'+icon('Search')+'<span>Search SAGE</span></button><button type="button" class="phone-only bell" data-action="updates" aria-label="Notifications'+(count?', '+count+' unread':'')+'">'+icon('Activity')+badge(count)+'</button>'+
  '<button type="button" class="phone-only profile-key" data-action="account" aria-label="Account menu">'+face(me.profile)+'</button>';
 }
 function unreadSummary(info){
@@ -508,7 +515,7 @@ function activityPanel(unreadOnly=false){
  const incoming=threads.filter(show).map(t=>line(t,'thread',activityLabel(t),t.activity_at)).join('');
  const labels={Review:'Reviewed your project',Endorsement:'Endorsed a project skill',Like:'Liked your post',Helpful:'Found your post helpful',Insightful:'Found your post insightful',Celebrate:'Celebrated your post',Reply:'Replied to your comment',Repost:'Reposted your post',Comment:'Commented on your post'};
  const social=groupActivity(events.filter(show)).map(e=>line(e,['Review','Endorsement'].includes(e.kind)?'repProject':e.kind==='Repost'?'openRepost':'openDiscussion',labels[e.kind]||'Reacted to your post',e.at_time)).join('');
- openEditor('<small>Member activity</small><h2>Notifications</h2><div class="feedtools">'+
+ openEditor('<h2>Notifications</h2><div class="feedtools">'+
  btn('activityFilter','Recent','all',unreadOnly?'':'selected')+btn('activityFilter','Unread','unread',unreadOnly?'selected':'')+
  btn('refreshActivity','Refresh',unreadOnly?'unread':'all')+'</div>'+
  (center.orgInvites?btn('orgHub','Team invitations · '+center.orgInvites,'','primary'):'')+
@@ -648,8 +655,12 @@ function attachments(r){
  }
  return result;
 }
+function postAction(action,label,id,mark,cls=''){
+ return '<button type="button" data-action="'+action+'" class="'+cls+'" data-id="'+esc(id)+'">'+icon(mark)+'<span>'+esc(label)+'</span></button>';
+}
 function reactions(r){
  const current=r.liked?.[0]?.reaction||(r.liked?.length?'Like':'');
+ if(r.kind==='Post')return postAction('chooseReaction',(current||'Like')+' · '+(r.appreciations?.[0]?.count||0),r.id,'Like',current?'reacted':'');
  return btn('chooseReaction',(current||'React')+' · '+(r.appreciations?.[0]?.count||0),r.id,current?'reacted':'');
 }
 function discussionRows(rows){
@@ -683,8 +694,8 @@ function forYou(){
 }
 function feedTools(){
  const active=filters.news?'news':filters.explore?'explore':filters.following?'following':filters.mine?'mine':filters.latest?'latest':forYou()?'all':'';
- const sections=[['all','For you'],['latest','Latest'],['following','Following'],...(tour||me?.cohort?[]:[['news','News']]),['explore','Explore']];
- return '<div class="feedtools discover-tabs">'+sections.map(([key,name])=>btn('feed',name,key,key===active?'selected':'')).join('')+'<button type="button" class="phone-only" data-action="searchToggle" aria-label="Search activity" aria-expanded="'+Boolean(filters.search||filters.companyId||filters.entryId)+'">'+icon('Search')+'</button></div>';
+ const sections=[['all','For you'],['following','Following'],['latest','Latest'],...(tour||me?.cohort?[]:[['news','News']]),['explore','People']];
+ return '<div class="feedtools discover-tabs" aria-label="Feed filters">'+sections.map(([key,name])=>btn('feed',name,key,key===active?'selected':'')).join('')+'<button type="button" class="phone-only" data-action="searchToggle" aria-label="Search activity" aria-expanded="'+Boolean(filters.search||filters.companyId||filters.entryId)+'">'+icon('Search')+'</button></div>';
 }
 const opportunities={Careers:'Job',Academy:'Learning',Industry:'Supplier',Service:'Service',Request:'Design brief',IP:'IP listing'};
 function discovery(data={},compact=false){
@@ -745,11 +756,11 @@ function circuitKey(r){
 }
 function professionalProfile(p,own,privateCards=''){
  return '<section class="profile-intro">'+(p.handle?'<strong>@'+esc(p.handle)+'</strong>':'')+
- (own&&!tour&&window.identityJourney?'<div class="setup-nudge">'+btn('setupEdit',p.handle?'Update your interests and identity':'Complete your SAGE identity →')+'</div>':'')+
+ (own&&!tour&&window.identityJourney?'<div class="setup-nudge">'+btn('setupEdit',p.handle?'Edit identity':'Complete identity →')+'</div>':'')+
  (p.discipline?'<strong>'+esc(p.discipline)+'</strong>':'')+
  '<p>'+esc([p.location,p.availability].filter(Boolean).join(' · '))+'</p>'+(p.bio?'<p>'+esc(p.bio)+'</p>':'')+
  (own?'':connectionReason(p))+chips(p.skills||'')+external(p.website,'Personal website')+
- (!tour&&typeof missionUI!=='undefined'?me?.cohort?'<div class="cohort-tools">'+(own?labActions():btn('passport','Silicon Passport',person))+'</div>':(own?(me.privateCircuits?'<div class="cohort-tools">'+missionUI.actions()+'</div><details class="secondary-tools"><summary>Team and account tools</summary>'+btn('teamList','Shared projects')+btn('orgHub','Engineering teams')+btn('intel','SAGE Intelligence')+btn('plans','Plans & access')+btn('repHistory','Engineering reputation',me.uid)+'</details>':labActions()+btn('plans','Plans & access')):btn('passport','Silicon Passport',person)+btn('teamChoose','Invite to project',person))+(own&&me.privateCircuits?'':btn('repHistory','Engineering reputation',own?me.uid:person)):'')+'</section>'+
+ (!tour&&typeof missionUI!=='undefined'?me?.cohort?'<details class="cohort-tools"><summary>Engineering tools</summary>'+(own?labActions():btn('passport','Silicon Passport',person))+'</details>':(own?(me.privateCircuits?'<div class="cohort-tools">'+missionUI.actions()+'</div><details class="secondary-tools"><summary>Team and account tools</summary>'+btn('teamList','Shared projects')+btn('orgHub','Engineering teams')+btn('intel','SAGE Intelligence')+btn('plans','Plans & access')+btn('repHistory','Engineering reputation',me.uid)+'</details>':labActions()+btn('plans','Plans & access')):btn('passport','Silicon Passport',person)+btn('teamChoose','Invite to project',person))+(own&&me.privateCircuits?'':btn('repHistory','Engineering reputation',own?me.uid:person)):'')+'</section>'+
  privateCards+'<div class="portfolio-title"><h2>'+(me?.cohort?'Private portfolio':'Technical portfolio')+'</h2>'+(own?btn('create',me.privateCircuits&&!me.cohort?'Add public project +':'Add project +','','primary'):'')+'</div>';
 }
 function projectForm(r={}){
@@ -984,7 +995,7 @@ function conversation(r){
  const name=sent?r.entries.profiles.name:r.profiles.name;
  const lastAuthor=latest?.created_at===r.activity_at?latest?.author:r.created_at===r.activity_at?r.sender:r.entries.owner;
  const unread=lastAuthor!==me.uid&&(!r.receipts?.length||Date.parse(r.receipts[0].seen)<Date.parse(r.activity_at));
- return `<article class="conversation ${unread?'unread':''}"><small>${drafts.has(r.id)?'Draft · ':''}${unread?"● Unread · ":""}${esc(stamp(r.activity_at))} · ${esc(stageLabel(r))}</small><h3>${esc(r.entries.title)}</h3>${amount(r)}${projectState(r)}
+ return `<article class="conversation ${unread?'unread':''}"><small>${drafts.has(r.id)?'Draft · ':''}${unread?"● Unread · ":""}${esc(stamp(r.activity_at))} · ${esc(stageLabel(r))}</small><h3>${esc(r.entries.title)}</h3><details class="thread-meta"><summary>Project details</summary>${amount(r)}${projectState(r)}</details>
  ${btn('person',name,sent?r.entries.owner:r.sender)}
  <p class="excerpt">${(latest?.author||r.sender)===me.uid?'You · ':''}${esc(latest?.body||r.message)}</p>
  <footer>${btn('thread','Open conversation →',r.id)}${sent&&!r.chosen?btn('withdraw','Withdraw',r.id):''}</footer></article>`;
@@ -1084,7 +1095,7 @@ function progress(r){
  if(r.lesson_count&&r.course_progress?.length)return '';
  const current=r.tracking?.[0]?.status;
  const steps=r.lesson_count||r.proposals?.length&&r.owner!==me.uid&&['Industry','Careers'].includes(r.kind)?[]:{Academy:['Learning','Completed'],Careers:['Applied','Interviewing'],Industry:['Contacted','Evaluating']}[r.kind]||[];
- if(!current)return btn('save','Save +',r.id);
+ if(!current)return r.kind==='Post'?postAction('save','Save',r.id,'Saved'):btn('save','Save +',r.id);
  return `<form data-action="track" data-id="${r.id}" class="progress"><select name="status" aria-label="My progress">${Array.from(new Set(['Saved',...steps,current,'Remove'])).map(v=>`<option value="${v==='Remove'?'':v}" ${current===v?'selected':''}>${v}</option>`).join('')}</select><button>Update</button></form>`;
 }
 function deliveryFiles(p){
@@ -1248,7 +1259,7 @@ function community(rows,spotlight){
  const recommendations=forYou()?'<div class="in-stream-suggestions">'+discovery(spotlight,true)+'</div>':'';
  const note=spotlight?.fallback?'<p>Showing the latest posts while suggestions are unavailable.</p>':'';
  const prompt=posts.length<3?promptPanel():'';
- return note+posts.slice(0,2).map(card).join('')+prompt+wire+recommendations+posts.slice(2).map(card).join('');
+ return note+(!posts.length&&!filters.news&&!tour&&forYou()?logicSample():'')+posts.slice(0,2).map(card).join('')+prompt+wire+recommendations+posts.slice(2).map(card).join('');
 }
 function dmButton(id){
  return id&&id!==me.uid?btn('dm','Message',id,'dm-button'):'';
@@ -1380,25 +1391,31 @@ function quickComment(r){
  return '<form class="pc-only feed-reply" data-action="feedReply" data-id="'+esc(r.id)+'">'+face(me.profile)+
  '<input name="message" autocomplete="off" aria-label="Comment on '+esc(r.title)+'" placeholder="Add a comment…" maxlength="600" required value="'+esc(replyDrafts.get(r.id))+'"><button>Post</button></form>';
 }
-function feedIdentity(){
+function feedIdentity(data){
  const p=me.profile;
  const topics=(p.skills||'').split(',').map(s=>s.trim()).filter(Boolean).slice(0,5);
- return '<aside class="pc-only identity-column"><button class="feed-profile" data-action="tab" data-id="Profile">'+face(p)+'<strong>'+esc(p.name)+'</strong><span>'+esc(p.headline)+'</span></button>'+
- '<section class="feed-links">'+btn('mine','My posts')+btn('tab','Saved posts','Saved')+labActions()+'</section>'+
+ return '<aside class="identity-column"><button class="feed-profile" data-action="tab" data-id="Profile">'+face(p)+'<strong>'+esc(p.name)+'</strong><span>'+esc(p.headline)+'</span><small>'+esc(p.location||'')+'</small></button>'+
+ '<section class="feed-links">'+(Number.isInteger(data?.following)?btn('feed','Following · '+data.following,'following'):'')+btn('mine','My posts')+btn('tab','Saved items','Saved')+'</section>'+
+ '<section class="work-links">'+['Marketplace','Academy','Companies','Industry'].map(k=>'<button data-action="tab" data-id="'+k+'">'+icon(k)+k+'</button>').join('')+(!tour?'<button data-action="dnaBrowse">'+icon('Chip')+'Chip DNA</button>':'')+'</section>'+
  (topics.length?'<section class="my-topics"><h2>My topics</h2>'+topics.map(t=>btn('topicSearch','# '+t,t.slice(0,64))).join('')+'</section>':'')+'</aside>';
 }
 function socialColumn(rows,data){
- const suggestions=filters.explore?[]:(data?.people||[]).slice(0,4);
+ const suggestions=filters.explore?[]:(data?.people||[]).slice(0,3);
  const chats=rows.filter(r=>r.discussion?.[0]?.count>0).sort((a,b)=>b.discussion[0].count-a.discussion[0].count).slice(0,3);
+ const picks=(data?.picks||[]).slice(0,3);
  return '<aside class="pc-only community-column">'+
+ (picks.length?'<section class="brief-list"><h2>On your radar</h2>'+picks.map(x=>'<button data-action="showPost" data-id="'+esc(x.id)+'"><small>'+esc(opportunities[x.kind]||x.kind)+'</small>'+esc(x.title)+'</button>').join('')+'</section>':'')+
  (suggestions.length?'<section><h2>People to follow</h2>'+suggestions.map(p=>'<div class="peer">'+face(p)+'<button class="peer-name" data-action="person" data-id="'+esc(p.id)+'"><strong>'+esc(p.name)+'</strong><span>'+esc(p.headline)+'</span>'+(p.reason?'<small class="peer-reason">'+esc(p.reason)+'</small>':'')+'</button>'+follow(p)+'</div>').join('')+btn('tab','More people →','Network')+'</section>':
  '<section><h2>Find your people</h2><p>Look for engineers by skill or specialty.</p>'+btn('tab','Explore the network →','Network')+'</section>')+
  (chats.length?'<section><h2>In conversation</h2>'+chats.map(r=>'<button class="conversation-link" data-action="comments" data-id="'+esc(r.id)+'">'+esc(r.title)+'<span>'+esc(r.profiles.name)+' · '+Number(r.discussion[0].count)+(Number(r.discussion[0].count)===1?' comment':' comments')+'</span></button>').join('')+'</section>':'')+
- '<section class="deep-links"><h2>Explore SAGE</h2>'+['Marketplace','Academy','Careers','Industry','Companies'].map(k=>'<button data-action="tab" data-id="'+k+'">'+icon(k)+k+'</button>').join('')+'</section></aside>';
+ '</aside>';
 }
 
+function logicSample(){
+ return '<section class="logic-sample"><div class="sample-board"><div><button data-action="logicInput" aria-pressed="true" data-id="A" aria-label="Toggle input A">A  1</button><button data-action="logicInput" aria-pressed="false" data-id="B" aria-label="Toggle input B">B  0</button></div><svg viewBox="0 0 240 108" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M0 26H88M0 82H88M173 54H240M61 9Q101 54 61 99"/><path fill="#aebe9f" d="M73 9Q143 9 173 54Q143 99 73 99Q113 54 73 9Z"/></svg><output aria-live="polite">Y = 1</output></div><div class="sample-caption"><div><h2>Try an XOR gate</h2><p>Tap A or B. The output lights up when they differ.</p></div>'+btn('dnaBrowse','Chip DNA ↗')+'</div></section>';
+}
 function overview(){
- return '<div class="feedhead"><h1>Feed</h1><button class="compose" aria-label="Share a post" type="button" data-action="create"><span class="original-compose">New post</span><span class="pc-only compose-prompt">'+face(me.profile)+'Share a question, project or insight…</span><b aria-hidden="true">＋</b></button><div class="pc-only compose-options">'+btn('composeExtra','Image','photo')+btn('composeExtra','Code','code')+btn('composeExtra','Question','question')+'</div></div>';
+ return '<div class="feedhead"><h1>Feed</h1><button class="compose" aria-label="Share a post" type="button" data-action="create"><span class="original-compose">New post</span><span class="pc-only compose-prompt">'+face(me.profile)+'Start a post</span><b aria-hidden="true">＋</b></button><div class="pc-only compose-options">'+[['photo','Photo'],['code','Code'],['question','Question']].map(([key,text])=>'<button data-action="composeExtra" data-id="'+key+'">'+icon(key==='question'?'Ask':text)+text+'</button>').join('')+'</div></div>';
 }
 function empty(){
  if(hubs[section]&&(filters.track_type||filters.track_mode||filters.courses||filters.search))return '<article><h3>No matches</h3>'+btn('hubTab','Clear filters',filters.shelf||'')+'</article>';
@@ -1410,7 +1427,7 @@ function empty(){
  if(filters.projects)return '<article><h3>No projects here yet</h3><p>Selected proposals appear here for delivery and review. Choose All projects to include completed work.</p></article>';
  if(filters.search||filters.mine||filters.firms||filters.unit||filters.market_area||filters.category||filters.companyId||filters.stage||filters.specialty)return '<article><h3>No matching results</h3><p>Clear the filters or try another keyword.</p></article>';
  if(section==='Home'&&!offset)return '<article><small>Community</small><h3>Start a conversation</h3><p>Introduce your work or ask a technical question.</p>'+btn('create','Write a post →')+'</article>';
- if(section==='Marketplace')return '<article class="starter"><h3>No listings yet</h3><p>Use Create listing to post a design brief, offer a service or share an IP core. Keep confidential details out of public listings.</p></article>';
+ if(section==='Marketplace')return '<article class="starter"><h3>No listings yet</h3><p>Share a brief, service or IP core. Keep confidential details private.</p></article>';
  if(section==='Companies'||section==='Profile'&&(!person||person===me.uid)){
    const company=section==='Companies';
    return '<article class="starter"><small>'+(company?'Company directory':'Public portfolio')+'</small><h3>'+(company?'Describe your engineering capabilities':'Add a public portfolio project')+'</h3><p>'+
@@ -1451,19 +1468,24 @@ function latestReply(r){
  if(section!=='Home'||!reply?.profiles)return '';
  return '<div class="latest-reply"><div class="by">'+face(reply.profiles)+'<b>'+esc(reply.profiles.name)+'</b></div><p>'+esc(reply.body)+'</p>'+btn('comments','View discussion →',r.id)+'</div>';
 }
+function entryText(text){
+ if(!text||text.length<=260)return '<p>'+esc(text)+'</p>';
+ const prefix=Array.from(text).slice(0,230).join('').replace(/\s+\S*$/,'');
+ return '<details class="read-entry"><summary><span>'+esc(prefix)+'…</span><b>Read more</b><strong>Show less</strong></summary><p>'+esc(text)+'</p></details>';
+}
 function card(r){
  if(['Network','Companies'].includes(section))return directory(r);
  if(section==='Inbox')return filters.compare?comparison(r):filters.direct?dmRow(r):conversation(r);
  const own=r.owner===me.uid;
  const label={Request:'Design brief',Academy:r.lesson_count?'Course':'Learning resource',Industry:'Supplier',Careers:'Job opening'}[r.kind]||r.kind;
  const linkLabel={Academy:'Start learning',Careers:'Apply externally',Industry:'Visit supplier',Portfolio:'Explore project'}[r.kind]||'View details';
- return `<article class="entry" data-kind="${esc(r.kind)}"><div class="by">${face(r.profiles)}<div>${r.companies?btn('companyPosts',r.companies.name,r.company)+(r.companies.reviewed_at?'<small>Company page reviewed</small>':''):btn('person',r.profiles.name,r.owner)}<time>${r.created_at?esc(stamp(r.created_at)):''}</time></div>${own?'':follow({...r.profiles,id:r.owner})}</div>
+ return `<article class="entry" data-kind="${esc(r.kind)}"><div class="by">${face(r.profiles)}<div>${r.companies?btn('companyPosts',r.companies.name,r.company)+(r.companies.reviewed_at?'<small>Company page reviewed</small>':''):btn('person',r.profiles.name,r.owner)}${r.kind==='Post'&&r.profiles.headline?'<span class="by-role">'+esc(r.profiles.headline)+'</span>':''}<time>${r.created_at?esc(stamp(r.created_at)):''}</time></div>${own?'':follow({...r.profiles,id:r.owner})}</div>
  ${r.reason?'<span class="match-reason">'+esc(r.reason)+'</span>':''}
  <small class="${r.kind==='Post'&&!r.closed?'post-kind':''}">${esc(label)} ${r.closed?' · Closed':''}</small><h3>${esc(r.title)}</h3>${hubDetails(r)}
- <p>${esc(r.details)}</p>${listingTerms(r)}${attachments(r)}${external(r.link,linkLabel)}${courseButton(r)}${circuitKey(r)}${reviewLink(r)}
+ ${entryText(r.details)}${listingTerms(r)}${attachments(r)}${external(r.link,linkLabel)}${courseButton(r)}${circuitKey(r)}${reviewLink(r)}
  <footer>${reactions(r)}
- ${r.kind==='Post'&&!own&&!r.repost_of&&!r.closed?btn('quotePost','Repost',r.id):''}
- ${btn('comments','Comments · '+(r.discussion?.[0]?.count||0),r.id)}
+ ${r.kind==='Post'&&!own&&!r.repost_of&&!r.closed?postAction('quotePost','Repost',r.id,'Repost'):''}
+ ${r.kind==='Post'?postAction('comments','Reply · '+(r.discussion?.[0]?.count||0),r.id,'Comment'):btn('comments','Comments · '+(r.discussion?.[0]?.count||0),r.id)}
  ${listingActions(r,own)} ${progress(r)}${reportButton(r)}</footer>${latestReply(r)}${quickComment(r)}</article>`;
 }
 function circuitSummary(row){
@@ -1491,27 +1513,27 @@ async function render(){
  const {rows,more,counts={},spotlight,background,brief}=listing;
  if(section==='Home'&&(forYou()||filters.explore))me.profile.privateTerms=spotlight?.keywords||[];
  currentBrief=brief||null;profileHistory=background||[];center=counts;feedRows=rows;showTools();
- const composeKey=section==='Home'?'<button type="button" class="dock-post" data-action="create" aria-label="New post">＋</button>':'';
- nav.innerHTML=['Home','Network','Inbox','Saved','Marketplace','Academy','Careers','Industry','Companies','Profile'].map(k=>(k==='Inbox'?composeKey:'')+navigation(k,counts.unread)).join('')+navigation('More');
+ const composeKey='<button type="button" class="quick-add" data-action="quickAdd" aria-label="Create a post, project or listing"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16" stroke="currentColor" stroke-width="2"/></svg><span>Post</span></button>';
+ nav.innerHTML=navigation('Home')+navigation('Network')+composeKey+'<button type="button" class="dock-alert" data-action="updates">'+icon('Activity')+'<span>Alerts</span>'+badge((counts.events||[]).filter(e=>e.fresh).length)+'</button>'+navigation('Careers')+navigation('Inbox',counts.unread)+navigation('More');
  let action='';
  if(profile&&owner===me.uid)action=btn('edit','Edit profile','','primary');
  else if(profile)action=follow(p)+dmButton(owner);
  else if(section==='Companies')action=btn('companyEditor',me.company?'Manage company':'Add company +','','primary');
- else if(options[section]&&!profile&&section!=='Home')action=btn('create',({Marketplace:'Create listing',Academy:'Publish course or resource',Careers:'Post role',Industry:'List supplier'})[section]+' +','','primary');
+ else if(options[section]&&!profile&&section!=='Home')action=btn('create',({Marketplace:'Create listing',Academy:'Publish',Careers:'Post role',Industry:'List supplier'})[section]+' +','','primary');
  if(profile&&!tour)action+=btn('shareProfile','Share profile',owner);
  if(section==='Companies'&&!tour)action+=btn('orgHub','Engineering teams');
- if(section==='Network'&&!tour)action+=btn('repFind','Find by endorsed skill');
- if(section==='Marketplace')action+=btn('projects','My projects')+btn('tab','Companies','Companies');
+ if(section==='Network'&&!tour)action+=btn('repFind','Endorsements');
+ if(section==='Marketplace')action+=btn('projects','My projects');
  const home=section==='Home',title=p?p.name:filters.compare?'Compare proposals':filters.projects?'My projects':section;
- const heading=home?'':'<div class="section-head '+(profile?'profile-head cover-'+(covers.includes(p.cover)?p.cover:'wafer'):'')+'">'+(p?face(p):workspaceMark(section))+'<div class="identity"><span class="section-index">'+sectionLabels[section]+'</span><h1>'+esc(title)+'</h1><p>'+esc(profile?p.headline:sections[section])+'</p></div><div class="section-actions">'+action+'</div></div>';
+ const heading=home?'':'<div class="section-head '+(profile?'profile-head cover-'+(covers.includes(p.cover)?p.cover:'wafer'):'')+'">'+(p?face(p):workspaceMark(section))+'<div class="identity"><h1>'+esc(title)+'</h1>'+(profile?'<p>'+esc(p.headline)+'</p>':'')+'</div><div class="section-actions">'+action+'</div></div>';
  const shelf=resourceShelf();
  visiblePeers=profile?[p]:section==='Network'?rows:[];
  const body=profile&&me.cohort?privatePortfolio(portfolio,owner):home?community(rows,spotlight):rows.map(profile?projectTile:card).join('')||(!shelf?empty():'');
  view.setAttribute?.('data-area',section);
  view.innerHTML=(tour?guide():studyBar())+heading+
- (home?'<div class="stream home">'+feedIdentity()+'<div class="timeline"><div class="stream-label">Engineering feed</div>'+overview()+returnStrip()+feedTools():'')+
+ (home?'<div class="stream home">'+feedIdentity(spotlight)+'<div class="timeline">'+(filters.explore?'':overview())+feedTools()+returnStrip():'')+
  (p?professionalProfile(p,owner===me.uid,privateView&&!me.cohort?'<section class="circuit-shelf"><h2>Private circuits</h2>'+privatePortfolio(portfolio,owner)+'</section>':''):'')+
- searchBar()+(section==='Network'?networkTopics():'')+supplierSheet(rows)+'<div class="grid'+(profile?' project-gallery':'')+'">'+body+'</div>'+
+ (section==='Inbox'&&!filters.direct&&!filters.compare?searchBar().replace('</div>','</div><details class="inbox-filter" '+(filters.stage||filters.turn?'open':'')+'><summary>Filter</summary>')+'</details>':searchBar())+(section==='Network'?networkTopics():'')+supplierSheet(rows)+'<div class="grid'+(profile?' project-gallery':'')+'">'+body+'</div>'+
  '<div class="row inbox-pages">'+(offset?btn('prev','← Previous'):'')+(more&&!filters.news?btn('next','Next →'):'')+'</div>'+
  (p?'<div class="profile-records">'+timeline('Experience',owner===me.uid)+timeline('Education',owner===me.uid)+'</div>'+(profileHistory.length?'<p class="record-note">Experience and education are provided by the member.</p>':''):'')+
  (home?'</div>'+socialColumn(rows,spotlight)+'</div><details class="member-tools"><summary>My activity and suggestions</summary>'+sidebar(spotlight||{})+'</details>':'')+shelf;
@@ -1536,8 +1558,8 @@ function syncNavigation(){
   if(b===active)b.setAttribute('aria-current','page');
   else b.removeAttribute('aria-current');
  }
- if(active===menu)menu.setAttribute('aria-label','More sections, viewing '+section);
- else menu?.removeAttribute('aria-label');
+ if(active===menu)menu.setAttribute('aria-label','Explore, viewing '+section);
+ else menu?.setAttribute('aria-label','Explore SAGE');
  nav.scrollLeft=Math.max(0,active.offsetLeft-nav.offsetLeft-24);
 }
 window.addEventListener('resize',syncNavigation);
@@ -1680,10 +1702,21 @@ async function act(action,id,data){
    input.focus();return;
  }
  case 'account':return openEditor('<div class="account-sheet"><div class="by">'+face(me.profile)+'<div><strong>'+esc(me.profile.name)+'</strong><p>'+esc(me.profile.headline)+'</p></div></div>'+
- btn('navigate','My profile','Profile')+btn('navigate','Saved items','Saved')+labActions()+
+ btn('navigate','My profile','Profile')+btn('navigate','Saved items','Saved')+'<details><summary>Engineering tools</summary>'+labActions()+'</details>'+
  (tour?btn('restart','Reset tour'):(me.admin?'<a href="/founder/">Founder dashboard ↗</a>':'')+btn('help','Help & privacy')+btn('logout','Sign out'))+'</div>');
- case 'menu':return openEditor('<small>SAGE / Explore</small><h2><span class="original-compose">Workspace</span><span class="pc-only">Explore SAGE</span></h2><div class="all-sections">'+labActions()+
- ['Marketplace','Academy','Careers','Industry','Companies','Saved','Home','Network','Inbox','Profile'].map(k=>'<button type="button" data-action="navigate" data-id="'+k+'" class="'+(k===section?'active':'')+'">'+icon(k)+k+'</button>').join('')+'</div>');
+ case 'logicInput':{
+  const panel=view.querySelector('.logic-sample'),key=panel.querySelector('[data-id="'+id+'"]');
+  key.setAttribute('aria-pressed',key.getAttribute('aria-pressed')==='true'?'false':'true');
+  key.textContent=id+'  '+(key.getAttribute('aria-pressed')==='true'?1:0);
+  const on=panel.querySelectorAll('[aria-pressed=true]').length===1;
+  panel.querySelector('output').textContent='Y = '+Number(on);return;
+ }
+ case 'findAll':return openEditor('<h2>Search SAGE</h2>'+form('findResults','<input type="search" aria-label="Search SAGE" name="term" required maxlength="64" placeholder="Search by keyword">'+choice('area','Search in',[['Home','Posts'],['Network','People'],['Marketplace','Marketplace'],['Academy','Academy'],['Careers','Jobs']],'Home'),'Search'));
+ case 'findResults':modal.close();section=data.area;filters={search:data.term.trim()};offset=0;person=null;break;
+ case 'quickAdd':return openEditor('<h2>Create</h2><div class="app-create">'+[['Home','Post'],['Profile','Project'],['Marketplace','Marketplace listing']].map(([k,label])=>'<button data-action="makeNew" data-id="'+k+'">'+icon(k)+label+'</button>').join('')+'</div>');
+ case 'makeNew':modal.close();if(section!==id||person||Object.keys(filters).length)await act('tab',id);return act('create');
+ case 'menu':return openEditor('<section class="app-discover"><h2>Explore SAGE</h2>'+(tour?'':'<button class="explore-lab" data-action="dnaBrowse">Chip DNA <span>Explore circuits ↗</span></button>')+'<div class="all-sections">'+
+ ['Network','Marketplace','Academy','Careers','Companies','Industry','Saved','Profile','Inbox','Home'].map(k=>'<button type="button" data-action="navigate" data-id="'+k+'">'+icon(k)+k+'</button>').join('')+'</div><div class="app-extra">'+labActions()+'</div></section>');
  case 'searchToggle':{
    const form=$('.stream form[role=search]'),toggle=$('[data-action=searchToggle]');
    const visible=form.classList.toggle('expanded');
@@ -1876,7 +1909,13 @@ async function act(action,id,data){
    await api('stage',{id,stage:bid.stage==='New'?'Shortlisted':'New'});break;
  }
  case 'projectFilter':filters={projects:true,turn:data.turn};offset=0;break;
- case 'create':if(section==='Marketplace')return createListing();if(section==='Profile')return projectForm();return openEditor(`<small>${section}</small><h2>${hubs[section]?.[4]||'Share with members'}</h2><p>${({Home:'Ask a question or share a milestone.',Marketplace:'Outline scope, deliverables, timeline and how success will be measured.',Profile:'Describe the challenge, your contribution, tools and outcome.',Academy:'Describe prerequisites and learning outcomes.',Careers:'Include location and requirements. Members can apply privately here.',Industry:'Describe capabilities, location and service constraints.'})[section]} Only share nonconfidential information.</p>`+
+ case 'create':
+ if(section==='Home')return openEditor('<section class="post-editor"><div class="by">'+face(me.profile)+'<div><strong>'+esc(me.profile.name)+'</strong><small>Visible to members</small></div></div>'+
+ form('publish','<input type="hidden" name="kind" value="Post">'+(me.company?choice('company','Publish as',[['no','My profile'],['yes',me.company.name]],'no'):'')+
+ '<input name="title" aria-label="Post title" placeholder="Give your post a title" minlength="4" maxlength="120" required>'+
+ '<textarea name="details" aria-label="Post content" placeholder="What are you working on?" rows="5" minlength="10" maxlength="1600" required></textarea>'+
+ postExtras()+(tour?'':'<details><summary>Add a link</summary>'+field('link','Resource URL',500,0,'','url')+'</details>')+'<small>Keep confidential work private.</small>','Post')+'</section>');
+ if(section==='Marketplace')return createListing();if(section==='Profile')return projectForm();return openEditor(`<small>${section}</small><h2>${hubs[section]?.[4]||'Share with members'}</h2><p>${({Home:'Ask a question or share a milestone.',Marketplace:'Outline scope, deliverables, timeline and how success will be measured.',Profile:'Describe the challenge, your contribution, tools and outcome.',Academy:'Describe prerequisites and learning outcomes.',Careers:'Include location and requirements. Members can apply privately here.',Industry:'Describe capabilities, location and service constraints.'})[section]} Only share nonconfidential information.</p>`+
  form('publish',`${me.company&&section!=='Profile'?`<label>Publish as<select name="company"><option value="no">My profile</option><option value="yes">${esc(me.company.name)}</option></select></label>`:''}<label>Type<select name="kind">${options[section].map(k=>`<option>${k}</option>`).join('')}</select></label>`+field('title','Title',120,4)+hubFields()+field('details','Details (10 characters minimum)',1600,10,'','area')+(section==='Home'?postExtras():'')+(section==='Academy'?'<p>For a course, write each lesson title on its own line followed by its text. Separate lessons with --- on a line by itself. Leave blank to share a resource.</p>'+field('lessons','Course content · up to ten lessons',16000,0,'','area'):'')+(tour?'':field('link','Resource or application link (optional)',500,0,'','url')),'Publish'));
  case 'responses':section='Inbox';filters={entryId:id};offset=0;break;
  case 'projects':section='Inbox';filters={projects:true};offset=0;break;

@@ -1,5 +1,5 @@
 // Isolated UI regression test. Serve repository assets only; no real network or credentials.
-const {chromium}=require('playwright-core'),bin=require('@sparticuz/chromium');
+const {chromium}=require('playwright-core'),bin=process.env.CHROMIUM_PATH?{args:[],executablePath:()=>process.env.CHROMIUM_PATH}:require('@sparticuz/chromium');
 const fs=require('node:fs'),assert=require('node:assert/strict');
 const origin='https://access.invalid';
 (async()=>{
@@ -20,6 +20,7 @@ const origin='https://access.invalid';
      if(data.emailCode!=='12345678')return route.fulfill({status:400,json:{message:'Check the code.'}});
      signed=true;return route.fulfill({json:{signedIn:true,recovery:'EXAMPLE ONLY',mailboxVerified:true}});
     }
+    if(data.action==='setup'&&signed&&['read','draft'].includes(data.op))return route.fulfill({json:{}});
     if(data.action==='state'&&signed)return route.fulfill({json:{uid:'test',profile:null,admin:false}});
     return route.fulfill({status:401,json:{emailCodes:true,message:data.action==='login'?'Check your details.':'Sign in to continue.'}});
    }
@@ -61,8 +62,12 @@ const origin='https://access.invalid';
    assert.ok(await page.isVisible('#access-password'));
    await page.fill('[name=emailCode]','12345678');await page.fill('[name=password]','a sample passphrase');await page.check('[name=accepted]');await click('form .primary');
    await page.waitForSelector('#recovery');await check('save');
-   await page.check('.access-save input');await click('form .primary');await page.waitForSelector('[name=skills]');await check('profile');
-   await click('[data-action=skill]');assert.ok(await page.inputValue('[name=skills]'));
+   await page.check('.access-save input');await click('form .primary');await page.waitForSelector('[data-journey="1"]');
+   await page.fill('[name=first]','Test');await page.fill('[name=last]','Member');await page.fill('[name=handle]','test_member');await click('form .primary');
+   await click('label:has(input[value="Verification engineer"])');await click('form .primary');
+   await click('[data-id=offer]');await click('form .primary');
+   await page.waitForSelector('[name=skills]');await check('profile');
+   await click('[data-action=setupTopic]');assert.ok(await page.inputValue('[name=skills]'));
    await go('/founder/index.html');await check('founder');
    console.log('ACCESS PASS',width,height);
   }finally{await page.close();}

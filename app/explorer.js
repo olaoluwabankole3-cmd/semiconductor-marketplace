@@ -27,9 +27,9 @@ const chipExplorer=(()=>{
   const members=items.map((x,i)=>tile(x,i,'dnaPick')).join('');
   items.push(...samples);
   const heading=compare?(mode==='pair'?'Complete the full adder':'Compare implementations'):'Chip DNA Explorer';
-  shell((compare?btn('dnaReturn','← Current circuit'):'<small>Digital logic lab · Beta</small>')+'<h2>'+heading+'</h2>'+(compare?'':'<p>Traces show output Y in binary input order. Compare logic only. Timing and power are outside this model.</p>')+
+  shell((compare?btn('dnaReturn','← Current circuit'):'<small>Digital logic lab · Beta</small>')+'<h2>'+heading+'</h2>'+(compare?'':'<p>Choose a circuit and switch its inputs to see what changes.</p><details><summary>How to read the traces</summary><p>Traces show output Y in binary input order. Compare logic only. Timing and power are outside this model.</p></details>')+
    (compare?'<p>'+esc(first.test.m.title)+' · '+esc(author(first))+'</p>':picker())+
-   ((me.cohort||me.privateCircuits)?'<h3>Private designs</h3>':'<h3>Member designs</h3>')+(members||'<p>No matching designs on this page.</p>')+
+   (members?((me.cohort||me.privateCircuits)?'<h3>Private designs</h3>':'<h3>Member designs</h3>')+members:'')+
    (skip?btn('dnaPage','Previous',mode+'|'+key+'|'+(skip-12)):'')+(r.more?btn('dnaPage','Next',mode+'|'+key+'|'+(skip+12)):'')+
    '<h3>Reference circuits</h3>'+refs);
   for(const x of items)x.mode=mode;
