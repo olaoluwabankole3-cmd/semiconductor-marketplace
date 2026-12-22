@@ -168,6 +168,7 @@ window.SageEditions=(()=>{
   };
   render();
   if(home)prepareMedia(root);
+  if(home&&!demo)window.SageSocial?.mount(list);
   if(!demo)observe(root);
  }
  let watcher;
@@ -244,6 +245,7 @@ window.SageEditions=(()=>{
    const rows=latest?[...feed].sort((a,b)=>Date.parse(b.release_at)-Date.parse(a.release_at)):rank(feed,profile.goal,profile.skills);
    reader(root,rows,false,Array.from(root.parentElement.children).filter(el=>el!==root),latest);
    root.hidden=false;
+   window.SageSocial?.focusEdition(root);
   }catch{
    if(root.isConnected&&root.classList.contains('edition')){
     root.hidden=false;root.textContent='Editorial feed unavailable.';

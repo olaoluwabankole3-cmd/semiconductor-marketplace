@@ -47,6 +47,7 @@
    for(const b of root.querySelectorAll('[data-kind]'))b.setAttribute('aria-pressed',String(b.dataset.kind===selected));
    if(!start)list.replaceChildren();
    list.insertAdjacentHTML('beforeend',rows.slice(start,limit).map(story).join('')||'<p>No fresh items in this section yet.</p>');
+   window.SageSocial?.mount(list);
    more.hidden=limit>=rows.length;
   }
   more.onclick=()=>{limit+=12;paint(limit-12)};
@@ -116,6 +117,7 @@
    slot.innerHTML='<div class="sp-byline"><button type="button" data-action="feed" data-id="news">SAGE Pulse ↗</button><span>'+encode(rows[index].kind)+'</span></div>'+story(rows[index]);
    slot.onclick=play;
    anchor.after(slot);
+   window.SageSocial?.mount(slot);
   });
  }
  window.SagePulse={mount,blend};

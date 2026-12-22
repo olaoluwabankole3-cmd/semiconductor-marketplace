@@ -63,6 +63,7 @@ module.exports = async (req,res) => {
       if(!link.startsWith('https://')||!URL.canParse(link)||new URL(link).username||new URL(link).password)throw Error('Invalid field');
       return link;
     }
+    if(b.action==='engage')return await require('../lib/engagement.cjs').engage(req,cfg,b,db,send,ok);
     if(b.action==='editorial')return await require('../lib/editorial.cjs').handle(req,res,cfg,b,false);
     if(b.action==='library'){
       if(!['nand','hdl','cocotb','openroad','chips','semi','riscv','arm','synopsys'].includes(b.id))return send(400,'Unknown resource.');
@@ -299,7 +300,7 @@ module.exports = async (req,res) => {
         params.set('liked.member','eq.'+uid);
         params.set('select','id,owner,kind,title,details,track_type,track_mode,track_place,track_note,market_area,guide_price,price_unit,lead_days,deliverables,license_terms,company,closed,review_hold,link,contribution,tooling,outcome,illustration,alt_text,snippet,repost_of,created_at,assigned,lesson_count,course_progress(done),proposals(id,chosen,stage),appreciations(count),liked:appreciations(member,reaction),discussion(count),profiles!entries_owner_fkey'+(following?'!inner':'')+'(name,photo,follows!follows_target_fkey'+(following?'!inner':'')+'(target)),companies!entries_company_fkey(name,reviewed_at),tracking'+(view==='Saved'?'!inner':'')+'(status)');
         if(view==='Home'){
-          params.set('select',params.get('select')+',preview:discussion(body,profiles(name))');
+          params.set('select',params.get('select')+',sage_share_stats,preview:discussion(body,profiles(name))');
           params.set('preview.order','created_at.desc,id.desc');
           params.set('preview.limit','1');
         }
@@ -378,7 +379,8 @@ module.exports = async (req,res) => {
     }
     if(!c.uuid.test(b.id))return send(400,'Invalid reference.');
     if(b.action==='repost'){
-      await db('entries','POST',{kind:'Post',title:'Reposted a discussion',details:c.field(b.message,600,10),repost_of:b.id});
+      const note=c.field(b.message??'',600);
+      await db('entries','POST',{kind:'Post',title:'Reposted a discussion',details:note.length>=10?note:[note,'Shared with the SAGE community.'].filter(Boolean).join('\n'),repost_of:b.id});
       return ok();
     }
     if(b.action==='react'){

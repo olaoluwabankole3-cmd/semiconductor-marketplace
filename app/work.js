@@ -655,11 +655,12 @@ function attachments(r){
  }
  return result;
 }
-function postAction(action,label,id,mark,cls=''){
- return '<button type="button" data-action="'+action+'" class="'+cls+'" data-id="'+esc(id)+'">'+icon(mark)+'<span>'+esc(label)+'</span></button>';
+function postAction(action,label,id,mark,cls='',pressed){
+ return '<button type="button"'+(pressed===undefined?'':' aria-pressed="'+pressed+'"')+' data-action="'+action+'" class="'+cls+'" data-id="'+esc(id)+'">'+icon(mark)+'<span>'+esc(label)+'</span></button>';
 }
 function reactions(r){
  const current=r.liked?.[0]?.reaction||(r.liked?.length?'Like':'');
+ if(r.kind==='Post'&&!tour)return '<div class="member-like">'+postAction('togglePostLike',(current||'Like')+' · '+(r.appreciations?.[0]?.count||0),r.id,'Like',current?'reacted':'',Boolean(current))+'<button type="button" data-action="chooseReaction" data-id="'+esc(r.id)+'" aria-label="More reactions">⌄</button></div>';
  if(r.kind==='Post')return postAction('chooseReaction',(current||'Like')+' · '+(r.appreciations?.[0]?.count||0),r.id,'Like',current?'reacted':'');
  return btn('chooseReaction',(current||'React')+' · '+(r.appreciations?.[0]?.count||0),r.id,current?'reacted':'');
 }
@@ -1207,6 +1208,7 @@ function paintNews(slot){
  const choices=filters.news?'<div class="news-topics">'+['',...new Set(wireCache.map(x=>x.topic))].map(t=>btn('newsTopic',t||'All',t,(topic||'')===t?'selected':'')).join('')+'</div>':'';
  slot.innerHTML='<div class="wire-label">Industry news</div>'+choices+items.slice(0,limit).map(({item,index,reason},i)=>story(item,index,i===0&&slot.dataset.posts==='0',reason,newsDiscussions.get(slot)?.get(item.url))).join('')+
  (!items.length?'<p>No recent headlines in this topic.</p>':'')+(limit<items.length?btn('feed','More industry headlines →','discussions','more-wire'):'');
+ if(!tour)window.SageSocial?.mount(slot);
 }
 function story(item,index,lead,reason,postId){
  const {source,title,topic,date,url}=item;
@@ -1471,6 +1473,13 @@ function latestReply(r){
  if(section!=='Home'||!reply?.profiles)return '';
  return '<div class="latest-reply"><div class="by">'+face(reply.profiles)+'<b>'+esc(reply.profiles.name)+'</b></div><p>'+esc(reply.body)+'</p>'+btn('comments','View discussion →',r.id)+'</div>';
 }
+function shareControl(r,own){
+ if(r.kind!=='Post'||r.closed||r.repost_of)return '';
+ const {total=0,shared=false}=r.sage_share_stats||{};
+ const count=total?' · '+total:'';
+ if(shared||own)return total?'<span class="share-count">'+icon('Repost')+(shared?'Reposted':'Reposts')+count+'</span>':'';
+ return postAction('quotePost','Repost'+count,r.id,'Repost');
+}
 function entryText(text){
  if(!text||text.length<=260)return '<p>'+esc(text)+'</p>';
  const prefix=Array.from(text).slice(0,230).join('').replace(/\s+\S*$/,'');
@@ -1487,9 +1496,8 @@ function card(r){
  <small class="${r.kind==='Post'&&!r.closed?'post-kind':''}">${esc(label)} ${r.closed?' · Closed':''}</small><h3>${esc(r.title)}</h3>${hubDetails(r)}
  ${entryText(r.details)}${listingTerms(r)}${attachments(r)}${external(r.link,linkLabel)}${courseButton(r)}${circuitKey(r)}${reviewLink(r)}
  <footer>${reactions(r)}
- ${r.kind==='Post'&&!own&&!r.repost_of&&!r.closed?postAction('quotePost','Repost',r.id,'Repost'):''}
- ${r.kind==='Post'?postAction('comments','Reply · '+(r.discussion?.[0]?.count||0),r.id,'Comment'):btn('comments','Comments · '+(r.discussion?.[0]?.count||0),r.id)}
- ${listingActions(r,own)} ${progress(r)}${reportButton(r)}</footer>${latestReply(r)}${quickComment(r)}</article>`;
+ ${r.kind==='Post'?postAction('comments','Comment · '+(r.discussion?.[0]?.count||0),r.id,'Comment'):btn('comments','Comments · '+(r.discussion?.[0]?.count||0),r.id)}
+ ${shareControl(r,own)} ${listingActions(r,own)} ${progress(r)}${reportButton(r)}</footer>${latestReply(r)}${quickComment(r)}</article>`;
 }
 function circuitSummary(row){
  const engine=window.SageLogic,test=engine?.inspect(row);
@@ -1801,9 +1809,9 @@ async function act(action,id,data){
  }
  case 'quotePost':{
    const r=feedRows.find(r=>r.id===id);
-   return openEditor('<h2>Repost with your thoughts</h2><blockquote class="original">'+esc(r.title)+'</blockquote>'+form('repost',field('message','Your perspective · at least 10 characters',600,10,'','area'),'Repost',id));
+   return openEditor('<h2>Repost with your thoughts</h2><blockquote class="original">'+esc(r.title)+'</blockquote>'+form('repost',field('message',tour?'Your perspective · at least 10 characters':'Add your thoughts (optional)',600,tour?10:0,'','area'),'Repost',id));
  }
- case 'repost':await api(action,{...data,id});modal.close();return act('tab','Home');
+ case 'repost':await api(action,{...data,id});modal.close();pendingConfirmation='Reposted to the member feed.';return act('feed','latest');
  case 'chooseReaction':{
    const row=feedRows.find(r=>r.id===id),current=row.liked?.[0]?.reaction||(row.liked?.length?'Like':'');
    return openEditor('<h2>React to this post</h2><div class="reaction-list">'+['Like','Insightful','Helpful','Celebrate'].map(v=>btn('react',v,id,v===current?'reacted':'')).join('')+'</div>'+(current?btn('removeReaction','Remove reaction',id):''));
@@ -2076,9 +2084,27 @@ modal.addEventListener?.('close',()=>{
  if($('#mail-password')?.isConnected){$('#editor').innerHTML='';clearTimeout(mailTick);}
  watcher?.refresh();
 });
+async function togglePostLike(button){
+ const row=feedRows.find(r=>r.id===button.dataset.id);
+ if(!row||button.disabled)return;
+ const liked=Boolean(row.liked?.length);
+ const controls=button.closest('.member-like').querySelectorAll('button');
+ controls.forEach(b=>b.disabled=true);
+ try{
+  await api(liked?'unlike':'like',{id:row.id});
+  if(!button.isConnected)return;
+  row.liked=liked?[]:[{reaction:'Like'}];
+  row.appreciations=[{count:Math.max(0,(row.appreciations?.[0]?.count||0)+(liked?-1:1))}];
+  button.classList.toggle('reacted',!liked);
+  button.setAttribute('aria-pressed',String(!liked));
+  button.querySelector('span').textContent='Like · '+row.appreciations[0].count;
+ }catch(err){if(button.isConnected)notice(err.message)}
+ finally{controls.forEach(b=>b.disabled=false)}
+}
 $('#dismiss').onclick=()=>modal.close();
 document.addEventListener('click',e=>{
  const b=e.target.closest('button[data-action]');
+ if(b?.dataset.action==='togglePostLike')return void togglePostLike(b);
  if(b)run(()=>act(b.dataset.action,b.dataset.id,b.dataset.action==='react'?{reaction:b.textContent}:undefined));
 });
 document.addEventListener('input',e=>{
