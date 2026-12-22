@@ -19,10 +19,10 @@
   const video=x.kind==='Video';
   const href=encode(x.url);
   const link='href="'+href+'" target="_blank" rel="noopener noreferrer"';
-  return '<article class="sp-story"><div class="sp-credit"><strong>'+encode(x.source)+'</strong><span>'+encode(x.topic)+' · '+date(x.date)+'</span></div>'+
+  return '<div role="article" class="sp-story"><div class="sp-credit"><strong>'+encode(x.source)+'</strong><span>'+encode(x.topic)+' · '+date(x.date)+'</span></div>'+
    '<h3><a '+link+'>'+encode(x.title)+'</a></h3>'+
    (video?'<div class="sp-screen"><button type="button" data-video="'+href.slice(-11)+'" aria-label="Play '+encode(x.title)+' via YouTube"><span>▶</span> Play via YouTube</button></div>':'')+
-   '<a class="sp-out" '+link+'>'+(video?'Open on YouTube':x.topic==='Preprint'?'Read preprint':x.kind==='Research'?'Explore research':'Read article')+' ↗</a></article>';
+   '<a class="sp-out" '+link+'>'+(video?'Open on YouTube':x.topic==='Preprint'?'Read preprint':x.kind==='Research'?'Explore research':'Read article')+' ↗</a></div>';
  }
  async function mount(root,compact=false){
   if(!root)return;
