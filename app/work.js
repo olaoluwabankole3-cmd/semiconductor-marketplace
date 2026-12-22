@@ -694,7 +694,7 @@ function forYou(){
 }
 function feedTools(){
  const active=filters.news?'news':filters.explore?'explore':filters.following?'following':filters.mine?'mine':filters.latest?'latest':forYou()?'all':'';
- const sections=[['all','For you'],['following','Following'],['latest','Latest'],...(tour||me?.cohort?[]:[['news','News']]),['explore','People']];
+ const sections=[['all','For you'],['following','Following'],['latest','Latest'],...(tour?[]:[['news',me?.cohort?'Pulse':'News']]),['explore','People']];
  return '<div class="feedtools discover-tabs" aria-label="Feed filters">'+sections.map(([key,name])=>btn('feed',name,key,key===active?'selected':'')).join('')+'<button type="button" class="phone-only" data-action="searchToggle" aria-label="Search activity" aria-expanded="'+Boolean(filters.search||filters.companyId||filters.entryId)+'">'+icon('Search')+'</button></div>';
 }
 const opportunities={Careers:'Job',Academy:'Learning',Industry:'Supplier',Service:'Service',Request:'Design brief',IP:'IP listing'};
@@ -1249,6 +1249,8 @@ function community(rows,spotlight){
    const back=filters.entryId?btn('feed','← Explore','explore'):filters.mine?'<h2>My posts</h2>':'';
    return back+(rows.map(card).join('')||empty());
  }
+ const pulse=!tour&&me?.cohort?'<section data-pulse aria-label="SAGE Pulse"></section>':'';
+ if(filters.news&&pulse)return pulse;
  const posts=filters.news?[]:rows.slice();
  // Lead the desktop For you page with a member conversation, preserving all other ranks.
  if(forYou()&&typeof window!=='undefined'&&window.matchMedia?.('(min-width:701px)').matches){
@@ -1259,7 +1261,7 @@ function community(rows,spotlight){
  const recommendations=forYou()?'<div class="in-stream-suggestions">'+discovery(spotlight,true)+'</div>':'';
  const note=spotlight?.fallback?'<p>Showing the latest posts while suggestions are unavailable.</p>':'';
  const prompt=posts.length<3?promptPanel():'';
- return note+(!posts.length&&!filters.news&&!tour&&forYou()?logicSample():'')+posts.slice(0,2).map(card).join('')+prompt+wire+recommendations+posts.slice(2).map(card).join('');
+ return note+(!posts.length&&!filters.news&&!tour&&forYou()?logicSample():'')+posts.slice(0,2).map(card).join('')+(forYou()?pulse:'')+prompt+wire+recommendations+posts.slice(2).map(card).join('');
 }
 function dmButton(id){
  return id&&id!==me.uid?btn('dm','Message',id,'dm-button'):'';
@@ -1581,6 +1583,7 @@ async function render(){
  if(stream&&window.SageEditions)void window.SageEditions.mount(stream,me.profile,Boolean(filters.latest)).then(()=>{
   if(stream.isConnected&&stream.querySelector('.ed-list'))continueHome(stream,rows,more);
  });
+ if(home&&me?.cohort&&!tour)void window.SagePulse?.mount(view.querySelector('[data-pulse]'),!filters.news);
  if(home)void populateNews(view.querySelector?.('.wire'));
  syncNavigation();
  if(window.history?.pushState&&pendingSection===null){

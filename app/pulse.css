@@ -1,0 +1,26 @@
+.sp-preview{background:#f2f5f1;margin:0;padding:0 12px 48px;font:15px system-ui;color:#202521}
+.sp-preview header,.sp-preview main{max-width:660px;margin:auto}
+.sp-preview header,.sage-pulse .sp-credit,.sage-pulse .sp-head,.sage-pulse .sp-tabs{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.sp-preview header{padding:22px 4px;font-size:13px}
+.sp-preview header a{color:inherit;font-weight:800;text-decoration:none;letter-spacing:.13em}
+.sage-pulse{box-sizing:border-box;background:white;color:#202521;border:1px solid #dce4db;border-radius:16px;overflow:hidden;min-width:0;font:15px/1.5 system-ui;text-align:left;margin-block:12px}
+.sage-pulse [hidden]{display:none!important}
+.sage-pulse .sp-head,.sage-pulse .sp-story,.sage-pulse p{padding:20px clamp(14px,4vw,26px);margin:0}
+.sage-pulse .sp-head h2{font:bold 23px/1.2 system-ui;letter-spacing:-.04em;margin:0;color:inherit}
+.sage-pulse em{font:italic 26px Georgia;color:#46614b}
+.sage-pulse .sp-head span,.sage-pulse .sp-credit span,.sage-pulse .sp-note{font-size:12px;color:#556457}
+.sage-pulse .sp-tabs{justify-content:flex-start;padding:0 12px 14px;gap:2px}
+.sage-pulse button{border:0;border-radius:24px;cursor:pointer;font:600 13px system-ui;background:transparent;color:inherit;padding:10px clamp(7px,2vw,16px);box-shadow:none;min-height:40px}
+.sage-pulse button:hover,.sage-pulse button[aria-pressed=true]{background:#dce8da;color:#202521}
+.sage-pulse .sp-story{padding:20px clamp(14px,4vw,26px)!important;border-top:1px solid #e3e9e2}
+.sage-pulse .sp-credit{display:flex!important;justify-content:space-between!important;font-size:14px}
+.sage-pulse .sp-story h3{margin:10px 0;font:600 clamp(18px,2vw,21px)/1.33 system-ui;letter-spacing:-.025em;overflow-wrap:anywhere}
+.sage-pulse a{color:inherit;text-decoration:none}
+.sage-pulse a:hover{text-decoration:underline}
+.sage-pulse .sp-out{color:#436148;font:600 13px system-ui}
+.sage-pulse .sp-more{display:block;margin:0 auto 12px}
+.sage-pulse .sp-screen{margin:16px 0 10px;width:100%;max-width:100%;grid-template-columns:minmax(0,1fr);aspect-ratio:16/9;min-height:202px;background:#202521;border-radius:12px;overflow:hidden;display:grid}
+.sage-pulse .sp-screen button{width:100%;height:100%;color:white;border-radius:0;background:radial-gradient(ellipse,#26382a 5%,transparent 80%),repeating-radial-gradient(circle at 95% 140%,#27332b 0 12px,#56705a 13px,#27332b 14px 18px);letter-spacing:.02em}
+.sage-pulse .sp-screen span{display:grid;place-items:center;margin:0 auto 12px;width:56px;height:56px;border-radius:50%;background:#dce8da;color:#202521;font-size:20px}
+.sage-pulse .sp-screen button:hover span{background:white}
+.sage-pulse iframe{display:block;width:100%;height:100%;border:0;min-width:0}
