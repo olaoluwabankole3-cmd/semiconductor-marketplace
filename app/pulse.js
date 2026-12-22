@@ -114,14 +114,10 @@
    slot.dataset.pulseSlot=index;
    slot.hidden=Boolean(list.querySelector('.ed-item[hidden]'));
    slot.innerHTML='<div class="sp-byline"><button type="button" data-action="feed" data-id="news">SAGE Pulse ↗</button><span>'+encode(rows[index].kind)+'</span></div>'+story(rows[index]);
-   slot.onclick=e=>{
-    if(e.target.closest('[data-action]')&&list.hasAttribute('data-home-preview'))location.href='/app/pulse';
-    else play(e);
-   };
+   slot.onclick=play;
    anchor.after(slot);
   });
  }
  window.SagePulse={mount,blend};
  mount(document.querySelector('[data-pulse-preview]'));
- blend(document.querySelector('[data-home-preview]'));
 })();

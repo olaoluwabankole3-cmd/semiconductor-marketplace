@@ -2,8 +2,9 @@ const {wire}=require('../lib/wire.cjs');
 module.exports=async(req,res)=>{
  if(req.method!=='GET')return res.status(405).end();
  if(req.query?.pulse==='1'){
-  const data=await require('../lib/pulse.cjs').pulse();
-  res.setHeader('Cache-Control','public, max-age=300, s-maxage=1800');
+  const data=await require('../lib/pulse.cjs').pulse(require('../lib/pulse-videos.json'));
+  res.setHeader('X-Content-Type-Options','nosniff');
+  res.setHeader('Cache-Control',data.items.length?'public, max-age=300, s-maxage=1800, stale-while-revalidate=3600':'public, max-age=30, s-maxage=60');
   return res.status(200).json(data);
  }
  const items=await wire();

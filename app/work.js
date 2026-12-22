@@ -694,7 +694,7 @@ function forYou(){
 }
 function feedTools(){
  const active=filters.news?'news':filters.explore?'explore':filters.following?'following':filters.mine?'mine':filters.latest?'latest':forYou()?'all':'';
- const sections=[['all','For you'],['following','Following'],['latest','Latest'],...(tour?[]:[['news',me?.cohort?'Pulse':'News']]),['explore','People']];
+ const sections=[['all','For you'],['following','Following'],['latest','Latest'],...(tour?[]:[['news','Pulse']]),['explore','People']];
  return '<div class="feedtools discover-tabs" aria-label="Feed filters">'+sections.map(([key,name])=>btn('feed',name,key,key===active?'selected':'')).join('')+'<button type="button" class="phone-only" data-action="searchToggle" aria-label="Search activity" aria-expanded="'+Boolean(filters.search||filters.companyId||filters.entryId)+'">'+icon('Search')+'</button></div>';
 }
 const opportunities={Careers:'Job',Academy:'Learning',Industry:'Supplier',Service:'Service',Request:'Design brief',IP:'IP listing'};
@@ -1206,7 +1206,7 @@ function paintNews(slot){
  const limit=filters.news?28:slot.dataset.posts==='0'?4:2;
  const choices=filters.news?'<div class="news-topics">'+['',...new Set(wireCache.map(x=>x.topic))].map(t=>btn('newsTopic',t||'All',t,(topic||'')===t?'selected':'')).join('')+'</div>':'';
  slot.innerHTML='<div class="wire-label">Industry news</div>'+choices+items.slice(0,limit).map(({item,index,reason},i)=>story(item,index,i===0&&slot.dataset.posts==='0',reason,newsDiscussions.get(slot)?.get(item.url))).join('')+
- (!items.length?'<p>No recent headlines in this topic.</p>':'')+(limit<items.length?btn('feed','More industry headlines →','news','more-wire'):'');
+ (!items.length?'<p>No recent headlines in this topic.</p>':'')+(limit<items.length?btn('feed','More industry headlines →','discussions','more-wire'):'');
 }
 function story(item,index,lead,reason,postId){
  const {source,title,topic,date,url}=item;
@@ -1249,15 +1249,15 @@ function community(rows,spotlight){
    const back=filters.entryId?btn('feed','← Explore','explore'):filters.mine?'<h2>My posts</h2>':'';
    return back+(rows.map(card).join('')||empty());
  }
- const pulse=!tour&&me?.cohort?'<section data-pulse aria-label="SAGE Pulse"></section>':'';
- if(filters.news&&pulse)return pulse;
+ const pulse=!tour?'<section data-pulse aria-label="SAGE Pulse"></section>':'';
+ if(filters.news&&pulse&&!filters.discussions)return pulse+(me?.cohort?'':btn('feed','Industry news discussions →','discussions','more-wire'));
  const posts=filters.news?[]:rows.slice();
  // Lead the desktop For you page with a member conversation, preserving all other ranks.
  if(forYou()&&typeof window!=='undefined'&&window.matchMedia?.('(min-width:701px)').matches){
    const lead=posts.findIndex(r=>r.kind==='Post'&&!r.closed);
    if(lead>0)posts.unshift(posts.splice(lead,1)[0]);
  }
- const wire=(tour||me?.cohort)?'':'<section class="wire" aria-label="Industry news" data-posts="'+posts.length+'"><p role="status">Loading industry headlines…</p></section>';
+ const wire=(tour||me?.cohort||forYou())?'':'<section class="wire" aria-label="Industry news" data-posts="'+posts.length+'"><p role="status">Loading industry headlines…</p></section>';
  const recommendations=forYou()?'<div class="in-stream-suggestions">'+discovery(spotlight,true)+'</div>':'';
  const note=spotlight?.fallback?'<p>Showing the latest posts while suggestions are unavailable.</p>':'';
  const prompt=posts.length<3?promptPanel():'';
@@ -1585,11 +1585,11 @@ async function render(){
  if(stream&&window.SageEditions)void window.SageEditions.mount(stream,me.profile,Boolean(filters.latest)).then(()=>{
   if(!stream.isConnected)return;
   const list=stream.querySelector('.ed-list');
-  const blend=me?.cohort&&forYou();
+  const blend=forYou();
   if(blend)void window.SagePulse?.blend(list||stream.parentElement);
   if(list||blend)continueHome(stream,rows,more);
  });
- if(home&&me?.cohort&&!tour&&filters.news)void window.SagePulse?.mount(view.querySelector('[data-pulse]'));
+ if(home&&!tour&&filters.news&&!filters.discussions)void window.SagePulse?.mount(view.querySelector('[data-pulse]'));
  if(home)void populateNews(view.querySelector?.('.wire'));
  syncNavigation();
  if(window.history?.pushState&&pendingSection===null){
@@ -1791,7 +1791,7 @@ async function act(action,id,data){
    await api('library',{id,status:action==='bookmark'?'Saved':data.status});
    await render();window.scrollTo(0,y);return;
  }
- case 'feed':filters=id==='explore'?{explore:true}:id==='latest'?{latest:true}:id==='news'?{news:true}:id==='following'?{following:true}:id==='mine'?{mine:true}:{};offset=0;break;
+ case 'feed':filters=id==='explore'?{explore:true}:id==='latest'?{latest:true}:id==='news'?{news:true}:id==='discussions'?{news:true,discussions:true}:id==='following'?{following:true}:id==='mine'?{mine:true}:{};offset=0;break;
  case 'showPost':filters={entryId:id};section='Home';offset=0;break;
  case 'pipeline':filters={...filters,stage:data.stage};offset=0;break;
  case 'clearAttachment':{

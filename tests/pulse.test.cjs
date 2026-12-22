@@ -46,3 +46,16 @@ test('Pulse preserves posts and inserts unique cards as Home grows',async()=>{
  assert.deepEqual(list.children.filter(x=>!x.dataset).slice(0,6),original);
  assert.equal(new Set(list.children.filter(x=>x.dataset).map(x=>x.innerHTML)).size,4);
 });
+test('production Pulse uses only public video links for outage fallback and isolates embeds',()=>{
+ const clips=require('../lib/pulse-videos.json').items;
+ assert.ok(clips.length>0);
+ for(const clip of clips){
+  assert.equal(clip.kind,'Video');
+  assert.match(clip.url,/^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}$/);
+  assert.ok(sources.some(([name,,kind])=>kind==='Video'&&name===clip.source));
+ }
+ for(const rule of require('../vercel.json').headers){
+  const policy=rule.headers.find(x=>x.key==='Content-Security-Policy').value;
+  assert.equal(policy.includes('frame-src https://www.youtube-nocookie.com'),rule.source==='/app(.*)');
+ }
+});

@@ -1,0 +1,124 @@
+{
+  "items": [
+    {
+      "title": "AMP PBC advances frontier AI research with AMD Instinct™ GPUs",
+      "source": "AMD",
+      "kind": "Video",
+      "url": "https://www.youtube.com/watch?v=BLUlkNXI2Qs",
+      "date": "2026-12-17T22:40:07.000Z",
+      "topic": "YouTube"
+    },
+    {
+      "title": "Micron's $25 Billion Advanced Packaging Site in Marcy, New York",
+      "source": "Micron Technology",
+      "kind": "Video",
+      "url": "https://www.youtube.com/watch?v=F8-UG1c77hQ",
+      "date": "2026-12-17T13:38:42.000Z",
+      "topic": "YouTube"
+    },
+    {
+      "title": "How to use a DC/DC buck converter to generate AC voltage for PDLC smart glass displays",
+      "source": "Texas Instruments",
+      "kind": "Video",
+      "url": "https://www.youtube.com/watch?v=2HA0hFsOY3I",
+      "date": "2026-12-14T20:38:12.000Z",
+      "topic": "YouTube"
+    },
+    {
+      "title": "Architecting Networks at Gigascale: Networking for the Million-GPU AI Factory",
+      "source": "NVIDIA",
+      "kind": "Video",
+      "url": "https://www.youtube.com/watch?v=7af1WflDD2U",
+      "date": "2026-12-09T22:18:23.000Z",
+      "topic": "YouTube"
+    },
+    {
+      "title": "ATA1462 CAN FD Transceivers With Signal Improvement Capability (SIC) - Five Things You Need to Know",
+      "source": "Microchip Technology",
+      "kind": "Video",
+      "url": "https://www.youtube.com/watch?v=fGtjTHnsdFQ",
+      "date": "2026-12-03T17:21:15.000Z",
+      "topic": "YouTube"
+    },
+    {
+      "title": "EEVblog 1787 - Top 5 Jellybean Diodes",
+      "source": "EEVblog",
+      "kind": "Video",
+      "url": "https://www.youtube.com/watch?v=2ZKOv0lt9vg",
+      "date": "2026-11-24T20:35:19.000Z",
+      "topic": "YouTube"
+    },
+    {
+      "title": "The CPU is critical to efficient orchestration in agentic AI",
+      "source": "Arm",
+      "kind": "Video",
+      "url": "https://www.youtube.com/watch?v=puN5KBH76CY",
+      "date": "2026-11-13T01:31:00.000Z",
+      "topic": "YouTube"
+    },
+    {
+      "title": "Keeping chip production stable at scale",
+      "source": "ASML",
+      "kind": "Video",
+      "url": "https://www.youtube.com/watch?v=6mAgFzppVxM",
+      "date": "2026-11-09T12:56:44.000Z",
+      "topic": "YouTube"
+    },
+    {
+      "title": "Opening a new chapter | GlobalFoundries MegaFab expansion",
+      "source": "GlobalFoundries",
+      "kind": "Video",
+      "url": "https://www.youtube.com/watch?v=nfuPXf6MewA",
+      "date": "2026-10-22T15:42:01.000Z",
+      "topic": "YouTube"
+    },
+    {
+      "title": "Part Three: .STEP and .MEAS in LTspice .AC Simulations",
+      "source": "Analog Devices",
+      "kind": "Video",
+      "url": "https://www.youtube.com/watch?v=Ozhw-kYu8g0",
+      "date": "2026-09-09T16:38:58.000Z",
+      "topic": "YouTube"
+    },
+    {
+      "title": "Why CPU Performance Matters for AI Coding Agents | AMD Ryzen™ AI 9 PRO",
+      "source": "AMD",
+      "kind": "Video",
+      "url": "https://www.youtube.com/watch?v=JIHvhnIk7QM",
+      "date": "2026-12-17T18:55:34.000Z",
+      "topic": "YouTube"
+    },
+    {
+      "title": "GaN based flyback converter design",
+      "source": "Texas Instruments",
+      "kind": "Video",
+      "url": "https://www.youtube.com/watch?v=JGLBpTo27rg",
+      "date": "2026-12-11T17:12:33.000Z",
+      "topic": "YouTube"
+    },
+    {
+      "title": "Reindustrializing America: Advanced Semiconductors and AI Supply Chains",
+      "source": "NVIDIA",
+      "kind": "Video",
+      "url": "https://www.youtube.com/watch?v=QBOMbphmJQI",
+      "date": "2026-12-08T00:14:47.000Z",
+      "topic": "YouTube"
+    },
+    {
+      "title": "LPDDR6: Built for the Future of AI Infrastructure | Micron x Meta",
+      "source": "Micron Technology",
+      "kind": "Video",
+      "url": "https://www.youtube.com/watch?v=ooS_8OerXfs",
+      "date": "2026-12-01T21:00:31.000Z",
+      "topic": "YouTube"
+    },
+    {
+      "title": "Microchip Introduces Higher Density Serial Flash: More Bits. More Storage. Depend On It.",
+      "source": "Microchip Technology",
+      "kind": "Video",
+      "url": "https://www.youtube.com/watch?v=B1NkbPKLulA",
+      "date": "2026-12-01T20:17:50.000Z",
+      "topic": "YouTube"
+    }
+  ]
+}
