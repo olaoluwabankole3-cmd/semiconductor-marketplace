@@ -1,4 +1,5 @@
 .edition{--ink:#202321;--accent:#d9e6cf;--rule:#dce1d9;color:var(--ink);min-width:0}
+.edition .ed-film{display:block;width:min(100%,396px,40vh);width:min(100%,396px,40svh);height:auto;aspect-ratio:9/16;margin:16px auto;background:#122c29;border-radius:12px}
 .edition *{box-sizing:border-box}
 .edition [hidden],.edition[hidden]{display:none!important}
 .edition button,.edition select,.edition input,.edition textarea{font:inherit;letter-spacing:normal;min-width:0;border:1px solid var(--rule);border-radius:10px;background:white;color:var(--ink);padding:10px 13px;min-height:42px;max-width:100%}

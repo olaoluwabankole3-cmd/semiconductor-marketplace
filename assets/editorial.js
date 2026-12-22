@@ -20,10 +20,15 @@ window.SageEditions=(()=>{
   }
   return '<img class="ed-graphic" loading="lazy" alt="'+art[key]+'" src="/assets/'+key+'.webp">';
  }
+ function media(s){
+  const path='/assets/academy/where-did-the-chips-go';
+  if(s.channel!=='Academy'||s.source!=='https://sagenetwork.site'+path+'.mp4')return image(s.art);
+  return '<video class="ed-film" aria-label="'+esc(s.title)+' (captioned)" controls playsinline preload="none" width="720" height="1280" poster="'+path+'.jpg" src="'+path+'.mp4">Use the source link to watch the film.</video>';
+ }
  function card(row,interactive=true){
   const s=row.story,button=(kind,label)=>'<button type="button" data-event="'+kind+'" aria-pressed="'+!!row.actions?.includes(kind)+'">'+label+'</button>';
   return '<article class="ed-card" data-paper="'+esc(row.id)+'"><div class="ed-by"><img alt="" src="/assets/symbol.svg"><strong>SAGE '+esc(s.channel)+'</strong><span>'+esc(s.featured?'Featured':audiences[s.audience])+'</span></div>'+
-   '<h2>'+esc(s.title)+'</h2>'+image(s.art)+'<p>'+esc(s.body)+'</p>'+
+   '<h2>'+esc(s.title)+'</h2>'+media(s)+'<p>'+esc(s.body)+'</p>'+
    (s.answer?'<details><summary>Check your answer</summary><p>'+esc(s.answer)+'</p></details>':'')+
    (s.channel==='Opportunities'?'<small>Programme guide · Check availability and eligibility with the provider.</small>':'')+
    (s.channel==='Research'?'<small>Paper discussion · Check the linked version and publication status.</small>':'')+
@@ -84,6 +89,7 @@ window.SageEditions=(()=>{
    const lead=root.querySelector('.ed-lead'),archive=root.querySelector('.ed-archive');
    reader(lead,rows.slice(0,1));
    root.querySelector(':scope > details').ontoggle=e=>{
+    root.querySelectorAll('video.ed-film').forEach(video=>video.pause());
     lead.hidden=e.currentTarget.open;
     if(lead.hidden)reader(archive,rows);else{archive.innerHTML='';reader(lead,rows.slice(0,1))}
    };
