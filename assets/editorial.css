@@ -69,7 +69,9 @@
  .edition .ed-by span{font-size:11px}
  .edition .ed-graphic,#view .edition .ed-graphic{width:calc(100% + 32px);margin-inline:-16px}
 }
-#ed-home .ed-lead>:is(.ed-tools,.ed-tabs,.ed-count){display:none}
-#ed-home>details>summary{text-align:center;font-weight:650;padding:14px}
-#ed-home .ed-archive{max-height:75vh;overflow-y:auto}
-#ed-home .ed-lead .ed-card{border-top:3px solid #9ab08c}
+#ed-home{min-width:0}
+#ed-home .ed-options>summary{width:fit-content;margin-left:auto;padding:8px 2px;font:600 13px system-ui;color:#415347}
+#ed-home .ed-options[open]{margin-bottom:10px}
+#ed-home .ed-list{grid-template-columns:minmax(0,1fr);gap:16px}
+#ed-home .ed-list>[hidden]{display:none!important}
+#ed-home .ed-artwork{aspect-ratio:4/5;object-fit:contain}

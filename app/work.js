@@ -1479,7 +1479,7 @@ function card(r){
  const own=r.owner===me.uid;
  const label={Request:'Design brief',Academy:r.lesson_count?'Course':'Learning resource',Industry:'Supplier',Careers:'Job opening'}[r.kind]||r.kind;
  const linkLabel={Academy:'Start learning',Careers:'Apply externally',Industry:'Visit supplier',Portfolio:'Explore project'}[r.kind]||'View details';
- return `<article class="entry" data-kind="${esc(r.kind)}"><div class="by">${face(r.profiles)}<div>${r.companies?btn('companyPosts',r.companies.name,r.company)+(r.companies.reviewed_at?'<small>Company page reviewed</small>':''):btn('person',r.profiles.name,r.owner)}${r.kind==='Post'&&r.profiles.headline?'<span class="by-role">'+esc(r.profiles.headline)+'</span>':''}<time>${r.created_at?esc(stamp(r.created_at)):''}</time></div>${own?'':follow({...r.profiles,id:r.owner})}</div>
+ return `<article class="entry" data-posted="${esc(r.created_at||'')}" data-kind="${esc(r.kind)}"><div class="by">${face(r.profiles)}<div>${r.companies?btn('companyPosts',r.companies.name,r.company)+(r.companies.reviewed_at?'<small>Company page reviewed</small>':''):btn('person',r.profiles.name,r.owner)}${r.kind==='Post'&&r.profiles.headline?'<span class="by-role">'+esc(r.profiles.headline)+'</span>':''}<time>${r.created_at?esc(stamp(r.created_at)):''}</time></div>${own?'':follow({...r.profiles,id:r.owner})}</div>
  ${r.reason?'<span class="match-reason">'+esc(r.reason)+'</span>':''}
  <small class="${r.kind==='Post'&&!r.closed?'post-kind':''}">${esc(label)} ${r.closed?' · Closed':''}</small><h3>${esc(r.title)}</h3>${hubDetails(r)}
  ${entryText(r.details)}${listingTerms(r)}${attachments(r)}${external(r.link,linkLabel)}${courseButton(r)}${circuitKey(r)}${reviewLink(r)}
@@ -1498,6 +1498,45 @@ function privatePortfolio(portfolio,owner){
  const cards=portfolio.items.slice(0,3).map(r=>'<article class="private-card"><small>'+esc(r.projectName?r.title.replace(/^Chip DNA · /,''):'Portfolio')+'</small><h3>'+esc(r.projectName||r.title)+'</h3>'+circuitSummary(r)+'<span class="dna-id">'+esc(window.SageLogic.identity(r))+'</span>'+'<div class="circuit-open">'+(window.SageLogic.inspect(r)?btn('replayPrivate','Replay circuit',r.id):'')+btn('repProject','Reviews',r.id)+'</div></article>');
  if(portfolio.items.length>3)cards.push(btn('passport','View all in Silicon Passport',owner));
  return cards.join('');
+}
+let homePager;
+function continueHome(root,rows,more){
+ homePager?.disconnect();
+ const next=view.querySelector('.inbox-pages [data-action="next"]');
+ if(!more||!next||!window.IntersectionObserver)return;
+ next.removeAttribute('data-action');
+ next.textContent='Load more posts';
+ const seen=new Set(rows.map(r=>r.id)),personalized=forYou(),options={...filters};
+ let skip=12;
+ const observer=new IntersectionObserver(async entries=>{
+  if(!entries.some(e=>e.isIntersecting))return;
+  observer.disconnect();
+  next.disabled=true;
+  next.textContent='Loading posts…';
+  try{
+   const page=await api('browse',{personalized,view:'Home',offset:skip,owner:null,...options});
+   if(!root.isConnected||homePager!==observer)return;
+   if(!page.rows.length){next.remove();return}
+   const list=root.querySelector('.ed-list');
+   for(const r of page.rows){
+    if(seen.has(r.id))continue;
+    seen.add(r.id);
+    feedRows.push(r);
+    list.insertAdjacentHTML('beforeend',card(r));
+    list.lastElementChild.hidden=next.parentElement.hidden;
+   }
+   if(!page.more){next.remove();return}
+   skip+=12;
+   observer.observe(next);
+  }catch{
+   if(!next.isConnected)return;
+   next.disabled=false;
+   next.textContent='Load more posts';
+  }
+ },{rootMargin:'600px 0px'});
+ homePager=observer;
+ next.onclick=()=>observer.observe(next);
+ observer.observe(next);
 }
 async function render(){
  const profile=section==='Profile',owner=profile?(person||me.uid):null;
@@ -1528,7 +1567,7 @@ async function render(){
  const heading=home?'':'<div class="section-head '+(profile?'profile-head cover-'+(covers.includes(p.cover)?p.cover:'wafer'):'')+'">'+(p?face(p):workspaceMark(section))+'<div class="identity"><h1>'+esc(title)+'</h1>'+(profile?'<p>'+esc(p.headline)+'</p>':'')+'</div><div class="section-actions">'+action+'</div></div>';
  const shelf=resourceShelf();
  visiblePeers=profile?[p]:section==='Network'?rows:[];
- const body=profile&&me.cohort?privatePortfolio(portfolio,owner):home?(forYou()&&!tour?'<section class="edition" id="ed-home" hidden></section>':'')+community(rows,spotlight):rows.map(profile?projectTile:card).join('')||(!shelf?empty():'');
+ const body=profile&&me.cohort?privatePortfolio(portfolio,owner):home?(!offset&&!filters.explore&&(forYou()||filters.latest)&&!tour?'<section class="edition" id="ed-home" hidden></section>':'')+community(rows,spotlight):rows.map(profile?projectTile:card).join('')||(!shelf?empty():'');
  view.setAttribute?.('data-area',section);
  view.innerHTML=(tour?guide():studyBar())+heading+
  (home?'<div class="stream home">'+feedIdentity(spotlight)+'<div class="timeline">'+(filters.explore?'':overview())+feedTools()+returnStrip():'')+
@@ -1537,7 +1576,11 @@ async function render(){
  '<div class="row inbox-pages">'+(offset?btn('prev','← Previous'):'')+(more&&!filters.news?btn('next','Next →'):'')+'</div>'+
  (p?'<div class="profile-records">'+timeline('Experience',owner===me.uid)+timeline('Education',owner===me.uid)+'</div>'+(profileHistory.length?'<p class="record-note">Experience and education are provided by the member.</p>':''):'')+
  (home?'</div>'+socialColumn(rows,spotlight)+'</div><details class="member-tools"><summary>My activity and suggestions</summary>'+sidebar(spotlight||{})+'</details>':'')+shelf;
- if(home&&!tour&&view.querySelector?.('#ed-home'))void window.SageEditions?.mount(view.querySelector('#ed-home'),me.profile);
+ homePager?.disconnect();
+ const stream=home&&!tour&&view.querySelector?.('#ed-home');
+ if(stream&&window.SageEditions)void window.SageEditions.mount(stream,me.profile,Boolean(filters.latest)).then(()=>{
+  if(stream.isConnected&&stream.querySelector('.ed-list'))continueHome(stream,rows,more);
+ });
  if(home)void populateNews(view.querySelector?.('.wire'));
  syncNavigation();
  if(window.history?.pushState&&pendingSection===null){

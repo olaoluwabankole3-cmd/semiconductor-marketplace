@@ -76,25 +76,54 @@ window.SageEditions=(()=>{
   const score=({story:s})=>Number(s.featured)*100+(s.audience===goal?5:s.audience==='All'?1:0)+(/uvm|verif|systemverilog/.test(profile)&&s.audience==='Verify'?6:0)+(/research/.test(profile)&&s.audience==='Research'?6:0);
   return [...rows].sort((a,b)=>score(b)-score(a));
  }
- function reader(root,rows,demo=false){
-  let channel='',saved=false,limit=6,goal='',query='';
-  root.innerHTML='<div class="ed-tools"><input aria-label="Search editions" type="search" placeholder="Find a story"><select aria-label="Reading interests">'+choices({'':'All interests',...audiences})+'</select><button type="button" aria-pressed="false" data-saved>Saved</button></div><div class="ed-tabs">'+['',...channels].map(k=>'<button type="button" data-channel="'+k+'">'+(k||'All posts')+'</button>').join('')+'</div><div class="ed-count" role="status"></div><div class="ed-list"></div><button type="button" data-more>More stories ↓</button>';
+ function reader(root,rows,demo=false,community=[],latest=false){
+  let channel='',saved=false,goal='',query='';
+  const home=root.id==='ed-home';
+  if(home)root.classList.remove('edition');
+  const tools='<div class="ed-tools"><input aria-label="Search editions" type="search" placeholder="Find a story"><select aria-label="Reading interests">'+choices({'':'All interests',...audiences})+'</select><button type="button" aria-pressed="false" data-saved>Saved</button></div><div class="ed-tabs">'+['',...channels].map(k=>'<button type="button" data-channel="'+k+'">'+(k||'All posts')+'</button>').join('')+'</div><div class="ed-count" role="status"></div>';
+  root.innerHTML=(home?'<details class="edition ed-options"><summary>Filter stories</summary>'+tools+'</details>':tools)+'<div class="ed-list"></div>';
   const $=s=>root.querySelector(s);
+  const list=$('.ed-list');
+  // Keep existing DOM nodes, including member comment drafts, while changing filters.
+  list.innerHTML=rows.map(x=>home?'<div class="edition ed-item">'+card(x)+'</div>':card(x)).join('');
+  const items=Array.from(list.children);
+  let post=0,other=0;
+  for(const node of community){
+   const member=node.matches('article.entry');
+   let index=member?1+2*post++:3+4*other++;
+   if(member&&latest){
+    const date=Date.parse(node.dataset.posted);
+    index=rows.filter(x=>Date.parse(x.release_at)>=date).length;
+   }
+   list.insertBefore(node,items[index]||null);
+  }
+  const empty=document.createElement('p');
+  empty.textContent='No stories here yet. Try another filter.';
+  list.append(empty);
   const render=()=>{
+   const filtered=Boolean(channel||saved||goal||query);
    const active=rows.filter(x=>(!channel||x.story.channel===channel)&&(!saved||x.actions?.includes('save'))&&(!goal||x.story.audience===goal||goal!=='All'&&x.story.audience==='All')&&[x.story.title,x.story.body,x.story.channel].join(' ').toLowerCase().includes(query));
    root.querySelectorAll('[data-channel]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.channel===channel));
    $('.ed-count').textContent=active.length+' '+(active.length===1?'story':'stories')+(saved?' saved':'');
-   $('.ed-list').innerHTML=active.slice(0,limit).map(x=>card(x)).join('')||'<p>No stories here yet. Try another filter.</p>';
-   $('[data-more]').hidden=active.length<=limit;
-   if(!demo)observe(root);
+   if(home)$('.ed-options summary').textContent=filtered?'Filtered stories · '+active.length:'Filter stories';
+   const show=new Set(active);
+   items.forEach((el,i)=>{
+    el.hidden=!show.has(rows[i]);
+    if(el.hidden)el.querySelector('video')?.pause();
+   });
+   if(home){
+    for(const el of list.children)if(el!==empty&&!el.classList.contains('ed-item'))el.hidden=filtered;
+    const pages=root.closest('.timeline')?.querySelector('.inbox-pages');
+    if(pages)pages.hidden=filtered;
+   }
+   empty.hidden=active.length>0;
   };
-  $('input').oninput=e=>{query=e.target.value.toLowerCase().trim();limit=6;render()};
-  $('select').onchange=e=>{goal=e.target.value;limit=6;render()};
+  $('input').oninput=e=>{query=e.target.value.toLowerCase().trim();render()};
+  $('select').onchange=e=>{goal=e.target.value;render()};
   root.onclick=async e=>{
    const b=e.target.closest('button,a');if(!b)return;
-   if(b.hasAttribute('data-channel')){channel=b.dataset.channel;limit=6;render()}
+   if(b.hasAttribute('data-channel')){channel=b.dataset.channel;render()}
    if(b.hasAttribute('data-saved')){saved=!saved;b.setAttribute('aria-pressed',saved);render()}
-   if(b.hasAttribute('data-more')){limit+=6;render()}
    const kind=b.dataset.event;if(!kind)return;
    const row=rows.find(x=>x.id===b.closest('[data-paper]').dataset.paper);
    const active=!row.actions?.includes(kind);if(kind!=='source')b.disabled=true;
@@ -106,30 +135,34 @@ window.SageEditions=(()=>{
    }catch{$('.ed-count').textContent='Could not save. Please try again.'}finally{b.disabled=false}
   };
   render();
+  if(!demo)observe(root);
  }
  let watcher;
  function observe(root){
   watcher?.disconnect();if(!window.IntersectionObserver)return;
   watcher=new IntersectionObserver(list=>list.forEach(x=>{
-   if(!x.isIntersecting)return;watcher.unobserve(x.target);
+   if(x.target.matches('video')){
+    if(!x.isIntersecting)x.target.pause();
+    return;
+   }
+   if(!x.isIntersecting||x.intersectionRatio<.2)return;
+   watcher.unobserve(x.target);
    request('event',{kind:'open',id:x.target.dataset.paper}).catch(()=>{});
-  }),{threshold:.35});
-  root.querySelectorAll('[data-paper]').forEach(x=>watcher.observe(x));
+  }),{threshold:[0,.2]});
+  root.querySelectorAll('[data-paper],video.ed-film').forEach(x=>watcher.observe(x));
  }
- async function mount(root,profile){
+ async function mount(root,profile,latest=false){
   try{
-   const rows=rank(await request('feed'),profile.goal,profile.skills);
-   if(!root.isConnected||!rows.length)return;
+   const feed=await request('feed');
+   if(!root.isConnected||!feed.length)return;
+   const rows=latest?[...feed].sort((a,b)=>Date.parse(b.release_at)-Date.parse(a.release_at)):rank(feed,profile.goal,profile.skills);
+   reader(root,rows,false,Array.from(root.parentElement.children).filter(el=>el!==root),latest);
    root.hidden=false;
-   root.innerHTML='<div class="ed-lead"></div><details><summary>Browse all SAGE stories</summary><div class="ed-archive"></div></details>';
-   const lead=root.querySelector('.ed-lead'),archive=root.querySelector('.ed-archive');
-   reader(lead,rows.slice(0,1));
-   root.querySelector(':scope > details').ontoggle=e=>{
-    root.querySelectorAll('video.ed-film').forEach(video=>video.pause());
-    lead.hidden=e.currentTarget.open;
-    if(lead.hidden)reader(archive,rows);else{archive.innerHTML='';reader(lead,rows.slice(0,1))}
-   };
-  }catch{if(root.isConnected)root.innerHTML='<p>Editorial feed unavailable.</p>'}
+  }catch{
+   if(root.isConnected&&root.classList.contains('edition')){
+    root.hidden=false;root.textContent='Editorial feed unavailable.';
+   }
+  }
  }
  return {channels,audiences,art,esc,choices,opts,request,card,reader,mount,rank};
 })();
