@@ -138,17 +138,57 @@ window.SageEditions=(()=>{
   if(!demo)observe(root);
  }
  let watcher;
- function observe(root){
-  watcher?.disconnect();if(!window.IntersectionObserver)return;
-  watcher=new IntersectionObserver(list=>list.forEach(x=>{
-   if(x.target.matches('video')){
-    if(!x.isIntersecting)x.target.pause();
-    return;
+ // Start only on entering the reading area. A manual pause or unmute is
+ // respected until the viewer scrolls away from the clip.
+ let currentFilm=null;
+ const inView=new Map();
+ const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)');
+ function selectFilm(){
+  let next=null,best=0;
+  if(!document.hidden){
+   for(const [video,ratio] of inView){
+    if(video.isConnected&&ratio>=.6&&ratio>best){best=ratio;next=video}
    }
-   if(!x.isIntersecting||x.intersectionRatio<.2)return;
-   watcher.unobserve(x.target);
-   request('event',{kind:'open',id:x.target.dataset.paper}).catch(()=>{});
-  }),{threshold:[0,.2]});
+   if(!next&&currentFilm?.isConnected&&inView.get(currentFilm)>.25)next=currentFilm;
+  }
+  if(next===currentFilm)return;
+  currentFilm?.pause();
+  currentFilm=next;
+  if(!next||!next.paused||next.ended||reduced?.matches||navigator.connection?.saveData)return;
+  next.muted=true;
+  next.play().catch(()=>{ /* Native controls remain available when autoplay is blocked. */ });
+ }
+ function stopFilms(){
+  for(const video of inView.keys())video.pause();
+  currentFilm=null;
+ }
+ document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){
+   if(!currentFilm?.paused)stopFilms();
+  }else selectFilm();
+ });
+ window.addEventListener('pagehide',stopFilms);
+ function observe(root){
+  watcher?.disconnect();
+  stopFilms();
+  inView.clear();
+  if(!window.IntersectionObserver)return;
+  watcher=new IntersectionObserver((list,observer)=>{
+   if(observer!==watcher)return;
+   for(const x of list){
+    if(x.target.matches('video')){
+     if(!x.isIntersecting||x.intersectionRatio<=.25){
+      inView.delete(x.target);
+      x.target.pause();
+     }else inView.set(x.target,x.intersectionRatio);
+     continue;
+    }
+    if(!x.isIntersecting||x.intersectionRatio<.2)continue;
+    observer.unobserve(x.target);
+    request('event',{kind:'open',id:x.target.dataset.paper}).catch(()=>{});
+   }
+   selectFilm();
+  },{threshold:[0,.2,.25,.26,.6,.75,.9,1]});
   root.querySelectorAll('[data-paper],video.ed-film').forEach(x=>watcher.observe(x));
  }
  async function mount(root,profile,latest=false){
