@@ -33,3 +33,44 @@ test('Reduced motion, data saver and hidden tabs suppress autoplay',()=>{
  navigator.connection.saveData=false;notify([b,0],[a,.8]);assert(!a.paused);
  hide(true);assert(a.paused);hide(false);assert(!a.paused&&a.muted);
 });
+test('Home defers video posters, captions and artwork until near the viewport',()=>{
+ const window={};let notify;
+ class Observer{
+  constructor(cb){notify=target=>cb([{target,isIntersecting:true}],this)}
+  observe(){}
+  unobserve(){}
+ }
+ const ctx={window,IntersectionObserver:Observer,card:row=>row};
+ vm.runInNewContext(source.slice(source.indexOf(' function homeCard'),source.indexOf(' function reader'))+';this.render=homeCard;this.prepare=prepareMedia',ctx);
+ const html='<video poster="p.jpg"><track kind="captions" src="c.vtt"></video><img class="ed-artwork" loading="lazy" alt="Circuit" src="a.webp">';
+ assert.equal(ctx.render(html),html);
+ window.IntersectionObserver=Observer;
+ const lazy=ctx.render(html);
+ assert.doesNotMatch(lazy,/ (poster|src)="/);
+ assert.match(lazy,/data-poster="p.jpg"/);
+ assert.match(lazy,/data-src="c.vtt"/);
+ assert.match(lazy,/data-src="a.webp"/);
+ ctx.prepare({querySelectorAll:()=>[]});
+ const track={dataset:{src:'c.vtt'},removeAttribute(){}};
+ const video={isConnected:true,dataset:{poster:'p.jpg'},matches:()=>false,querySelectorAll:()=>[track],removeAttribute(){}};
+ notify(video);assert.equal(video.poster,'p.jpg');assert.equal(track.src,'c.vtt');
+ const img={isConnected:false,dataset:{src:'a.webp'},matches:()=>true,removeAttribute(){}};
+ notify(img);assert.equal(img.src,undefined);
+ img.isConnected=true;notify(img);assert.equal(img.src,'a.webp');
+});
+test('leaving Home cancels pending impressions without delaying visible cards',()=>{
+ const tasks=new Map(),events=[];let notify;
+ class Observer{
+  constructor(cb){notify=(target,ratio)=>cb([{target,isIntersecting:!!ratio,intersectionRatio:ratio}],this)}
+  disconnect(){} observe(){} unobserve(){}
+ }
+ const app={window:{IntersectionObserver:Observer,addEventListener(){}},document:{addEventListener(){}},IntersectionObserver:Observer,
+  setTimeout(fn){tasks.set(fn,fn);return fn},clearTimeout(fn){tasks.delete(fn)},request(op,data){events.push(data.id);return Promise.resolve()}};
+ vm.runInNewContext(source.slice(source.indexOf(' let watcher;'),source.indexOf(' async function mount('))+';observe({querySelectorAll:()=>[]})',app);
+ const card={matches:()=>false,isConnected:true,dataset:{paper:'test'}};
+ notify(card,.5);notify(card,0);assert.equal(tasks.size,0);
+ notify(card,.6);card.isConnected=false;for(const fn of tasks.keys())fn();
+ assert.equal(events.length,0);
+ tasks.clear();card.isConnected=true;notify(card,.5);notify(card,.9);
+ for(const fn of tasks.keys())fn();assert.deepEqual(events,['test']);
+});

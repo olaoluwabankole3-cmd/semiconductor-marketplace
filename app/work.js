@@ -57,7 +57,7 @@ async function requestData(action,data={}){
  if(tour){if(!window.sampleWorkspace)throw Error('Tour unavailable. Reload to try again.');return window.sampleWorkspace(action,data);}
  let r,body;
  try{
-  r=await fetch('/api/member',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...data}),cache:'no-store',signal:AbortSignal.timeout(25000)});
+  r=await fetch('/api/member',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...data}),cache:'no-store',priority:action==='browse'||action==='storyThreads'?'high':'auto',signal:AbortSignal.timeout(25000)});
   body=await r.json();
  }catch{
   throw Error('Could not confirm the request. Check your connection and refresh before sending it again.');

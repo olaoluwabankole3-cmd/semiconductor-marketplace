@@ -7,7 +7,7 @@ window.SageEditions=(()=>{
  const choices=(obj,current)=>Object.entries(obj).map(([key,label])=>'<option value="'+esc(key)+'" '+(key===current?'selected':'')+'>'+esc(label)+'</option>').join('');
  const opts=(rows,current)=>choices(Object.fromEntries(rows.map(k=>[k,k])),current);
  async function request(op,data={}){
-  const r=await fetch('/api/'+(document.querySelector('#dashboard')?'founder':'member'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'editorial',op,...data}),cache:'no-store'});
+  const r=await fetch('/api/'+(document.querySelector('#dashboard')?'founder':'member'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'editorial',op,...data}),cache:'no-store',priority:data.kind==='open'?'low':'auto'});
   const payload=await r.json();if(!r.ok)throw Error(payload.message||'Please retry.');
   return payload.result??payload.items;
  }
@@ -76,6 +76,38 @@ window.SageEditions=(()=>{
   const score=({story:s})=>Number(s.featured)*100+(s.audience===goal?5:s.audience==='All'?1:0)+(/uvm|verif|systemverilog/.test(profile)&&s.audience==='Verify'?6:0)+(/research/.test(profile)&&s.audience==='Research'?6:0);
   return [...rows].sort((a,b)=>score(b)-score(a));
  }
+ // Native preload="none" still allows every poster and default caption track
+ // to start immediately. Defer their URLs until the card approaches the viewport.
+ function homeCard(row){
+  const html=card(row);
+  if(!window.IntersectionObserver)return html;
+  return html.replaceAll(' poster="',' data-poster="')
+   .replaceAll('<track kind="captions" src="','<track kind="captions" data-src="')
+   .replace(/(<img class="ed-(?:graphic|artwork)" [^>]*?) src="/g,'$1 fetchpriority="low" data-src="');
+ }
+ let mediaObserver;
+ function prepareMedia(root){
+  mediaObserver?.disconnect();
+  if(!window.IntersectionObserver)return;
+  mediaObserver=new IntersectionObserver((entries,observer)=>{
+   for(const {target,isIntersecting} of entries){
+    if(!isIntersecting||!target.isConnected)continue;
+    observer.unobserve(target);
+    if(target.matches('img')){
+     target.src=target.dataset.src;
+     target.removeAttribute('data-src');
+     continue;
+    }
+    target.poster=target.dataset.poster;
+    target.removeAttribute('data-poster');
+    for(const track of target.querySelectorAll('track[data-src]')){
+     track.src=track.dataset.src;
+     track.removeAttribute('data-src');
+    }
+   }
+  },{rootMargin:'120px 0px'});
+  root.querySelectorAll('video[data-poster],img[data-src]').forEach(el=>mediaObserver.observe(el));
+ }
  function reader(root,rows,demo=false,community=[],latest=false){
   let channel='',saved=false,goal='',query='';
   const home=root.id==='ed-home';
@@ -85,7 +117,7 @@ window.SageEditions=(()=>{
   const $=s=>root.querySelector(s);
   const list=$('.ed-list');
   // Keep existing DOM nodes, including member comment drafts, while changing filters.
-  list.innerHTML=rows.map(x=>home?'<div class="edition ed-item">'+card(x)+'</div>':card(x)).join('');
+  list.innerHTML=rows.map(x=>home?'<div class="edition ed-item">'+homeCard(x)+'</div>':card(x)).join('');
   const items=Array.from(list.children);
   let post=0,other=0;
   for(const node of community){
@@ -135,9 +167,11 @@ window.SageEditions=(()=>{
    }catch{$('.ed-count').textContent='Could not save. Please try again.'}finally{b.disabled=false}
   };
   render();
+  if(home)prepareMedia(root);
   if(!demo)observe(root);
  }
  let watcher;
+ const pendingViews=new Map();
  // Start only on entering the reading area. A manual pause or unmute is
  // respected until the viewer scrolls away from the clip.
  let currentFilm=null;
@@ -170,6 +204,8 @@ window.SageEditions=(()=>{
  window.addEventListener('pagehide',stopFilms);
  function observe(root){
   watcher?.disconnect();
+  for(const timer of pendingViews.values())clearTimeout(timer);
+  pendingViews.clear();
   stopFilms();
   inView.clear();
   if(!window.IntersectionObserver)return;
@@ -183,9 +219,19 @@ window.SageEditions=(()=>{
      }else inView.set(x.target,x.intersectionRatio);
      continue;
     }
-    if(!x.isIntersecting||x.intersectionRatio<.2)continue;
-    observer.unobserve(x.target);
-    request('event',{kind:'open',id:x.target.dataset.paper}).catch(()=>{});
+    const card=x.target;
+    if(!x.isIntersecting||x.intersectionRatio<.2){
+     clearTimeout(pendingViews.get(card));
+     pendingViews.delete(card);
+     continue;
+    }
+    // Skip fleeting impressions while scrolling or switching feeds.
+    if(!pendingViews.has(card))pendingViews.set(card,setTimeout(()=>{
+     pendingViews.delete(card);
+     if(!card.isConnected||document.hidden||watcher!==observer)return;
+     observer.unobserve(card);
+     request('event',{kind:'open',id:card.dataset.paper}).catch(()=>{});
+    },1000));
    }
    selectFilm();
   },{threshold:[0,.2,.25,.26,.6,.75,.9,1]});
