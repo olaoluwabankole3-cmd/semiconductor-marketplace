@@ -1548,8 +1548,10 @@ async function render(){
  if(p&&!tour&&window.identityJourney){try{p.handle=(await api('setup',{op:'handle',id:owner})).handle}catch{ /* Keep the profile readable during a setup outage. */ }}
  if(profile&&!p){person=null;section='Network';filters={};notice('This member profile is unavailable.');return render();}
  const privateView=profile&&(me.cohort||me.privateCircuits);
+ // Pulse and industry discussions use the public wire, never a member listing.
+ const publicFeed=section==='Home'&&filters.news&&!tour;
  const [listing,portfolio]=await Promise.all([
-  api('browse',{personalized:section==='Home'&&forYou(),view:profile?'Portfolio':section,offset,owner,...filters}),
+  publicFeed?{rows:[],more:false,counts:center}:api('browse',{personalized:section==='Home'&&forYou(),view:profile?'Portfolio':section,offset,owner,...filters}),
   privateView?api('passport',{id:owner,skip:0}):null
  ]);
  if(privateView&&(section!=='Profile'||owner!==(person||me?.uid)))return;

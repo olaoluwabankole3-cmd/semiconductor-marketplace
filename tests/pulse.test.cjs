@@ -59,3 +59,16 @@ test('production Pulse uses only public video links for outage fallback and isol
   assert.equal(policy.includes('frame-src https://www.youtube-nocookie.com'),rule.source==='/app(.*)');
  }
 });
+test('Pulse does not wait for member listings and keeps account counters',async()=>{
+ const fs=require('node:fs'),vm=require('node:vm');
+ const source=fs.readFileSync('app/work.js','utf8');
+ const segment=source.slice(source.indexOf(' const publicFeed='),source.indexOf(' if(privateView&&',source.indexOf(' const publicFeed=')));
+ const center={unread:2};
+ for(const discussions of [true,false]){
+  const result=await vm.runInNewContext('(async()=>{'+segment+'return listing})()',{
+   section:'Home',filters:{news:true,discussions},tour:false,privateView:false,center,
+   api:()=>assert.fail('unnecessary member request')
+  });
+  assert.equal(result.counts,center);assert.equal(result.rows.length,0);
+ }
+});
