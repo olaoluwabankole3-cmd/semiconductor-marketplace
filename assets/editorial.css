@@ -1,4 +1,8 @@
 .edition{--ink:#202321;--accent:#d9e6cf;--rule:#dce1d9;color:var(--ink);min-width:0}
+.edition .ed-artwork,.edition .ed-puzzle{display:block;width:100%;max-width:520px;height:auto;margin:16px auto;border-radius:12px}
+.edition .ed-slides{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;border-radius:12px;margin-bottom:10px}
+.edition .ed-slides .ed-artwork{flex:0 0 100%;min-width:0;scroll-snap-align:start;margin:0}
+.edition .ed-puzzle button{padding:9px 16px;border-radius:24px}
 .edition .ed-film{display:block;width:min(100%,396px,40vh);width:min(100%,396px,40svh);height:auto;aspect-ratio:9/16;margin:16px auto;background:#122c29;border-radius:12px}
 .edition *{box-sizing:border-box}
 .edition [hidden],.edition[hidden]{display:none!important}

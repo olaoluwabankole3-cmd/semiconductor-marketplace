@@ -1,6 +1,6 @@
 'use strict';
 window.SageEditions=(()=>{
- const channels=['Intelligence','Academy','Engineering','Challenges','Discussions','Opportunities','Research','Founders'];
+ const channels=['Intelligence','Academy','Engineering','Challenges','Discussions','Opportunities','Research','Founders','Marketplace','Industries','Gallery'];
  const audiences={All:'Everyone',Learn:'Learners',Design:'Designers',Verify:'Verification',Research:'Researchers',Source:'Clients',Hire:'Hiring teams'};
  const art={chip:'Circuit board',wafer:'Wafer inspection',engineering:'Design review',die:'Chip floorplan',fabrication:'Cleanroom',city:'City campus',xor:'XOR gate',and:'AND gate',wave:'Timing diagram'};
  const esc=x=>String(x??'').replace(/[&<>"']/g,x=>'&#'+x.charCodeAt(0)+';');
@@ -20,18 +20,54 @@ window.SageEditions=(()=>{
   }
   return '<img class="ed-graphic" loading="lazy" alt="'+art[key]+'" src="/assets/'+key+'.webp">';
  }
+ const descriptions={
+   "Academy": "Byte holds three nearly identical cat photos. The storage warning offers to delete two. The owner deletes the calculator instead.",
+   "Intelligence": "A car waits on a factory conveyor. Its missing chip is on a tiny delivery map, still one stop away on day five.",
+   "Engineering": "Maya gets a test failure alone. Her colleague arrives and the test passes. He leaves and the same failure reappears.",
+   "Industries": "An enthusiastic dust particle presents its CV at a chip cleanroom. Its stated strength is getting into places nobody wants it.",
+   "Gallery": "An imagined silicon wafer rises above layered mountain ridges. A grid catches the light across its face. Thin contour lines echo the mountains.",
+   "Marketplace": "A tiny sensor rests on an iceberg. Beneath the surface are pressure, salt, power and leak tests. The client then mentions a depth of 200 metres.",
+   "Research": "A seedling casts the shadow of a city. The imaginary paper cautiously says it may improve performance. The headline declares silicon dead.",
+   "Founders": "A founder walks a fashion runway wearing invoices for rent, tools, parts and rush delivery. The headline says the investors asked how much runway was left.",
+   "Opportunities": "A baby in a hard hat reads a junior chip-design vacancy asking for 15 years of experience. The baby regrets wasting the first trimester.",
+   "Challenges": "Three rows of chips labelled A to C and three columns numbered 1 to 3. Eight dots are top left. Which chip has its dot on the other side?",
+   "Discussions": "Two colleagues spend forty minutes clarifying which way to move a chip layout block. The final diagram is a rectangle and a left arrow."
+ };
+ function launchMedia(s){
+  if(!channels.includes(s.channel))return '';
+  const base='/assets/launch/'+s.channel.toLowerCase(),url='https://sagenetwork.site'+base;
+  if(s.source===url+'.mp4'&&!['Academy','Founders','Engineering'].includes(s.channel)){
+   return '<video class="ed-film" controls playsinline preload="none" width="720" height="1280" aria-label="'+esc(s.title)+'" poster="'+base+'.jpg" src="'+base+'.mp4"><track kind="captions" src="'+base+'.vtt" srclang="en" label="English" default></video>';
+  }
+  if(s.source!==url+'.webp')return '';
+  const still='<img class="ed-artwork" loading="lazy" alt="'+esc(descriptions[s.channel])+'" src="'+base+'.webp">';
+  if(s.channel!=='Challenges')return still;
+  return '<div class="ed-puzzle"><div class="ed-slides" tabindex="0" aria-label="Chip puzzle and solution">'+still+
+   '<img class="ed-artwork" loading="lazy" alt="B3 has its dot in the upper right corner." src="'+base+'-answer.webp"></div>'+
+   '<button type="button" data-slide="0">Puzzle</button> <button type="button" data-slide="1">Show answer</button></div>';
+ }
+ document.addEventListener('play',event=>{
+  if(event.target.matches?.('.ed-film'))document.querySelectorAll('.ed-film').forEach(v=>{if(v!==event.target)v.pause()});
+ },true);
+ document.addEventListener('click',event=>{
+  const button=event.target.closest('.ed-puzzle [data-slide]');
+  if(button){
+   const slides=button.parentElement.querySelector('.ed-slides');
+   slides.scrollLeft=slides.clientWidth*Number(button.dataset.slide);
+  }
+ });
  function media(s){
   const path='/assets/academy/where-did-the-chips-go';
   if(s.channel!=='Academy'||s.source!=='https://sagenetwork.site'+path+'.mp4')return image(s.art);
   return '<video class="ed-film" aria-label="'+esc(s.title)+' (captioned)" controls playsinline preload="none" width="720" height="1280" poster="'+path+'.jpg" src="'+path+'.mp4">Use the source link to watch the film.</video>';
  }
  function card(row,interactive=true){
-  const s=row.story,button=(kind,label)=>'<button type="button" data-event="'+kind+'" aria-pressed="'+!!row.actions?.includes(kind)+'">'+label+'</button>';
+  const s=row.story,launch=launchMedia(s),button=(kind,label)=>'<button type="button" data-event="'+kind+'" aria-pressed="'+!!row.actions?.includes(kind)+'">'+label+'</button>';
   return '<article class="ed-card" data-paper="'+esc(row.id)+'"><div class="ed-by"><img alt="" src="/assets/symbol.svg"><strong>SAGE '+esc(s.channel)+'</strong><span>'+esc(s.featured?'Featured':audiences[s.audience])+'</span></div>'+
-   '<h2>'+esc(s.title)+'</h2>'+media(s)+'<p>'+esc(s.body)+'</p>'+
+   '<h2>'+esc(s.title)+'</h2>'+(launch||media(s))+'<p>'+esc(s.body)+'</p>'+
    (s.answer?'<details><summary>Check your answer</summary><p>'+esc(s.answer)+'</p></details>':'')+
-   (s.channel==='Opportunities'?'<small>Programme guide · Check availability and eligibility with the provider.</small>':'')+
-   (s.channel==='Research'?'<small>Paper discussion · Check the linked version and publication status.</small>':'')+
+   (!launch&&s.channel==='Opportunities'?'<small>Programme guide · Check availability and eligibility with the provider.</small>':'')+
+   (!launch&&s.channel==='Research'?'<small>Paper discussion · Check the linked version and publication status.</small>':'')+
    '<footer>'+(s.source&&/^https:\/\//.test(s.source)?'<a data-event="source" target="_blank" rel="noopener noreferrer" href="'+esc(s.source)+'">'+esc(new URL(s.source).hostname.replace(/^www\./,''))+' ↗</a>':'')+
    (interactive?button('like','Like')+button('save','Save'):'')+'</footer></article>';
  }
