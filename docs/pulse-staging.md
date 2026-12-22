@@ -1,6 +1,6 @@
 # SAGE Pulse staging preview
 
-The cohort Home view shows three public items and a Pulse tab. The standalone /app/pulse route contains only the same public metadata. The staging Pages worker serves GET /api/wire?pulse=1 from lib/pulse.cjs and caches results for 900 seconds. It uses a build-time public metadata snapshot on individual source failures. It never queries member tables. The browser reuses data for 15 minutes on navigation. An open feed does not insert items while someone is reading.
+The cohort For you feed inserts one Pulse card after the second member or editorial post and every three posts thereafter. Sparse feeds show one card. The Pulse tab keeps category filters and paging. The staging-only /app/for-you page uses fictional member posts and the same blend function. Video sources rotate before repeating a channel. Clicking Play opens one YouTube embed, which unloads when scrolled out of view. The standalone /app/pulse route contains only the same public metadata. The staging Pages worker serves GET /api/wire?pulse=1 from lib/pulse.cjs and caches results for 900 seconds. It uses a build-time public metadata snapshot on individual source failures. It never queries member tables. The browser reuses data for 15 minutes on navigation. An open feed does not insert items while someone is reading.
 
 ## Source policy
 

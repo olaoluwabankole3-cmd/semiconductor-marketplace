@@ -1261,7 +1261,8 @@ function community(rows,spotlight){
  const recommendations=forYou()?'<div class="in-stream-suggestions">'+discovery(spotlight,true)+'</div>':'';
  const note=spotlight?.fallback?'<p>Showing the latest posts while suggestions are unavailable.</p>':'';
  const prompt=posts.length<3?promptPanel():'';
- return note+(!posts.length&&!filters.news&&!tour&&forYou()?logicSample():'')+posts.slice(0,2).map(card).join('')+(forYou()?pulse:'')+prompt+wire+recommendations+posts.slice(2).map(card).join('');
+ const leadCount=pulse&&forYou()?3:2;
+ return note+(!posts.length&&!filters.news&&!tour&&forYou()?logicSample():'')+posts.slice(0,leadCount).map(card).join('')+prompt+wire+recommendations+posts.slice(leadCount).map(card).join('');
 }
 function dmButton(id){
  return id&&id!==me.uid?btn('dm','Message',id,'dm-button'):'';
@@ -1519,7 +1520,7 @@ function continueHome(root,rows,more){
    const page=await api('browse',{personalized,view:'Home',offset:skip,owner:null,...options});
    if(!root.isConnected||homePager!==observer)return;
    if(!page.rows.length){next.remove();return}
-   const list=root.querySelector('.ed-list');
+   const list=root.querySelector('.ed-list')||root.parentElement;
    for(const r of page.rows){
     if(seen.has(r.id))continue;
     seen.add(r.id);
@@ -1527,6 +1528,7 @@ function continueHome(root,rows,more){
     list.insertAdjacentHTML('beforeend',card(r));
     list.lastElementChild.hidden=next.parentElement.hidden;
    }
+   if(list.dataset?.pulseBlend)void window.SagePulse?.blend(list);
    if(!page.more){next.remove();return}
    skip+=12;
    observer.observe(next);
@@ -1581,9 +1583,13 @@ async function render(){
  homePager?.disconnect();
  const stream=home&&!tour&&view.querySelector?.('#ed-home');
  if(stream&&window.SageEditions)void window.SageEditions.mount(stream,me.profile,Boolean(filters.latest)).then(()=>{
-  if(stream.isConnected&&stream.querySelector('.ed-list'))continueHome(stream,rows,more);
+  if(!stream.isConnected)return;
+  const list=stream.querySelector('.ed-list');
+  const blend=me?.cohort&&forYou();
+  if(blend)void window.SagePulse?.blend(list||stream.parentElement);
+  if(list||blend)continueHome(stream,rows,more);
  });
- if(home&&me?.cohort&&!tour)void window.SagePulse?.mount(view.querySelector('[data-pulse]'),!filters.news);
+ if(home&&me?.cohort&&!tour&&filters.news)void window.SagePulse?.mount(view.querySelector('[data-pulse]'));
  if(home)void populateNews(view.querySelector?.('.wire'));
  syncNavigation();
  if(window.history?.pushState&&pendingSection===null){

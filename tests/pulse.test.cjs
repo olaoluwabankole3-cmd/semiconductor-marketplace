@@ -16,3 +16,33 @@ test('Pulse mixes formats and deduplicates titles and URLs',()=>{
  const rows=['Research','News','Video'].map(kind=>({title:kind,url:kind,kind,date:'2026-12-01'}));
  assert.deepEqual(mix([...rows,{...rows[0],title:'Another title'},{...rows[1],title:'NEWS!',url:'copy'}]).map(x=>x.kind),['News','Video','Research']);
 });
+test('Pulse rotates video sources before showing another clip from the same channel',()=>{
+ const rows=['Micron','Micron','ASML','Arm'].map((source,i)=>({source,title:'Chip '+i,url:'url'+i,kind:'Video',date:'2026-12-0'+(4-i)}));
+ assert.deepEqual(mix(rows).map(x=>x.source),['Micron','ASML','Arm','Micron']);
+});
+test('Pulse keeps engineering videos and skips corporate event recaps',()=>{
+ const clip=title=>'<entry><title>'+title+'</title><published>2026-12-12</published><yt:videoId>abc45678901</yt:videoId></entry>';
+ const rows=extract(clip('LTspice for op amps')+clip('Memory welcome ceremony')+clip('Holiday greetings from our fab'),sources[6],now);
+ assert.deepEqual(rows.map(x=>x.title),['LTspice for op amps']);
+});
+test('Pulse preserves posts and inserts unique cards as Home grows',async()=>{
+ const vm=require('node:vm'),fs=require('node:fs'),window={};
+ const data=['Video','News','Research','Video'].map((kind,i)=>({kind,title:'Story '+i,url:'https://example.com/'+i,source:'QA',date:'2026-12-21'}));
+ const document={querySelector:()=>null,createElement:()=>({dataset:{}})};
+ vm.runInNewContext(fs.readFileSync('app/pulse.js','utf8'),{window,document,AbortSignal,fetch:async()=>({ok:true,json:async()=>({items:data})})});
+ const list={isConnected:true,dataset:{},children:[],querySelector(sel){
+  return this.children.find(x=>x.dataset&&sel==='[data-pulse-slot="'+x.dataset.pulseSlot+'"]');
+ }};
+ function add(n){
+  for(let i=0;i<n;i++)list.children.push({matches:()=>true,after(node){node.matches=()=>false;list.children.splice(list.children.indexOf(this)+1,0,node)}});
+ }
+ add(6);
+ const original=list.children.slice();
+ await window.SagePulse.blend(list);
+ add(6);
+ await window.SagePulse.blend(list);
+ await window.SagePulse.blend(list);
+ assert.equal(list.children.map(x=>x.dataset?'P':'M').join(''),'MMPMMMPMMMPMMMPM');
+ assert.deepEqual(list.children.filter(x=>!x.dataset).slice(0,6),original);
+ assert.equal(new Set(list.children.filter(x=>x.dataset).map(x=>x.innerHTML)).size,4);
+});
