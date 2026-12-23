@@ -5,7 +5,7 @@
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; connect-src 'self' wss://ftebgucyoplxavcduxbc.supabase.co; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; frame-src https://www.youtube-nocookie.com https://embed.bsky.app https://peertube.linuxrocks.online https://video.blender.org"
+          "value": "default-src 'self'; connect-src 'self' wss://ftebgucyoplxavcduxbc.supabase.co; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; media-src 'self' https://video.fosdem.org https://mirror.as35701.net https://ftp.belnet.be; frame-src https://www.youtube-nocookie.com https://embed.bsky.app https://peertube.linuxrocks.online https://video.blender.org"
         },
         {
           "key": "Referrer-Policy",

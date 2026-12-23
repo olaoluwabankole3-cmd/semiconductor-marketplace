@@ -23,7 +23,7 @@
 .sage-pulse .sp-screen button{width:100%;height:100%;color:white;border-radius:0;background:radial-gradient(ellipse,#26382a 5%,transparent 80%),repeating-radial-gradient(circle at 95% 140%,#27332b 0 12px,#56705a 13px,#27332b 14px 18px);letter-spacing:.02em}
 .sage-pulse .sp-screen span{display:grid;place-items:center;margin:0 auto 12px;width:56px;height:56px;border-radius:50%;background:#dce8da;color:#202521;font-size:20px}
 .sage-pulse .sp-screen button:hover span{background:white}
-.sage-pulse iframe{display:block;width:100%;height:100%;border:0;min-width:0}
+.sage-pulse iframe,.sage-pulse .sp-native{display:block;width:100%;height:100%;border:0;min-width:0}
 #view .sage-pulse .sp-stories .sp-story{display:block!important;width:100%;box-sizing:border-box;padding:20px clamp(14px,4vw,26px)!important;margin:0!important;border-top:1px solid #dce4db!important}
 #view .sage-pulse .sp-story .sp-credit{display:flex!important;width:100%;justify-content:space-between!important}
 .sage-pulse.sp-inline{margin:0;min-width:0;width:100%;border-radius:14px}
@@ -95,3 +95,10 @@
 .sage-pulse .sp-note{text-align:center;padding-block:12px}
 .sage-pulse .sp-more{border:1px solid #dce4db}
 .sage-pulse :is(button,a,select):focus-visible{outline:2px solid #367c57;outline-offset:2px}
+
+.sage-pulse .sp-native{object-fit:contain;background:#16231b}
+.sage-pulse .sp-player-status{padding:8px 0;color:#556457;font-size:13px}
+
+.sage-pulse .sp-screen--portrait{
+ width:min(100%,310px,45svh);min-height:0;margin-inline:auto;aspect-ratio:9/16;
+}
