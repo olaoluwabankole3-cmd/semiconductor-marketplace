@@ -11,6 +11,7 @@
   exitAnimation?.cancel();
   exitAnimation=undefined;
   if(stage.style.translate)stage.style.translate='';
+  stage.style.removeProperty('--chip-exit');
  }
  function paintChip(time){
   frame=0;
@@ -54,14 +55,19 @@
    clearChipExit();
   }else if(wasPlaying&&shown<1){
    stage.style.translate='0 '+exitOffset+'px';
-  }else if(stage.style.translate){
-   stage.style.translate='';
-   exitAnimation=stage.animate([{translate:'0 '+exitOffset+'px'},{translate:'0 0'}],{
-    duration:240,easing:'cubic-bezier(.2,.7,.3,1)'
-   });
+  }else{
+   if(stage.style.translate){
+    stage.style.translate='';
+    exitAnimation=stage.animate([{translate:'0 '+exitOffset+'px'},{translate:'0 0'}],{
+     duration:240,easing:'cubic-bezier(.2,.7,.3,1)'
+    });
+   }
+   // Fade the caption as the city actually moves out, including after a fast swipe.
+   const visibleExit=navBottom+stageBounds.height-stageBounds.bottom;
+   stage.style.setProperty('--chip-exit',clamp(visibleExit/96));
   }
   lastFrame=time;
-  if(shown!==target)scheduleChip();
+  if(shown!==target||exitAnimation?.playState==='running')scheduleChip();
  }
  function scheduleChip(){
   if(!frame)frame=requestAnimationFrame(paintChip);
