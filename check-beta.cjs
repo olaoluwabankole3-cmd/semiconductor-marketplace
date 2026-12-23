@@ -1,3 +1,10 @@
+// This deployment branch may only build with the isolated Pulse staging backend.
+if(process.env.VERCEL_ENV!=='preview'||process.env.SAGE_PULSE_BACKEND!=='supabase'||
+ process.env.FUSEIN_SUPABASE_URL!=='https://ftebgucyoplxavcduxbc.supabase.co'||
+ !require('./lib/intake-server.cjs').config()){
+ throw Error('SAGE-Staging preview environment is required');
+}
+
 // Fail closed if a deployment has lost its database connection. No writes.
 if(process.env.VERCEL_ENV==='production'||process.env.VERCEL_GIT_COMMIT_REF==='fusein-product'){
  const c=require('./lib/intake-server.cjs');
