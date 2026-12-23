@@ -185,7 +185,9 @@ async function requestMailCode(purpose){
      let intro=box.querySelector('.code-intro');
      if(!intro){
       intro=document.createElement('div');intro.className='code-intro';
-      intro.innerHTML='<span class="section-index">Email verification</span><h2>Enter the code</h2><p>Use the eight digits sent to <strong></strong></p><button type="button">Change address</button>';
+      intro.innerHTML='<span class="section-index">Email verification</span><h2>Enter the code</h2><p>'+
+       (purpose==='register'?'If this email is new to SAGE, look for an eight-digit code at':'Check for an eight-digit code at')+
+       ' <strong></strong></p><button type="button">Change address</button>';
       intro.querySelector('button').onclick=()=>{screen.classList.remove('code-step');field.focus()};
       box.prepend(intro);
      }
@@ -235,7 +237,7 @@ function accessFailure(signingOut){
  (signingOut?'Your account may still be signed in on this device. Reconnect and retry before leaving it unattended.':'Check your connection and retry to open your workspace.')+
  '</p>'+btn(signingOut?'logout':'retryStart',signingOut?'Retry sign-out':'Retry connection','','primary')+'</section>';
 }
-function gate(mode='login'){
+function gate(mode='login',address=''){
  window.identityJourney?.clear();
  commercialDrafts.clear();
  pendingSection=null;
@@ -258,7 +260,9 @@ function gate(mode='login'){
  const identityInput=login?field('email','Email or username',254,3):legacy?field('email','Email',254,3,'','email'):guided?field('username','Email address',254,3,'','email'):field('username','Email or username',254,3);
  const identity=identityInput.replace('<input ','<input autocapitalize="none" spellcheck="false" autocomplete="username" ');
  const method=emailCodes&&recover?'<label id="method-label" hidden>Recovery method<select id="recovery-method"><option value="email">8-digit email code</option><option value="private">Private recovery code</option></select></label>':'';
- const mailbox=emailCodes&&(register||recover)?'<div id="mail-check" hidden><p class="hint">'+(register?'Verify this address to join.':'Use your verified sign-in email.')+'</p>'+'<p class="hint">The code expires in 10 minutes.</p>'+btn('sendCode','Email me a code',mode)+'<p id="delivery" role="status" aria-atomic="true"></p><label>8-digit email code<input name="emailCode" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" disabled></label></div>':'';
+ const mailbox=emailCodes&&(register||recover)?'<div id="mail-check" hidden><p class="hint">'+(register?'Verify this address to join.':'Use your verified sign-in email.')+'</p>'+'<p class="hint">The code expires in 10 minutes.</p>'+btn('sendCode','Email me a code',mode)+'<p id="delivery" role="status" aria-atomic="true"></p><label>8-digit email code<input name="emailCode" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" disabled></label>'+
+  (register?'<div class="signup-account-help"><p>Already have a SAGE account?</p>'+
+   '<div>'+btn('gate','Sign in','signup-email')+btn('recoverView','Forgot password?','signup-email')+'</div></div>':'')+'</div>':'';
  const invitation=register&&cohort?'<label>One-time invitation code<input name="invitation" type="password" autocomplete="off" required minlength="32" maxlength="32"></label><p class="hint">Keep the invitation code private. It expires seven days after issue.</p>':'';
  const confirm=register?'<label class="consent"><input type="checkbox" name="accepted" required><span>My profile and listings will be visible to members. I’ve read the <a href="/app/privacy.html" target="_blank" rel="noopener">data notice ↗</a>.</span></label>':'';
  const password=`<div class="password-block"><div class="password-line"><label for="access-password">${login?'Password':'New password'}</label>${login?btn('recoverView','Forgot password?'):''}</div>
@@ -278,6 +282,7 @@ function gate(mode='login'){
  document.getElementById?.('access-title')?.focus({preventScroll:true});
  const user=$('form input');
  user.autocomplete='username';user.autocapitalize='none';user.spellcheck=false;
+ if(address)$(login?'input[name=email]':'input[name=username]').value=address;
  $('input[type=password]').autocomplete=login?'current-password':'new-password';
  if(recover){
    const input=$('input[name=code]');
@@ -1923,7 +1928,7 @@ async function act(action,id,data){
  case 'request':await api('request',data);return support();
  case 'sendCode':return requestMailCode(id);
  case 'signup':history.replaceState(null,'','/app/?join=1');return gate('register');
- case 'recoverView':history.replaceState(null,'','/app/?recover=1');return gate('recover');
+ case 'recoverView':history.replaceState(null,'','/app/?recover=1');return gate('recover',id==='signup-email'?$('input[name=username]').value.trim():'');
  case 'register':case 'recover':return saveCode(await api(action,{...data,accepted:data.accepted==='on'}),data.username,action==='recover');
  case 'copyCode':
    try{await navigator.clipboard.writeText($('#recovery').textContent);$('#copied').textContent='Copied. Save it somewhere private.';}
@@ -1935,7 +1940,7 @@ async function act(action,id,data){
    if(first==='companyEditor'){await act('tab',destination);return act('companyEditor');}
    return act(first,destination);
  }
- case 'gate':history.replaceState(null,'','/app/');return gate();
+ case 'gate':history.replaceState(null,'','/app/');return gate('login',id==='signup-email'?$('input[name=username]').value.trim():'');
  case 'login':await api(action,data);history.replaceState(null,'','/app/');return start();
  case 'activate':{const r=await api(action,data);gate();return notice(r.message);}
  case 'retryStart':try{return await start();}catch(e){return startupError(e);}

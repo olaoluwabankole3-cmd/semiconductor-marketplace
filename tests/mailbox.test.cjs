@@ -20,7 +20,7 @@ test('mailbox enrollment is opt-in, purpose-bound, single use and separate from 
     assert.match(b.alias_key,/^em_/);assert.match(b.proof,/^[a-f0-9]{64}$/);
     assert.ok(!init.body.includes('example.org'));
     if(wait)return Response.json({wait});
-    const issued=!b.invited&&(b.purpose!=='recover'||verified);
+    const issued=!b.invited&&(b.purpose==='register'?!registered:verified);
     if(issued)pending.set(b.purpose,b.proof);
     return Response.json({issued,delay:30});
    }
@@ -54,6 +54,7 @@ test('mailbox enrollment is opt-in, purpose-bound, single use and separate from 
  assert.equal(sent,1);wait=0;
  await call('register',400,{emailCode:'00000000'});
  assert.ok((await call('register',200,{emailCode:code})).recovery);assert.ok(verified);
+ assert.deepEqual(await call('sendCode',200,{purpose:'register'}),accepted);assert.equal(sent,1);
  await call('register',400,{emailCode:code});
  await call('recover',400,{emailCode:code});
  await call('sendCode',200,{purpose:'recover'});assert.equal(sent,2);

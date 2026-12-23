@@ -435,6 +435,10 @@ body #mail-check .otp-track input[name=emailCode]{position:absolute;inset:0;opac
 #view .code-step #delivery{order:2;margin:0;text-align:center;border:0;background:transparent;padding:0}
 #view .code-step #mail-check [data-action=sendCode]{order:3}
 #view .code-step #mail-check:after{content:"Code expires in 10 minutes";order:4;color:#555953;font-size:13px}
+#view .signup-account-help{order:5;width:100%;text-align:center;margin-top:8px;border-top:1px solid var(--rule);padding-top:10px}
+#view #mail-check .signup-account-help p{margin:0;color:#555953;font-size:14px}
+#view .signup-account-help>div{display:flex;justify-content:center;flex-wrap:wrap;gap:0 16px}
+#view #mail-check .signup-account-help button{min-height:44px;border:0;text-decoration:underline;text-underline-offset:3px}
 #view .code-step .otp-slots>span{line-height:1.2}
 @media(prefers-reduced-motion:no-preference){
  #view .code-step #mail-check{animation:access-in .26s ease-out}
