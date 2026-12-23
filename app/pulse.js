@@ -101,7 +101,7 @@
   return '<article class="sp-story sp-story--'+x.kind.toLowerCase()+'"'+(x.topic==='FOSDEM'?' data-link-only':'')+
    ' data-fingerprint="'+fingerprints(x).join(' ')+'">'+
    '<div class="sp-credit"><strong>'+encode(x.source)+'</strong><time datetime="'+encode(x.date)+'">'+date(x.date)+'</time></div>'+
-   cover+(playable?'<div class="sp-screen"><button type="button"'+(autoplay?' data-autoplay':'')+' data-video="'+href+'"'+(media?' data-media="'+encode(media)+'"':'')+
+   cover+(playable?'<div class="sp-screen'+(x.portrait===true?' sp-screen--portrait':'')+'"><button type="button"'+(autoplay?' data-autoplay':'')+' data-video="'+href+'"'+(media?' data-media="'+encode(media)+'"':'')+
    ' aria-label="Play '+encode(x.title)+
    ' via '+provider+'"><span aria-hidden="true"></span> '+(x.topic==='Bluesky'?'View video post':'Play via '+provider)+'</button></div>':'')+
    '<a class="sp-out" '+link+'>'+action+' <span class="sp-arrow" aria-hidden="true"></span></a></article>';
@@ -121,7 +121,7 @@
   const excluded=new Set([...seen.keys(),...history().keys()]);
   const rendered=new Set();
   root.innerHTML='<div class="sp-head"><h2>SAGE <em>Pulse</em></h2></div>'+
-   '<div class="sp-tabs">'+labels.map(k=>'<button type="button" data-kind="'+k+'">'+k+'</button>').join('')+'</div>'+
+   '<div class="sp-tabs">'+[...labels,...(data.items.some(row=>row.short===true)?['Shorts']:[])].map(k=>'<button type="button" data-kind="'+k+'">'+k+'</button>').join('')+'</div>'+
    '<div class="sp-stories"></div><p class="sp-note" role="status" hidden></p>'+
    '<button type="button" class="sp-more">Load more</button>';
   const filter=document.createElement('select');
@@ -153,8 +153,8 @@
    more.textContent=exhausted?'Check for updates':'Load more';
   }
   function getRows(){
-   rows=unique(data.items,excluded).filter(row=>selected==='All'||(row.kind===selected&&
-    (selected!=='Video'||!filter.value||row.topic===filter.value)));
+   rows=unique(data.items,excluded).filter(row=>selected==='All'||(selected==='Shorts'?row.short===true:
+    row.kind===selected&&(selected!=='Video'||!filter.value||row.topic===filter.value)));
   }
   function reset(){
    filter.hidden=selected!=='Video';

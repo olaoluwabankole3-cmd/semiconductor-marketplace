@@ -98,3 +98,7 @@
 
 .sage-pulse .sp-native{object-fit:contain;background:#16231b}
 .sage-pulse .sp-player-status{padding:8px 0;color:#556457;font-size:13px}
+
+.sage-pulse .sp-screen--portrait{
+ width:min(100%,310px,45svh);min-height:0;margin-inline:auto;aspect-ratio:9/16;
+}
