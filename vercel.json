@@ -64,5 +64,6 @@
       ]
     }
   ],
+  "rewrites": [{ "source": "/app/pulse", "destination": "/app/pulse.html" }],
   "buildCommand": "node check-beta.cjs"
 }
