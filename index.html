@@ -23,6 +23,7 @@
 <link rel="stylesheet" href="/assets/public-site.css">
 <script defer src="/assets/navigation.js"></script>
 <script defer src="/app/logic.js"></script>
+<script defer src="/assets/live-scene.js"></script>
 <script defer src="/assets/public-home.js"></script>
 </head>
 <body class="public-site">
@@ -44,8 +45,20 @@
   <p>SAGE brings chip designers, manufacturers, educators, and learners into one network to share work, find collaborators, and learn from each other.</p>
   <div class="public-hero-actions">
    <a class="public-primary" href="/app/?join=1">Join the beta <span aria-hidden="true">↗</span></a>
-   <a class="home-scroll" href="#exchange">See how it works <span aria-hidden="true">↓</span></a>
+   <a class="home-scroll" href="#chip-city">See how it works <span aria-hidden="true">↓</span></a>
   </div>
+ </div>
+</section>
+
+<section class="home-chip-city" id="chip-city" aria-labelledby="chip-city-title">
+ <div class="home-chip-stage">
+  <img class="home-chip-fallback" src="/assets/city.webp" width="765" height="411" loading="lazy" alt="">
+  <div class="live-scene home-chip-canvas" aria-hidden="true"></div>
+  <div class="wrap home-chip-copy">
+   <h2 id="chip-city-title">From chip to city.</h2>
+   <p>The people behind silicon power the world we live in.</p>
+  </div>
+  <div class="home-chip-progress" aria-hidden="true"><span></span></div>
  </div>
 </section>
 

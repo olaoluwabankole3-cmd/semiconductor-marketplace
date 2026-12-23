@@ -113,12 +113,18 @@ function qualityPolicy(width,height,dpr,weak,gpu,mode,quality=1){
  return mode==="motion"?Math.max(lower,base*Math.max(.78,Math.min(1,quality))):base;
 }
 
-function start(){
- const host=document.getElementById("liveScene"),map=document.getElementById("cityMap"),mapCanvas=document.getElementById("cityRender"),notice=document.getElementById("sceneNotice");if(!host||!mapCanvas||!map)return null;
+function start({
+ host=document.getElementById("liveScene"),
+ map=document.getElementById("cityMap"),
+ mapCanvas=document.getElementById("cityRender"),
+ notice=document.getElementById("sceneNotice")
+}={}){
+ if(!host)return null;
+ const hasMap=Boolean(map&&mapCanvas);
  let canvas=document.createElement("canvas");canvas.setAttribute("aria-hidden","true");host.append(canvas);
  const M=maths();let m,renderer;const reduced=matchMedia("(prefers-reduced-motion: reduce)");
  const weak=(navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=3;
- try{m=model(weak);renderer=webgl(canvas,m);}catch(e){canvas.remove();canvas=document.createElement("canvas");canvas.setAttribute("aria-hidden","true");host.append(canvas);try{m=model(true);renderer=fallback(canvas,m,M);}catch(e){notice.hidden=false;return null;}}
+ try{m=model(weak);renderer=webgl(canvas,m);}catch(e){canvas.remove();canvas=document.createElement("canvas");canvas.setAttribute("aria-hidden","true");host.append(canvas);try{m=model(true);renderer=fallback(canvas,m,M);}catch(e){if(notice)notice.hidden=false;return null;}}
  host.dataset.renderer=renderer.kind;host.classList.add("active");
  const gpu=renderer.kind==="WebGL";
  let w=0,h=0,frame=0,idleTimer=0,active=false,target=0,shown=-1,dirty=true,mapPending=false,mapReady=false,elapsed=0,lastTick=0,lastDraw=0,slow=0,fast=0,quality=1,contextLost=false,moving=false,lastMode="";
@@ -176,8 +182,8 @@ function start(){
    clearIdle();moving=false;if(frame){cancelAnimationFrame(frame);frame=0;}lastTick=0;lastDraw=0;if(mapPending)schedule();
   }
  }
- function requestMap(){mapPending=true;if(!active)schedule();}
- if("IntersectionObserver" in window){const io=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){requestMap();io.disconnect();}},{rootMargin:"120px"});io.observe(map);}else requestMap();
+ function requestMap(){if(!hasMap)return;mapPending=true;if(!active)schedule();}
+ if(hasMap&&"IntersectionObserver" in window){const io=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){requestMap();io.disconnect();}},{rootMargin:"120px"});io.observe(map);}else requestMap();
  if("ResizeObserver" in window)new ResizeObserver(()=>{measure();if(active&&dirty)schedule();}).observe(host);
  window.addEventListener("resize",()=>{measure();if(mapReady)requestMap();if(active)schedule();},{passive:true});
  document.addEventListener("visibilitychange",()=>{if(document.hidden){if(frame)cancelAnimationFrame(frame);frame=0;clearIdle();moving=false;lastTick=0;lastDraw=0;}else if(active||mapPending){dirty=true;schedule();}});

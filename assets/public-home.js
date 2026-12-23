@@ -1,6 +1,36 @@
 'use strict';
 (()=>{
  const motion=matchMedia('(prefers-reduced-motion: reduce)');
+ const chipCity=document.getElementById('chip-city');
+ const stage=chipCity.querySelector('.home-chip-stage');
+ const host=stage.querySelector('.home-chip-canvas');
+ let scene,attempted=false,frame;
+ function paintChip(){
+  frame=0;
+  const bounds=chipCity.getBoundingClientRect();
+  if(motion.matches||bounds.bottom<=0||bounds.top>=innerHeight){
+   scene?.render(0,false);
+   return;
+  }
+  if(!attempted){
+   attempted=true;
+   scene=window.FuseScene?.start({host});
+   if(scene)chipCity.classList.add('is-animated');
+  }
+  if(!scene)return;
+  const pinned=stage.getBoundingClientRect();
+  const travel=Math.max(1,chipCity.offsetHeight-stage.offsetHeight);
+  const progress=Math.min(1,Math.max(0,(pinned.top-bounds.top)/travel));
+  stage.style.setProperty('--chip-progress',progress);
+  scene.render(progress);
+ }
+ function scheduleChip(){
+  if(!frame)frame=requestAnimationFrame(paintChip);
+ }
+ addEventListener('scroll',scheduleChip,{passive:true});
+ addEventListener('resize',scheduleChip,{passive:true});
+ motion.addEventListener('change',scheduleChip);
+ scheduleChip();
  const tablist=document.querySelector('.home-role-tabs');
  const tabs=[...tablist.querySelectorAll('[role=tab]')];
  const panels=tabs.map(tab=>document.getElementById(tab.getAttribute('aria-controls')));
