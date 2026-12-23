@@ -106,31 +106,32 @@
    ' via '+provider+'"><span aria-hidden="true"></span> '+(x.topic==='Bluesky'?'View video post':'Play via '+provider)+'</button></div>':'')+
    '<a class="sp-out" '+link+'>'+action+' <span class="sp-arrow" aria-hidden="true"></span></a></article>';
  }
- async function mount(root){
+ async function mount(root,{embedded=false,omit=[]}={}){
   if(!root)return;
   root.classList.add('sage-pulse');
   root.innerHTML='<p role="status">Checking publishers…</p>';
   let data;
   try{data=await load()}catch{
    root.innerHTML='<p role="status">Pulse is temporarily unavailable.</p><button type="button">Try again</button>';
-   root.querySelector('button').onclick=()=>mount(root);
+   root.querySelector('button').onclick=()=>mount(root,{embedded,omit});
    return;
   }
   if(!root.isConnected)return;
   let selected='All',loading=false,rows=[];
-  const excluded=new Set([...seen.keys(),...history().keys()]);
+  const excluded=new Set([...seen.keys(),...history().keys(),...omit]);
   const rendered=new Set();
-  root.innerHTML='<div class="sp-head"><h2>SAGE <em>Pulse</em></h2></div>'+
-   '<div class="sp-tabs">'+[...labels,...(data.items.some(row=>row.short===true)?['Shorts']:[])].map(k=>'<button type="button" data-kind="'+k+'">'+k+'</button>').join('')+'</div>'+
+  root.innerHTML=(embedded?'':'<div class="sp-head"><h2>SAGE <em>Pulse</em></h2></div>'+
+   '<div class="sp-tabs">'+[...labels,...(data.items.some(row=>row.short===true)?['Shorts']:[])].map(k=>'<button type="button" data-kind="'+k+'">'+k+'</button>').join('')+'</div>')+
    '<div class="sp-stories"></div><p class="sp-note" role="status" hidden></p>'+
    '<button type="button" class="sp-more">Load more</button>';
   const filter=document.createElement('select');
   filter.className='sp-platform';
   filter.setAttribute('aria-label','Video platform');
   filter.add(new Option('All platforms',''));
-  root.querySelector('.sp-tabs').after(filter);
+  root.querySelector('.sp-tabs')?.after(filter);
   const list=root.querySelector('.sp-stories'),more=root.querySelector('.sp-more'),status=root.querySelector('.sp-note');
   function updatePlatforms(){
+   if(embedded)return;
    const existing=new Set(Array.from(filter.options,option=>option.value));
    for(const row of data.items){
     if(row.kind==='Video'&&row.topic&&!existing.has(row.topic)){
@@ -192,7 +193,7 @@
   }
   more.onclick=()=>void advance(true);
   filter.onchange=reset;
-  root.querySelector('.sp-tabs').addEventListener('click',event=>{
+  root.querySelector('.sp-tabs')?.addEventListener('click',event=>{
    const kind=event.target.dataset.kind;
    if(kind&&kind!==selected){selected=kind;reset()}
   });
@@ -336,9 +337,8 @@
 
  // Keep the original nodes (and drafts) intact, including when more posts load.
  const batches=new WeakMap();
- async function blend(list){
+ async function blend(list,{complete=false}={}){
   if(!list)return;
-  list.dataset.pulseBlend="true";
   let batch=batches.get(list);
   if(!batch){
    batch=load().then(({items})=>{
@@ -355,24 +355,39 @@
    });
    batches.set(list,batch);
   }
-  let rows;
-  try{rows=await batch}catch{batches.delete(list);return}
-  if(!list.isConnected)return;
+  let rows=[];
+  try{rows=await batch}catch{
+   batches.delete(list);
+   if(!complete)return;
+  }
+  if(!list.isConnected||list.querySelector('[data-pulse-remainder]'))return;
   const posts=Array.from(list.children).filter(el=>el.matches('article.entry,.ed-item'));
   const anchors=posts.filter((_,i)=>i%3===1);
-  if(!anchors.length)anchors.push(posts[0]||list.querySelector('.logic-sample')||list.firstElementChild);
+  const fallback=posts[0]||list.querySelector('.logic-sample')||list.firstElementChild;
+  if(!anchors.length&&fallback)anchors.push(fallback);
   anchors.forEach((anchor,index)=>{
    if(!anchor||!rows[index]||list.querySelector('[data-pulse-slot="'+index+'"]'))return;
    const slot=document.createElement('section');
    slot.className='sage-pulse sp-inline';
    slot.dataset.pulseSlot=index;
-   slot.hidden=Boolean(list.querySelector('.ed-item[hidden]'));
+   slot.hidden=list.dataset.editorialFiltered==='true';
    slot.innerHTML='<div class="sp-byline"><button type="button" data-action="feed" data-id="news">SAGE Pulse ↗</button><span>'+encode(rows[index].kind)+'</span></div>'+story(rows[index]);
    slot.onclick=play;
    anchor.after(slot);
    watch(slot);
    window.SageSocial?.mount(slot);
   });
+  if(complete){
+   const omit=Array.from(list.querySelectorAll('[data-pulse-slot]')).flatMap(slot=>
+    fingerprints(rows[Number(slot.dataset.pulseSlot)]));
+   const remainder=document.createElement('section');
+   remainder.className='sp-remainder';
+   remainder.dataset.pulseRemainder='';
+   remainder.hidden=list.dataset.editorialFiltered==='true';
+   remainder.setAttribute('aria-label','More SAGE Pulse items');
+   list.append(remainder);
+   await mount(remainder,{embedded:true,omit});
+  }
  }
  window.SagePulse={mount,blend};
  mount(document.querySelector('[data-pulse-preview]'));

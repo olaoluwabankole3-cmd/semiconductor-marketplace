@@ -144,6 +144,7 @@ window.SageEditions=(()=>{
     if(el.hidden)el.querySelector('video')?.pause();
    });
    if(home){
+    list.dataset.editorialFiltered=String(filtered);
     for(const el of list.children)if(el!==empty&&!el.classList.contains('ed-item'))el.hidden=filtered;
     const pages=root.closest('.timeline')?.querySelector('.inbox-pages');
     if(pages)pages.hidden=filtered;
