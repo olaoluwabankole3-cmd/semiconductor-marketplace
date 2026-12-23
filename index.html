@@ -52,13 +52,15 @@
 
 <section class="home-chip-city" id="chip-city" aria-labelledby="chip-city-title">
  <div class="home-chip-stage">
-  <img class="home-chip-fallback" src="/assets/city.webp" width="765" height="411" loading="lazy" alt="">
+  <picture>
+   <source media="(prefers-reduced-motion: reduce)" srcset="/assets/city.webp">
+   <img class="home-chip-fallback" src="/assets/chip.webp" width="765" height="316" loading="lazy" alt="">
+  </picture>
   <div class="live-scene home-chip-canvas" aria-hidden="true"></div>
   <div class="wrap home-chip-copy">
    <h2 id="chip-city-title">From chip to city.</h2>
    <p>The people behind silicon power the world we live in.</p>
   </div>
-  <div class="home-chip-progress" aria-hidden="true"><span></span></div>
  </div>
 </section>
 

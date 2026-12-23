@@ -188,7 +188,7 @@ function start({
  window.addEventListener("resize",()=>{measure();if(mapReady)requestMap();if(active)schedule();},{passive:true});
  document.addEventListener("visibilitychange",()=>{if(document.hidden){if(frame)cancelAnimationFrame(frame);frame=0;clearIdle();moving=false;lastTick=0;lastDraw=0;}else if(active||mapPending){dirty=true;schedule();}});
  reduced.addEventListener?.("change",()=>{render(target,active);if(reduced.matches)requestMap();});
- canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();contextLost=true;active=false;clearIdle();if(frame)cancelAnimationFrame(frame);frame=0;notice.hidden=false;host.classList.remove("active");});
+ canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();contextLost=true;active=false;clearIdle();if(frame)cancelAnimationFrame(frame);frame=0;if(notice)notice.hidden=false;host.classList.remove("active");});
  if(reduced.matches)requestMap();
  return {render,kind:renderer.kind};
 }

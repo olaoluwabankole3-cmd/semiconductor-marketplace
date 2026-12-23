@@ -4,12 +4,16 @@
  const chipCity=document.getElementById('chip-city');
  const stage=chipCity.querySelector('.home-chip-stage');
  const host=stage.querySelector('.home-chip-canvas');
- let scene,attempted=false,frame;
- function paintChip(){
+ const nav=document.querySelector('.public-nav');
+ const clamp=value=>Math.max(0,Math.min(1,value));
+ let scene,attempted=false,frame=0,shown=0,lastFrame=0;
+ function paintChip(time){
   frame=0;
   const bounds=chipCity.getBoundingClientRect();
-  if(motion.matches||bounds.bottom<=0||bounds.top>=innerHeight){
-   scene?.render(0,false);
+  const navBottom=nav.getBoundingClientRect().bottom;
+  if(motion.matches||bounds.bottom<=navBottom||bounds.top>=innerHeight+280){
+   scene?.render(shown,false);
+   lastFrame=0;
    return;
   }
   if(!attempted){
@@ -18,11 +22,25 @@
    if(scene)chipCity.classList.add('is-animated');
   }
   if(!scene)return;
-  const pinned=stage.getBoundingClientRect();
+  const stageBounds=stage.getBoundingClientRect();
+  if(stageBounds.top>=innerHeight||stageBounds.bottom<=navBottom){
+   scene.render(shown,false);
+   lastFrame=0;
+   return;
+  }
   const travel=Math.max(1,chipCity.offsetHeight-stage.offsetHeight);
-  const progress=Math.min(1,Math.max(0,(pinned.top-bounds.top)/travel));
-  stage.style.setProperty('--chip-progress',progress);
-  scene.render(progress);
+  const approach=Math.min(stageBounds.height*.58,(innerHeight-navBottom)*.55);
+  // Use the incoming scroll to frame the closed chip before the lid begins to lift.
+  const entry=.24*clamp(1-(bounds.top-navBottom)/approach);
+  const target=entry+.76*clamp((navBottom-bounds.top)/(travel*.92));
+  // Touch momentum can jump several scroll positions in one frame. Glide through them.
+  const elapsed=lastFrame?Math.min(32,time-lastFrame):16.7;
+  const difference=target-shown;
+  const step=Math.min(Math.abs(difference)*(1-Math.exp(-elapsed/72)),elapsed/740);
+  shown=Math.abs(difference)<.001?target:shown+Math.sign(difference)*step;
+  scene.render(shown);
+  lastFrame=time;
+  if(shown!==target)scheduleChip();
  }
  function scheduleChip(){
   if(!frame)frame=requestAnimationFrame(paintChip);
@@ -30,6 +48,10 @@
  addEventListener('scroll',scheduleChip,{passive:true});
  addEventListener('resize',scheduleChip,{passive:true});
  motion.addEventListener('change',scheduleChip);
+ host.addEventListener('webglcontextlost',()=>{
+  scene=null;
+  chipCity.classList.remove('is-animated');
+ },true);
  scheduleChip();
  const tablist=document.querySelector('.home-role-tabs');
  const tabs=[...tablist.querySelectorAll('[role=tab]')];
