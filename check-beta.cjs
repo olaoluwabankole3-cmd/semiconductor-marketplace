@@ -6,7 +6,8 @@ if(process.env.VERCEL_ENV!=='preview'||process.env.SAGE_PULSE_BACKEND!=='supabas
 }
 
 // Fail closed if a deployment has lost its database connection. No writes.
-if(process.env.VERCEL_ENV==='production'||process.env.VERCEL_GIT_COMMIT_REF==='fusein-product'){
+if(process.env.VERCEL_ENV==='production'||process.env.VERCEL_GIT_COMMIT_REF==='fusein-product'||
+ process.env.SAGE_PULSE_BACKEND==='supabase'){
  const c=require('./lib/intake-server.cjs');
  const cfg=c.config();
  if(!cfg)throw Error('Member configuration missing');
