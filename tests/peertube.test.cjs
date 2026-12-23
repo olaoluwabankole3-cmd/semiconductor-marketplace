@@ -23,10 +23,11 @@ test('Fedora episodes disclose the alternate player and retain PeerTube attribut
   assert.equal(src,'https://www.youtube-nocookie.com/embed/'+video+'?autoplay=1&playsinline=1');
  }
 });
-test('new LinuxRocks uploads stay linked without guessing a mirror, and Blender remains native',async()=>{
+test('both known PeerTube hosts use their own player for videos without a verified mirror',async()=>{
  const other='2e40829d-7a1f-458f-b002-c1bd8cd32076';
  const {src,html}=await render(fedora+other);
- assert(!src&&!html.includes('data-video=')&&html.includes('Watch on PeerTube'));
+ assert.equal(src,fedora.replace('/watch/','/embed/')+other+'?p2p=0&autoplay=1');
+ assert(html.includes('Open on PeerTube'));
  assert.equal((await render(blender+other)).src,blender.replace('/watch/','/embed/')+other+'?p2p=0&autoplay=1');
  assert.equal((await render(fedora+first+'?other')).src,undefined);
 });

@@ -1,16 +1,17 @@
 (() => {
  const labels=['All','News','Research','Video'];
+ const pageSize=12,refreshAfter=300000;
  let cache,pending;
  const encode=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
  const date=s=>new Date(s).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
  async function load(){
-  if(cache&&Date.now()-cache.at<900000)return cache;
-  if(!pending)pending=fetch('/api/wire?pulse=1',{credentials:'omit',signal:AbortSignal.timeout(10000)})
+  if(cache&&Date.now()-cache.at<refreshAfter)return cache;
+  if(!pending)pending=fetch('/api/wire?pulse=1',{credentials:'omit',cache:'no-cache',signal:AbortSignal.timeout(10000)})
    .then(async r=>{
     if(!r.ok)throw Error();
     const data=await r.json();
     if(!data.items?.length)throw Error();
-    cache={...data,at:Date.now()};
+    cache={...data,items:unique([...data.items,...(Array.isArray(data.more)?data.more:[])]),at:Date.now()};
     return cache;
    }).finally(()=>{pending=null});
   return pending;
@@ -27,8 +28,7 @@
   if(yt)return 'https://www.youtube-nocookie.com/embed/'+yt[1]+'?autoplay=1&playsinline=1';
   const sky=/^https:\/\/bsky\.app\/profile\/(did:plc:[a-z2-7]{24})\/post\/([a-z2-7]{13})$/.exec(url);
   if(sky)return 'https://embed.bsky.app/embed/'+sky[1]+'/app.bsky.feed.post/'+sky[2]+'?colorMode=light&id=sage';
-  // Other LinuxRocks uploads keep their original link until the host recovers.
-  const peer=/^https:\/\/(video\.blender\.org)\/videos\/watch\/([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/.exec(url);
+   const peer=/^https:\/\/(video\.blender\.org|peertube\.linuxrocks\.online)\/videos\/watch\/([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/.exec(url);
   if(peer)return 'https://'+peer[1]+'/videos/embed/'+peer[2]+'?p2p=0&autoplay=1';
   return '';
  }
@@ -43,7 +43,7 @@
   try{return new Map(JSON.parse(window.localStorage.getItem(storage)||'[]').filter(([,at])=>Date.now()-at<120*86400000))}catch{return new Map()}
  }
  const seen=history();
- const timers=new WeakMap();
+ const timers=new WeakMap(),watched=new WeakSet();
  const observer=window.IntersectionObserver&&new IntersectionObserver(entries=>{
   for(const {target,intersectionRatio} of entries){
    clearTimeout(timers.get(target));
@@ -60,18 +60,42 @@
   }
  },{threshold:.45});
  function watch(root){
-  if(observer)for(const card of root.querySelectorAll('[data-fingerprint]'))observer.observe(card);
+  if(observer)for(const card of root.querySelectorAll('[data-fingerprint]')){
+   if(watched.has(card))continue;
+   watched.add(card);
+   observer.observe(card);
+  }
  }
  const fingerprints=x=>[key(x.url),key(x.title.toLowerCase().replace(/[^\p{Letter}\p{Number}]/gu,''))];
+ function unique(rows,excluded=new Set()){
+  const known=new Set(excluded);
+  return rows.filter(row=>{
+   if(!row||typeof row.title!=='string'||!row.title.trim()||!['News','Research','Video'].includes(row.kind)||
+      typeof row.url!=='string'||!/^https:\/\//i.test(row.url)||!Number.isFinite(Date.parse(row.date)))return false;
+   const ids=fingerprints(row);
+   if(ids.some(id=>known.has(id)))return false;
+   ids.forEach(id=>known.add(id));
+   return true;
+  });
+ }
+ const illustrations=['wafer','traces','contours'];
  function story(x){
-  const video=x.kind==='Video';
+  const video=x.kind==='Video',embed=video&&player(x.url);
   const provider=fedoraMirrors.has(x.url)?'YouTube · Fedora Project':encode(x.topic);
   const href=encode(x.url);
   const link='href="'+href+'" target="_blank" rel="noopener noreferrer"';
-  return '<div role="article" class="sp-story" data-fingerprint="'+fingerprints(x).join(" ")+'"><div class="sp-credit"><strong>'+encode(x.source)+'</strong><span>'+encode(x.topic)+' · '+date(x.date)+'</span></div>'+
-   '<h3><a '+link+'>'+encode(x.title)+'</a></h3>'+
-   (video&&player(x.url)?'<div class="sp-screen"><button type="button" data-video="'+href+'" aria-label="Open player for '+encode(x.title)+' via '+provider+'"><span>▶</span> '+(x.topic==='Bluesky'?'View video post':'Play via '+provider)+'</button></div>':'')+
-   '<a class="sp-out" '+link+'>'+(video?(player(x.url)?'Open on ':'▶ Watch on ')+encode(x.topic):x.topic==='Preprint'?'Read preprint':x.kind==='Research'?'Explore research':'Read article')+' ↗</a></div>';
+  const variant=illustrations[(parseInt(key(x.url),36)>>>0)%illustrations.length];
+  const illustration=x.kind==='Research'?'research':variant;
+  const cover=video?'<h3><a '+link+'>'+encode(x.title)+'</a></h3>':
+   '<a class="sp-cover sp-cover--'+illustration+'" '+link+'><span class="sp-cover-label">'+encode(x.topic||x.kind)+'</span>'+
+   '<h3>'+encode(x.title)+'</h3></a>';
+  const action=video?(embed?'Open on ':'Watch on ')+encode(x.topic):x.kind==='Research'?'Read paper':'Read story';
+  return '<article class="sp-story sp-story--'+x.kind.toLowerCase()+'"'+(x.topic==='FOSDEM'?' data-link-only':'')+
+   ' data-fingerprint="'+fingerprints(x).join(' ')+'">'+
+   '<div class="sp-credit"><strong>'+encode(x.source)+'</strong><time datetime="'+encode(x.date)+'">'+date(x.date)+'</time></div>'+
+   cover+(embed?'<div class="sp-screen"><button type="button" data-video="'+href+'" aria-label="Open player for '+encode(x.title)+
+   ' via '+provider+'"><span aria-hidden="true"></span> '+(x.topic==='Bluesky'?'View video post':'Play via '+provider)+'</button></div>':'')+
+   '<a class="sp-out" '+link+'>'+action+' <span class="sp-arrow" aria-hidden="true"></span></a></article>';
  }
  async function mount(root){
   if(!root)return;
@@ -84,36 +108,87 @@
    return;
   }
   if(!root.isConnected)return;
-  let selected='All',limit=12;
-  root.innerHTML='<div class="sp-head"><h2>SAGE <em>Pulse</em></h2>'+
-   '<span>Checked '+new Date(data.checked).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})+'</span>'+'</div>'+
+  let selected='All',loading=false,rows=[];
+  const excluded=new Set([...seen.keys(),...history().keys()]);
+  const rendered=new Set();
+  root.innerHTML='<div class="sp-head"><h2>SAGE <em>Pulse</em></h2></div>'+
    '<div class="sp-tabs">'+labels.map(k=>'<button type="button" data-kind="'+k+'">'+k+'</button>').join('')+'</div>'+
-   '<div class="sp-stories"></div><button type="button" class="sp-more">Show more ↓</button>'+
-   (data.unavailable?.length?'<p class="sp-note">Some sources couldn’t refresh. Previously checked stories may appear.</p>':'');
+   '<div class="sp-stories"></div><p class="sp-note" role="status" hidden></p>'+
+   '<button type="button" class="sp-more">Load more</button>';
   const filter=document.createElement('select');
   filter.className='sp-platform';
   filter.setAttribute('aria-label','Video platform');
   filter.add(new Option('All platforms',''));
-  for(const name of new Set(data.items.filter(x=>x.kind==='Video').map(x=>x.topic)))filter.add(new Option(name,name));
   root.querySelector('.sp-tabs').after(filter);
-  filter.onchange=()=>{limit=12;paint()};
-  const list=root.querySelector('.sp-stories'),more=root.querySelector('.sp-more');
-  function paint(start=0){
-   filter.hidden=selected!=='Video';
-   const rows=data.items.filter(x=>selected==='All'||(x.kind===selected&&(filter.hidden||!filter.value||x.topic===filter.value)));
-   for(const b of root.querySelectorAll('[data-kind]'))b.setAttribute('aria-pressed',String(b.dataset.kind===selected));
-   if(!start)list.replaceChildren();
-   list.insertAdjacentHTML('beforeend',rows.slice(start,limit).map(story).join('')||'<p>No fresh items in this section yet.</p>');
-   watch(list);
-   window.SageSocial?.mount(list);
-   more.hidden=limit>=rows.length;
+  const list=root.querySelector('.sp-stories'),more=root.querySelector('.sp-more'),status=root.querySelector('.sp-note');
+  function updatePlatforms(){
+   const existing=new Set(Array.from(filter.options,option=>option.value));
+   for(const row of data.items){
+    if(row.kind==='Video'&&row.topic&&!existing.has(row.topic)){
+     filter.add(new Option(row.topic,row.topic));
+     existing.add(row.topic);
+    }
+   }
   }
-  more.onclick=()=>{limit+=12;paint(limit-12)};
-  root.querySelector('.sp-tabs')?.addEventListener('click',e=>{
-   if(e.target.dataset.kind){selected=e.target.dataset.kind;limit=12;paint()}
+  function append(){
+   const visible=rows.filter(row=>!fingerprints(row).some(id=>rendered.has(id))).slice(0,pageSize);
+   for(const row of visible)fingerprints(row).forEach(id=>rendered.add(id));
+   if(visible.length){
+    list.insertAdjacentHTML('beforeend',visible.map(story).join(''));
+    watch(list);
+    window.SageSocial?.mount(list);
+   }
+   const exhausted=rows.length===list.children.length;
+   status.hidden=!exhausted;
+   status.textContent=list.children.length?'You’re caught up.':'No unseen items in this section yet.';
+   more.textContent=exhausted?'Check for updates':'Load more';
+  }
+  function getRows(){
+   rows=unique(data.items,excluded).filter(row=>selected==='All'||(row.kind===selected&&
+    (selected!=='Video'||!filter.value||row.topic===filter.value)));
+  }
+  function reset(){
+   filter.hidden=selected!=='Video';
+   for(const button of root.querySelectorAll('[data-kind]'))button.setAttribute('aria-pressed',String(button.dataset.kind===selected));
+   list.replaceChildren();
+   rendered.clear();
+   getRows();
+   append();
+  }
+  async function advance(manual=false){
+   if(!root.isConnected||loading)return;
+   if(rows.length>list.children.length){append();return}
+   if(!manual&&Date.now()-data.at<refreshAfter)return;
+   loading=true;
+   more.disabled=true;
+   try{
+    const latest=await load();
+    if(!root.isConnected)return;
+    data={...latest,items:unique([...latest.items,...data.items])};
+    updatePlatforms();
+    getRows();
+    append();
+   }catch{
+    status.hidden=false;
+    status.textContent='Couldn’t check for new items. Try again.';
+   }finally{loading=false;more.disabled=false}
+  }
+  if(window.IntersectionObserver){
+   const nearEnd=new IntersectionObserver(entries=>{
+    if(!root.isConnected){nearEnd.disconnect();return}
+    if(entries.some(entry=>entry.isIntersecting))void advance();
+   },{rootMargin:'450px 0px'});
+   nearEnd.observe(more);
+  }
+  more.onclick=()=>void advance(true);
+  filter.onchange=reset;
+  root.querySelector('.sp-tabs').addEventListener('click',event=>{
+   const kind=event.target.dataset.kind;
+   if(kind&&kind!==selected){selected=kind;reset()}
   });
   list.onclick=play;
-  paint();
+  updatePlatforms();
+  reset();
  }
  window.addEventListener?.('message',e=>{
   if(e.origin!=='https://embed.bsky.app'||e.data?.id!=='sage')return;
