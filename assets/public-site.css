@@ -1,0 +1,72 @@
+.public-site main{padding-top:var(--nav)}
+.public-nav{gap:clamp(12px,2.2vw,36px);background:#202321}
+.public-nav nav{gap:clamp(12px,1.55vw,26px);margin-left:auto}
+.public-nav nav a:is([aria-current=page],[aria-current=location]){color:#dcebbf;text-decoration:underline;text-underline-offset:6px}
+.public-nav-actions{display:flex;align-items:center;gap:10px;white-space:nowrap}
+.public-nav .public-signin,.public-primary{
+ display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:44px;
+ padding:10px 17px;border-radius:6px;background:#dcebbf;color:#202a1d;font-weight:700
+}
+.public-nav .public-signin:hover,.public-primary:hover{background:#e9f3d5}
+.public-nav .menu{min-width:44px;padding-inline:9px}
+.public-hero{position:relative;overflow:hidden;isolation:isolate;background:#242c25}
+.public-hero-photo{position:absolute;z-index:-2;inset:0 0 0 20%}
+.public-hero-photo img{width:100%;height:100%;object-fit:cover;object-position:62% center}
+.public-hero::after{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(90deg,#1a211cfb 6%,#1a211ced 35%,#1a211c48 78%),linear-gradient(0deg,#1a211c8c,transparent 56%)}
+.public-hero-content{padding-block:clamp(58px,10vw,137px) clamp(56px,9vw,122px)}
+.public-hero .kicker{color:#dcebbf}
+.public-hero h1{max-width:12ch;font-size:clamp(48px,7.6vw,115px);line-height:.96}
+.public-hero h1 em{color:#c8d8ac}
+.public-hero p{max-width:52ch;margin-top:24px;font-size:clamp(16px,1.55vw,19px);color:#edf0e9}
+.public-hero-actions,.public-route-actions{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-top:25px}
+.public-secondary{
+ display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:9px 15px;
+ border:1px solid #aab7a3;border-radius:6px;font-weight:700
+}
+.public-secondary:hover{background:#a3b18a22}
+.public-explore{padding:clamp(34px,4vw,58px) 0;background:#eef0e9;color:#202822}
+.public-explore h2{font-size:clamp(26px,3vw,43px);margin-bottom:18px}
+.public-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.public-cards a{position:relative;display:grid;align-content:start;gap:6px;padding:15px 30px 16px 15px;border:1px solid #c9d1c5;border-radius:8px;background:#f7f8f4;line-height:1.45}
+.public-cards a:hover{border-color:#527154;background:#f0f4ea}
+.public-cards strong{font-size:19px;line-height:1.15}
+.public-cards span:not([aria-hidden]){font-size:14px;color:#475646}
+.public-cards [aria-hidden]{position:absolute;right:13px;top:13px;color:#3b6041}
+.public-footer{padding:0;background:#202321;color:#dfe5d9;border-top:1px solid #ffffff24}
+.public-footer-row{min-height:72px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 16px;padding-block:10px;font-size:13px}
+.public-footer nav{display:flex;gap:clamp(10px,3vw,30px);flex-wrap:wrap}
+.public-footer a{display:inline-flex;min-height:44px;align-items:center}
+.public-footer a:hover{text-decoration:underline}
+.public-page-title{font-size:clamp(42px,6vw,92px);line-height:1.02}
+.product-copy .public-page-title{font-size:clamp(38px,4.6vw,67px)}
+.public-section-link{padding-block:20px}
+.public-route-actions{margin-top:0}
+.public-site .film{height:calc(var(--film-height) * 2.15)}
+.no-js .public-site .film{height:auto}
+.public-site .film .hero-copy h2{font-size:clamp(44px,8.3vw,118px);line-height:.92}
+@media(max-width:900px){
+ .public-nav{gap:8px}
+ .public-nav .logo img{width:clamp(96px,24vw,132px)}
+ .public-nav .public-signin{padding-inline:13px}
+ .public-nav .menu{font-size:13px}
+ .public-nav .menu span{margin-left:3px}
+ .public-hero-photo{inset:0}
+ .public-hero-photo img{object-position:65% center}
+ .public-hero::after{background:linear-gradient(90deg,#1a211cf2,#1a211ca8 70%,#1a211c70)}
+ .public-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .public-cards a{padding:11px 20px 12px 10px}
+ .public-cards strong{font-size:16px}
+ .public-cards span:not([aria-hidden]){font-size:13px;line-height:1.35}
+ .public-cards [aria-hidden]{right:7px;top:9px}
+ .public-footer-row{min-height:56px;padding-block:3px}
+ .no-js .public-nav{position:static;height:auto;min-height:var(--nav);flex-wrap:wrap;padding-block:8px}
+ .no-js .public-nav #navlinks{position:static;display:flex;flex-wrap:wrap;width:100%;order:3;margin:0;padding:0;background:none;border:0}
+ .no-js .public-site main{padding-top:0}
+}
+@media(max-width:360px){
+ .public-hero h1{font-size:clamp(39px,13vw,48px)}
+ .public-hero-content{padding-block:48px}
+}
+@media(prefers-reduced-motion:reduce){
+ .public-site .film{height:auto}
+}

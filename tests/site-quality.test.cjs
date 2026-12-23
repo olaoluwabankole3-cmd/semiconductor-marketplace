@@ -2,6 +2,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const pages=['index.html','404.html','tour/index.html','tour/brief.html','tour/lab.html','app/index.html','app/privacy.html','founder/index.html','early-access/index.html','early-access/privacy.html'];
+pages.push('ecosystem/index.html','products/index.html','how-it-works/index.html','about/index.html','faq/index.html',...['network','academy','marketplace','careers','industry'].map(product=>'products/'+product+'/index.html'));
 const read=file=>fs.readFileSync(file,'utf8');
 test('page titles, descriptions, favicons and linked logos',()=>{
  const seen=new Set();

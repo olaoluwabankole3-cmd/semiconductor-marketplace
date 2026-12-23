@@ -1,5 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://sagenetwork.site/</loc></url>
+  <url><loc>https://sagenetwork.site/ecosystem/</loc></url>
+  <url><loc>https://sagenetwork.site/products/</loc></url>
+  <url><loc>https://sagenetwork.site/products/network/</loc></url>
+  <url><loc>https://sagenetwork.site/products/academy/</loc></url>
+  <url><loc>https://sagenetwork.site/products/marketplace/</loc></url>
+  <url><loc>https://sagenetwork.site/products/careers/</loc></url>
+  <url><loc>https://sagenetwork.site/products/industry/</loc></url>
+  <url><loc>https://sagenetwork.site/how-it-works/</loc></url>
+  <url><loc>https://sagenetwork.site/about/</loc></url>
+  <url><loc>https://sagenetwork.site/faq/</loc></url>
   <url><loc>https://sagenetwork.site/tour/lab.html</loc></url>
 </urlset>
