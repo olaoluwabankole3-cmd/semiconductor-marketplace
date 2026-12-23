@@ -45,7 +45,7 @@ window.SageSocial=(()=>{
  function mount(root){
   if(!root||!view.contains(root)||!me?.uid||tour)return;
   for(const card of root.querySelectorAll('.ed-card[data-paper],.sp-story,.story')){
-   if(card.querySelector('.story-social'))continue;
+   if(card.hasAttribute('data-link-only')||card.querySelector('.story-social'))continue;
    const id=card.dataset.paper;
    const href=card.querySelector('.sp-out,a[href]')?.href;
    if(!id&&!href)continue;
