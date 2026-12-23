@@ -7,7 +7,7 @@ async function render(url,topic='PeerTube',mediaUrl){
  const items=[{title:'Episode',topic,kind:'Video',date:'2026-12-01',source:'Channel',url,mediaUrl}];
  vm.runInNewContext(fs.readFileSync('app/pulse.js','utf8'),{window,document,AbortSignal,fetch:async()=>({ok:true,json:async()=>({items})})});
  let card,frame;
- const post={matches:()=>true,after(node){card=node}};
+ const post={matches:()=>true,before(node){card=node}};
  await window.SagePulse.blend({isConnected:true,dataset:{},children:[post],querySelector:()=>null});
  assert.equal(frame,undefined);
  const button={dataset:{video:url,media:mediaUrl},after(f){frame=f},getAttribute:()=>''};

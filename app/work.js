@@ -1254,7 +1254,7 @@ function community(rows,spotlight){
  const pulse=!tour?'<section data-pulse aria-label="SAGE Pulse"></section>':'';
  if(filters.news&&pulse&&!filters.discussions)return pulse;
  const posts=filters.news?[]:rows.slice();
- // Lead the desktop For you page with a member conversation, preserving all other ranks.
+ // Put a member conversation first among desktop community posts, preserving all other ranks.
  if(forYou()&&typeof window!=='undefined'&&window.matchMedia?.('(min-width:701px)').matches){
    const lead=posts.findIndex(r=>r.kind==='Post'&&!r.closed);
    if(lead>0)posts.unshift(posts.splice(lead,1)[0]);

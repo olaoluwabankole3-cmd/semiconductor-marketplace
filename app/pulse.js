@@ -362,21 +362,21 @@
   }
   if(!list.isConnected||list.querySelector('[data-pulse-remainder]'))return;
   const posts=Array.from(list.children).filter(el=>el.matches('article.entry,.ed-item'));
-  const anchors=posts.filter((_,i)=>i%3===1);
-  const fallback=posts[0]||list.querySelector('.logic-sample')||list.firstElementChild;
-  if(!anchors.length&&fallback)anchors.push(fallback);
-  anchors.forEach((anchor,index)=>{
-   if(!anchor||!rows[index]||list.querySelector('[data-pulse-slot="'+index+'"]'))return;
+  const sample=list.querySelector('.logic-sample');
+  const anchors=posts.length?posts:complete&&sample?[sample]:[];
+  const pulsePerPost=3;
+  for(let index=0;index<Math.min(rows.length,anchors.length*pulsePerPost);index++){
+   if(list.querySelector('[data-pulse-slot="'+index+'"]'))continue;
    const slot=document.createElement('section');
    slot.className='sage-pulse sp-inline';
    slot.dataset.pulseSlot=index;
    slot.hidden=list.dataset.editorialFiltered==='true';
    slot.innerHTML='<div class="sp-byline"><button type="button" data-action="feed" data-id="news">SAGE Pulse ↗</button><span>'+encode(rows[index].kind)+'</span></div>'+story(rows[index]);
    slot.onclick=play;
-   anchor.after(slot);
+   anchors[Math.floor(index/pulsePerPost)].before(slot);
    watch(slot);
    window.SageSocial?.mount(slot);
-  });
+  }
   if(complete){
    const omit=Array.from(list.querySelectorAll('[data-pulse-slot]')).flatMap(slot=>
     fingerprints(rows[Number(slot.dataset.pulseSlot)]));

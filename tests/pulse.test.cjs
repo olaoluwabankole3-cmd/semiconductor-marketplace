@@ -25,16 +25,16 @@ test('Pulse keeps engineering videos and skips corporate event recaps',()=>{
  const rows=extract(clip('LTspice for op amps')+clip('Memory welcome ceremony')+clip('Holiday greetings from our fab'),sources[6],now);
  assert.deepEqual(rows.map(x=>x.title),['LTspice for op amps']);
 });
-test('Pulse preserves posts and inserts unique cards as Home grows',async()=>{
+test('Pulse leads Home with three unique cards per post across pages',async()=>{
  const vm=require('node:vm'),fs=require('node:fs'),window={};
- const data=['Video','News','Research','Video'].map((kind,i)=>({kind,title:'Story '+i,url:'https://example.com/'+i,source:'QA',date:'2026-12-21'}));
+ const data=Array.from({length:40},(_,i)=>({kind:['Video','News','Research'][i%3],title:'Story '+i,url:'https://example.com/'+i,source:'QA',date:'2026-12-21'}));
  const document={querySelector:()=>null,createElement:()=>({dataset:{}})};
  vm.runInNewContext(fs.readFileSync('app/pulse.js','utf8'),{window,document,AbortSignal,fetch:async()=>({ok:true,json:async()=>({items:data})})});
  const list={isConnected:true,dataset:{},children:[],querySelector(sel){
   return this.children.find(x=>x.dataset&&sel==='[data-pulse-slot="'+x.dataset.pulseSlot+'"]');
  }};
  function add(n){
-  for(let i=0;i<n;i++)list.children.push({matches:()=>true,after(node){node.matches=()=>false;list.children.splice(list.children.indexOf(this)+1,0,node)}});
+  for(let i=0;i<n;i++)list.children.push({matches:()=>true,before(node){node.matches=()=>false;list.children.splice(list.children.indexOf(this),0,node)}});
  }
  add(6);
  const original=list.children.slice();
@@ -42,9 +42,9 @@ test('Pulse preserves posts and inserts unique cards as Home grows',async()=>{
  add(6);
  await window.SagePulse.blend(list);
  await window.SagePulse.blend(list);
- assert.equal(list.children.map(x=>x.dataset?'P':'M').join(''),'MMPMMMPMMMPMMMPM');
+ assert.equal(list.children.map(x=>x.dataset?'P':'M').join(''),'PPPM'.repeat(12));
  assert.deepEqual(list.children.filter(x=>!x.dataset).slice(0,6),original);
- assert.equal(new Set(list.children.filter(x=>x.dataset).map(x=>x.innerHTML)).size,4);
+ assert.equal(new Set(list.children.filter(x=>x.dataset).map(x=>x.innerHTML)).size,36);
 });
 test('production Pulse uses only public video links for outage fallback and isolates embeds',()=>{
  const clips=require('../lib/pulse-videos.json').items;
