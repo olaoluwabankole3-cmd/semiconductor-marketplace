@@ -22,14 +22,14 @@
   ['https://peertube.linuxrocks.online/videos/watch/3a5b81f0-3d08-4f34-90cd-cf0233d45331','STX4JWvjSls'],
   ['https://peertube.linuxrocks.online/videos/watch/a9c20fbb-65ac-4d57-b439-fcb1883107b2','HPpL1VwHtBs']
  ]);
- function player(url){
+ function player(url,automatic=false){
   if(fedoraMirrors.has(url))url='https://www.youtube.com/watch?v='+fedoraMirrors.get(url);
   const yt=/^https:\/\/www\.youtube\.com\/watch\?v=([\w-]{11})$/.exec(url);
-  if(yt)return 'https://www.youtube-nocookie.com/embed/'+yt[1]+'?autoplay=1&playsinline=1';
+  if(yt)return 'https://www.youtube-nocookie.com/embed/'+yt[1]+'?autoplay=1&playsinline=1'+(automatic?'&mute=1':'');
   const sky=/^https:\/\/bsky\.app\/profile\/(did:plc:[a-z2-7]{24})\/post\/([a-z2-7]{13})$/.exec(url);
   if(sky)return 'https://embed.bsky.app/embed/'+sky[1]+'/app.bsky.feed.post/'+sky[2]+'?colorMode=light&id=sage';
   const peer=/^https:\/\/(video\.blender\.org|peertube\.linuxrocks\.online)\/videos\/watch\/([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/.exec(url);
-  if(peer)return 'https://'+peer[1]+'/videos/embed/'+peer[2]+'?p2p=0&autoplay=1';
+  if(peer)return 'https://'+peer[1]+'/videos/embed/'+peer[2]+'?p2p=0&autoplay=1'+(automatic?'&muted=1':'');
   return '';
  }
  function fosdemMedia(url,media){
@@ -65,6 +65,7 @@
   }
  },{threshold:.45});
  function watch(root){
+  watchVideos(root);
   if(observer)for(const card of root.querySelectorAll('[data-fingerprint]')){
    if(watched.has(card))continue;
    watched.add(card);
@@ -87,6 +88,7 @@
  function story(x){
   const video=x.kind==='Video',media=video&&x.topic==='FOSDEM'&&fosdemMedia(x.url,x.mediaUrl);
   const playable=media||(video&&player(x.url));
+  const autoplay=playable&&x.topic!=='Bluesky';
   const provider=fedoraMirrors.has(x.url)?'YouTube · Fedora Project':encode(x.topic);
   const href=encode(x.url);
   const link='href="'+href+'" target="_blank" rel="noopener noreferrer"';
@@ -99,7 +101,7 @@
   return '<article class="sp-story sp-story--'+x.kind.toLowerCase()+'"'+(x.topic==='FOSDEM'?' data-link-only':'')+
    ' data-fingerprint="'+fingerprints(x).join(' ')+'">'+
    '<div class="sp-credit"><strong>'+encode(x.source)+'</strong><time datetime="'+encode(x.date)+'">'+date(x.date)+'</time></div>'+
-   cover+(playable?'<div class="sp-screen"><button type="button" data-video="'+href+'"'+(media?' data-media="'+encode(media)+'"':'')+
+   cover+(playable?'<div class="sp-screen"><button type="button"'+(autoplay?' data-autoplay':'')+' data-video="'+href+'"'+(media?' data-media="'+encode(media)+'"':'')+
    ' aria-label="Play '+encode(x.title)+
    ' via '+provider+'"><span aria-hidden="true"></span> '+(x.topic==='Bluesky'?'View video post':'Play via '+provider)+'</button></div>':'')+
    '<a class="sp-out" '+link+'>'+action+' <span class="sp-arrow" aria-hidden="true"></span></a></article>';
@@ -157,6 +159,7 @@
   function reset(){
    filter.hidden=selected!=='Video';
    for(const button of root.querySelectorAll('[data-kind]'))button.setAttribute('aria-pressed',String(button.dataset.kind===selected));
+   if(activePlayer?.screen&&list.contains(activePlayer.screen))activePlayer.stop();
    list.replaceChildren();
    rendered.clear();
    getRows();
@@ -205,21 +208,87 @@
    if(e.source===frame.contentWindow)frame.style.height=Math.ceil(height)+'px';
   }
  });
- let stopPlayer;
+ const visibleScreens=new Map(),observedScreens=new Set(),blockedAuto=new WeakSet();
+ const reducedMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)');
+ let activePlayer;
+ const videoObserver=window.IntersectionObserver&&new IntersectionObserver(entries=>{
+  for(const {target,isIntersecting,intersectionRatio} of entries){
+   if(isIntersecting&&intersectionRatio>=.25){
+    visibleScreens.set(target,intersectionRatio);
+   }else{
+    visibleScreens.delete(target);
+    blockedAuto.delete(target);
+   }
+  }
+  watchVideos();
+  chooseVideo();
+ },{threshold:[.25,.6]});
+ function watchVideos(root){
+  if(!videoObserver)return;
+  for(const screen of observedScreens){
+   if(screen.isConnected)continue;
+   videoObserver.unobserve(screen);
+   visibleScreens.delete(screen);
+   observedScreens.delete(screen);
+  }
+  for(const screen of root?.querySelectorAll('.sp-screen')||[]){
+   if(observedScreens.has(screen))continue;
+   observedScreens.add(screen);
+   videoObserver.observe(screen);
+  }
+ }
+ function chooseVideo(){
+  if(document.hidden){activePlayer?.stop();return}
+  if(document.fullscreenElement)return;
+  if(activePlayer&&!visibleScreens.has(activePlayer.screen))activePlayer.stop();
+  if(reducedMotion?.matches||window.navigator?.connection?.saveData||(activePlayer&&!activePlayer.automatic))return;
+  const center=window.innerHeight/2;
+  function distance(screen){
+   const rect=screen.getBoundingClientRect();
+   return Math.abs(rect.top+rect.height/2-center);
+  }
+  let next,best=Infinity;
+  for(const [screen,ratio] of visibleScreens){
+   if(ratio<.6||blockedAuto.has(screen))continue;
+   const button=screen.querySelector('[data-autoplay]');
+   if(!button)continue;
+   const proximity=distance(screen);
+   if(proximity<best){next=button;best=proximity}
+  }
+  if(!next||activePlayer?.screen===next.parentElement)return;
+  if(activePlayer&&distance(activePlayer.screen)-best<70)return;
+  startPlayer(next,true);
+ }
+ if(videoObserver&&window.requestAnimationFrame){
+  let scrollFrame=0;
+  window.addEventListener('scroll',()=>{
+   if(scrollFrame)return;
+   scrollFrame=window.requestAnimationFrame(()=>{
+    scrollFrame=0;
+    chooseVideo();
+   });
+  },{capture:true,passive:true});
+ }
+ document.addEventListener?.('visibilitychange',chooseVideo);
+ document.addEventListener?.('fullscreenchange',chooseVideo);
+ reducedMotion?.addEventListener?.('change',()=>{
+  if(reducedMotion.matches&&activePlayer?.automatic)activePlayer.stop();
+ });
  function play(e){
   const button=e.target.closest('[data-video]');
-  if(!button)return;
+  if(button)startPlayer(button);
+ }
+ function startPlayer(button,automatic=false){
   const media=fosdemMedia(button.dataset.video,button.dataset.media);
-  const source=media||player(button.dataset.video);
+  const source=media||player(button.dataset.video,automatic);
   if(!source)return;
-  stopPlayer?.();
+  activePlayer?.stop();
   const node=document.createElement(media?'video':'iframe');
   const label=button.getAttribute('aria-label');
-  let watcher,stopped=false;
+  let stopped=false;
   const stop=()=>{
    if(stopped)return;
    stopped=true;
-   watcher?.disconnect();
    if(media){
     node.pause();
     node.removeAttribute('src');
@@ -227,18 +296,21 @@
    }
    node.remove();
    button.hidden=false;
-   if(stopPlayer===stop)stopPlayer=null;
+   if(activePlayer?.stop===stop)activePlayer=null;
   };
-  stopPlayer=stop;
+  activePlayer={screen:button.parentElement,automatic,stop};
   if(media){
    button.parentElement?.parentElement?.querySelector('.sp-player-status')?.remove();
    node.className='sp-native';
    node.controls=true;
+   node.muted=automatic;
+   node.defaultMuted=automatic;
    node.playsInline=true;
    node.preload='metadata';
    node.setAttribute('aria-label',label);
    node.addEventListener('error',()=>{
     if(stopped)return;
+    if(automatic)blockedAuto.add(button.parentElement);
     let status=button.parentElement.parentElement.querySelector('.sp-player-status');
     if(!status){
      status=document.createElement('p');
@@ -258,15 +330,8 @@
   node.src=source;
   button.hidden=true;
   button.after(node);
-  node.focus();
+  if(!automatic)node.focus();
   if(media)void node.play().catch(()=>{});
-  if(window.IntersectionObserver){
-   watcher=new IntersectionObserver(entries=>{
-    if(entries.some(entry=>entry.isIntersecting)||document.fullscreenElement)return;
-    stop();
-   });
-   watcher.observe(node);
-  }
  }
 
  // Keep the original nodes (and drafts) intact, including when more posts load.
