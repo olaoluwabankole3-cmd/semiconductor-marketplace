@@ -6,12 +6,18 @@
  const host=stage.querySelector('.home-chip-canvas');
  const nav=document.querySelector('.public-nav');
  const clamp=value=>Math.max(0,Math.min(1,value));
- let scene,attempted=false,frame=0,shown=0,lastFrame=0;
+ let scene,attempted=false,frame=0,shown=0,lastFrame=0,exitAnimation;
+ function clearChipExit(){
+  exitAnimation?.cancel();
+  exitAnimation=undefined;
+  if(stage.style.translate)stage.style.translate='';
+ }
  function paintChip(time){
   frame=0;
   const bounds=chipCity.getBoundingClientRect();
   const navBottom=nav.getBoundingClientRect().bottom;
   if(motion.matches||bounds.bottom<=navBottom||bounds.top>=innerHeight+280){
+   clearChipExit();
    scene?.render(shown,false);
    lastFrame=0;
    return;
@@ -24,6 +30,7 @@
   if(!scene)return;
   const stageBounds=stage.getBoundingClientRect();
   if(stageBounds.top>=innerHeight||stageBounds.bottom<=navBottom){
+   clearChipExit();
    scene.render(shown,false);
    lastFrame=0;
    return;
@@ -37,8 +44,22 @@
   const elapsed=lastFrame?Math.min(32,time-lastFrame):16.7;
   const difference=target-shown;
   const step=Math.min(Math.abs(difference)*(1-Math.exp(-elapsed/72)),elapsed/740);
+  const wasPlaying=lastFrame>0&&shown>0;
   shown=Math.abs(difference)<.001?target:shown+Math.sign(difference)*step;
   scene.render(shown);
+  // A fast swipe can reach the exit before the renderer catches up. Keep the
+  // viewport covered until that reveal finishes, without intercepting scroll.
+  const exitOffset=Math.max(0,navBottom+stageBounds.height-bounds.bottom);
+  if(!exitOffset){
+   clearChipExit();
+  }else if(wasPlaying&&shown<1){
+   stage.style.translate='0 '+exitOffset+'px';
+  }else if(stage.style.translate){
+   stage.style.translate='';
+   exitAnimation=stage.animate([{translate:'0 '+exitOffset+'px'},{translate:'0 0'}],{
+    duration:240,easing:'cubic-bezier(.2,.7,.3,1)'
+   });
+  }
   lastFrame=time;
   if(shown!==target)scheduleChip();
  }
@@ -49,6 +70,7 @@
  addEventListener('resize',scheduleChip,{passive:true});
  motion.addEventListener('change',scheduleChip);
  host.addEventListener('webglcontextlost',()=>{
+  clearChipExit();
   scene=null;
   chipCity.classList.remove('is-animated');
  },true);
