@@ -1,0 +1,10 @@
+{
+ "name":"sage-pulse-live",
+ "main":"pulse.mjs",
+ "compatibility_date":"2026-09-01",
+ "compatibility_flags":["nodejs_compat"],
+ "workers_dev":true,
+ "preview_urls":false,
+ "triggers":{"crons":["0-27,35 4,16 * * *"]},
+ "kv_namespaces":[{"binding":"PULSE","id":"263b12cbff654817bb47c55f298bee5a"}]
+}
