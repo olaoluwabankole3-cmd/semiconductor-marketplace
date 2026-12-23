@@ -28,9 +28,14 @@
   if(yt)return 'https://www.youtube-nocookie.com/embed/'+yt[1]+'?autoplay=1&playsinline=1';
   const sky=/^https:\/\/bsky\.app\/profile\/(did:plc:[a-z2-7]{24})\/post\/([a-z2-7]{13})$/.exec(url);
   if(sky)return 'https://embed.bsky.app/embed/'+sky[1]+'/app.bsky.feed.post/'+sky[2]+'?colorMode=light&id=sage';
-   const peer=/^https:\/\/(video\.blender\.org|peertube\.linuxrocks\.online)\/videos\/watch\/([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/.exec(url);
+  const peer=/^https:\/\/(video\.blender\.org|peertube\.linuxrocks\.online)\/videos\/watch\/([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/.exec(url);
   if(peer)return 'https://'+peer[1]+'/videos/embed/'+peer[2]+'?p2p=0&autoplay=1';
   return '';
+ }
+ function fosdemMedia(url,media){
+  const talk=/^https:\/\/fosdem\.org\/(20\d\d)\/schedule\/event\/[\w%-]+\/$/.exec(url);
+  const file=/^https:\/\/video\.fosdem\.org\/(20\d\d)\/[\w.%/-]+\.(?:mp4|webm)$/i.exec(media);
+  return talk&&file&&talk[1]===file[1]?media:'';
  }
  // Remember only fingerprints of visible, public cards on this browser.
  const storage='sage-pulse-seen-v1';
@@ -80,20 +85,22 @@
  }
  const illustrations=['wafer','traces','contours'];
  function story(x){
-  const video=x.kind==='Video',embed=video&&player(x.url);
+  const video=x.kind==='Video',media=video&&x.topic==='FOSDEM'&&fosdemMedia(x.url,x.mediaUrl);
+  const playable=media||(video&&player(x.url));
   const provider=fedoraMirrors.has(x.url)?'YouTube · Fedora Project':encode(x.topic);
   const href=encode(x.url);
   const link='href="'+href+'" target="_blank" rel="noopener noreferrer"';
   const variant=illustrations[(parseInt(key(x.url),36)>>>0)%illustrations.length];
   const illustration=x.kind==='Research'?'research':variant;
-  const cover=video?'<h3><a '+link+'>'+encode(x.title)+'</a></h3>':
+  const cover=video?'<h3>'+encode(x.title)+'</h3>':
    '<a class="sp-cover sp-cover--'+illustration+'" '+link+'><span class="sp-cover-label">'+encode(x.topic||x.kind)+'</span>'+
    '<h3>'+encode(x.title)+'</h3></a>';
-  const action=video?(embed?'Open on ':'Watch on ')+encode(x.topic):x.kind==='Research'?'Read paper':'Read story';
+  const action=video?'Watch on '+encode(x.topic):x.kind==='Research'?'Read paper':'Read story';
   return '<article class="sp-story sp-story--'+x.kind.toLowerCase()+'"'+(x.topic==='FOSDEM'?' data-link-only':'')+
    ' data-fingerprint="'+fingerprints(x).join(' ')+'">'+
    '<div class="sp-credit"><strong>'+encode(x.source)+'</strong><time datetime="'+encode(x.date)+'">'+date(x.date)+'</time></div>'+
-   cover+(embed?'<div class="sp-screen"><button type="button" data-video="'+href+'" aria-label="Open player for '+encode(x.title)+
+   cover+(playable?'<div class="sp-screen"><button type="button" data-video="'+href+'"'+(media?' data-media="'+encode(media)+'"':'')+
+   ' aria-label="Play '+encode(x.title)+
    ' via '+provider+'"><span aria-hidden="true"></span> '+(x.topic==='Bluesky'?'View video post':'Play via '+provider)+'</button></div>':'')+
    '<a class="sp-out" '+link+'>'+action+' <span class="sp-arrow" aria-hidden="true"></span></a></article>';
  }
@@ -198,32 +205,69 @@
    if(e.source===frame.contentWindow)frame.style.height=Math.ceil(height)+'px';
   }
  });
+ let stopPlayer;
  function play(e){
-   const button=e.target.closest('[data-video]');
-   if(!button||!player(button.dataset.video))return;
-   for(const player of document.querySelectorAll('.sage-pulse iframe')){
-    player.previousElementSibling.hidden=false;
-    player.remove();
+  const button=e.target.closest('[data-video]');
+  if(!button)return;
+  const media=fosdemMedia(button.dataset.video,button.dataset.media);
+  const source=media||player(button.dataset.video);
+  if(!source)return;
+  stopPlayer?.();
+  const node=document.createElement(media?'video':'iframe');
+  const label=button.getAttribute('aria-label');
+  let watcher,stopped=false;
+  const stop=()=>{
+   if(stopped)return;
+   stopped=true;
+   watcher?.disconnect();
+   if(media){
+    node.pause();
+    node.removeAttribute('src');
+    node.load();
    }
-   const frame=document.createElement('iframe');
-   frame.title=button.getAttribute('aria-label');
-   frame.referrerPolicy='strict-origin-when-cross-origin';
-   frame.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';
-   frame.src=player(button.dataset.video);
-   if(frame.src.startsWith('https://embed.bsky.app/'))frame.className='sp-sky';
-   button.hidden=true;
-   button.after(frame);
-   frame.focus();
-   if(window.IntersectionObserver){
-    const watch=new IntersectionObserver(entries=>{
-     if(entries.some(entry=>entry.isIntersecting)||document.fullscreenElement)return;
-     watch.disconnect();
-     frame.remove();
-     button.hidden=false;
-    });
-    watch.observe(frame);
-   }
+   node.remove();
+   button.hidden=false;
+   if(stopPlayer===stop)stopPlayer=null;
   };
+  stopPlayer=stop;
+  if(media){
+   button.parentElement?.parentElement?.querySelector('.sp-player-status')?.remove();
+   node.className='sp-native';
+   node.controls=true;
+   node.playsInline=true;
+   node.preload='metadata';
+   node.setAttribute('aria-label',label);
+   node.addEventListener('error',()=>{
+    if(stopped)return;
+    let status=button.parentElement.parentElement.querySelector('.sp-player-status');
+    if(!status){
+     status=document.createElement('p');
+     status.className='sp-player-status';
+     status.setAttribute('role','status');
+     button.parentElement.after(status);
+    }
+    status.textContent='This recording couldn’t load. Try again or use Watch on FOSDEM.';
+    stop();
+   },{once:true});
+  }else{
+   node.title=label;
+   node.referrerPolicy='strict-origin-when-cross-origin';
+   node.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';
+   if(source.startsWith('https://embed.bsky.app/'))node.className='sp-sky';
+  }
+  node.src=source;
+  button.hidden=true;
+  button.after(node);
+  node.focus();
+  if(media)void node.play().catch(()=>{});
+  if(window.IntersectionObserver){
+   watcher=new IntersectionObserver(entries=>{
+    if(entries.some(entry=>entry.isIntersecting)||document.fullscreenElement)return;
+    stop();
+   });
+   watcher.observe(node);
+  }
+ }
 
  // Keep the original nodes (and drafts) intact, including when more posts load.
  const batches=new WeakMap();
