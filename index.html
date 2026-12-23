@@ -22,6 +22,8 @@
 <link rel="stylesheet" href="/assets/precision.css">
 <link rel="stylesheet" href="/assets/public-site.css">
 <script defer src="/assets/navigation.js"></script>
+<script defer src="/app/logic.js"></script>
+<script defer src="/assets/public-home.js"></script>
 </head>
 <body class="public-site">
 <a class="skip" href="#content">Skip to content</a>
@@ -37,27 +39,103 @@
 <section class="public-hero">
  <div class="public-hero-photo" aria-hidden="true"><img src="/assets/fabrication.webp" alt="" width="765" height="287" fetchpriority="high"></div>
  <div class="wrap public-hero-content">
-  <div class="kicker"><i></i> Semiconductor Alliance for Global Exchange</div>
+  <p class="home-eyebrow">Semiconductor Alliance for Global Exchange</p>
   <h1>A global exchange<br>for the people <em>behind chips.</em></h1>
-  <p>Meet the people who design, manufacture and teach chip technology. Share your work, find collaborators, or take your first step into the industry.</p>
-  <div class="public-hero-actions"><a class="public-primary" href="/app/?join=1">Join the beta <span aria-hidden="true">↗</span></a><a class="public-secondary" href="/tour/">Try the interactive tour</a></div>
+  <p>SAGE brings chip designers, manufacturers, educators, and learners into one network to share work, find collaborators, and learn from each other.</p>
+  <div class="public-hero-actions">
+   <a class="public-primary" href="/app/?join=1">Join the beta <span aria-hidden="true">↗</span></a>
+   <a class="home-scroll" href="#exchange">See how it works <span aria-hidden="true">↓</span></a>
+  </div>
  </div>
 </section>
-<section class="public-explore" aria-labelledby="explore-title">
- <div class="wrap"><h2 id="explore-title">Explore SAGE</h2>
-  <div class="public-cards">
-   <a href="/ecosystem/"><strong>Ecosystem</strong><span>Meet the people and teams across the chip industry.</span><span aria-hidden="true">↗</span></a>
-   <a href="/products/"><strong>Products</strong><span>Browse the Network, Academy, Marketplace, Careers and Industry.</span><span aria-hidden="true">↗</span></a>
-   <a href="/how-it-works/"><strong>How it works</strong><span>See where to start as an engineer, buyer, learner or organization.</span><span aria-hidden="true">↗</span></a>
-   <a href="/about/"><strong>About SAGE</strong><span>Read about our mission and ways to get involved.</span><span aria-hidden="true">↗</span></a>
+
+<section class="home-exchange" id="exchange" aria-labelledby="exchange-title">
+ <div class="wrap home-section">
+  <div class="home-section-heading" data-home-reveal>
+   <h2 id="exchange-title">A chip takes <em>more than one team.</em></h2>
+   <p>Someone designs it. Someone makes it. Someone teaches the next person how to get started. SAGE gives them a place to meet.</p>
   </div>
+  <div class="home-roles" data-home-reveal>
+   <div class="home-role-tabs" role="tablist" aria-label="Find your place on SAGE" hidden>
+    <button type="button" role="tab" id="home-tab-design" aria-selected="true" aria-controls="home-role-design">Design</button>
+    <button type="button" role="tab" id="home-tab-make" aria-selected="false" aria-controls="home-role-make" tabindex="-1">Make</button>
+    <button type="button" role="tab" id="home-tab-teach" aria-selected="false" aria-controls="home-role-teach" tabindex="-1">Teach</button>
+    <button type="button" role="tab" id="home-tab-learn" aria-selected="false" aria-controls="home-role-learn" tabindex="-1">Learn</button>
+   </div>
+   <article class="home-role" id="home-role-design">
+    <div class="home-role-copy">
+     <h3>Show how your chip works.</h3>
+     <p>Build a portfolio around your designs, share circuit replays, and find engineers or teams to work with.</p>
+     <a href="/products/network/">Explore the Network <span aria-hidden="true">↗</span></a>
+    </div>
+    <img src="/assets/engineering.webp" width="765" height="287" loading="lazy" alt="Engineer examining a design at a workstation">
+   </article>
+   <article class="home-role" id="home-role-make">
+    <div class="home-role-copy">
+     <h3>Show what your team can make.</h3>
+     <p>Introduce your manufacturing, packaging, or testing capabilities and connect with teams looking for a partner.</p>
+     <a href="/products/industry/">Explore Industry <span aria-hidden="true">↗</span></a>
+    </div>
+    <img src="/assets/fabrication.webp" width="765" height="287" loading="lazy" alt="Equipment and technicians on a fabrication floor">
+   </article>
+   <article class="home-role" id="home-role-teach">
+    <div class="home-role-copy">
+     <h3>Bring more people into the field.</h3>
+     <p>Share your courses, training programs, or lab work with people looking for a way into the semiconductor industry.</p>
+     <a href="/products/academy/">Explore Academy <span aria-hidden="true">↗</span></a>
+    </div>
+    <img src="/assets/wafer.webp" width="765" height="316" loading="lazy" alt="A silicon wafer being examined under laboratory equipment">
+   </article>
+   <article class="home-role" id="home-role-learn">
+    <div class="home-role-copy">
+     <h3>Start with what makes you curious.</h3>
+     <p>Watch a short on SAGE Pulse, try a logic mission, or see what other people are building.</p>
+     <a href="/tour/lab.html">Try a logic mission <span aria-hidden="true">↗</span></a>
+    </div>
+    <img src="/assets/chip.webp" width="765" height="316" loading="lazy" alt="Close-up of a processor on a circuit board">
+   </article>
+  </div>
+ </div>
+</section>
+
+<section class="home-experience" aria-labelledby="experience-title">
+ <div class="wrap home-section home-experience-layout">
+  <div class="home-experience-copy" data-home-reveal>
+   <h2 id="experience-title">See what people <em>are building.</em></h2>
+   <p>On SAGE, you can look through a project, ask the person who built it a question, or learn what’s happening across the chip industry.</p>
+   <ul class="home-feature-list">
+    <li><strong>Replay a circuit</strong><span>Follow the inputs and see what changes.</span></li>
+    <li><strong>Meet the people behind it</strong><span>Explore portfolios and find collaborators.</span></li>
+    <li><strong>Catch up with SAGE Pulse</strong><span>Browse videos, industry news, and research.</span></li>
+   </ul>
+   <div class="public-hero-actions"><a class="public-primary" href="/app/?join=1">Join the beta <span aria-hidden="true">↗</span></a><a class="home-scroll" href="/tour/">Try the tour <span aria-hidden="true">↗</span></a></div>
+  </div>
+  <figure class="home-circuit" data-home-reveal>
+   <figcaption><strong>Try a circuit</strong><span class="home-circuit-kind">Alarm switch</span></figcaption>
+   <p>Turn on the sensor or mute the alarm to see the output change.</p>
+   <div class="home-circuit-demo">
+    <div class="home-circuit-inputs" hidden>
+     <label><input type="checkbox" name="home-sensor" checked><span>Sensor</span></label>
+     <label><input type="checkbox" name="home-mute"><span>Mute</span></label>
+    </div>
+    <div class="home-circuit-diagram" aria-hidden="true">
+     <span class="home-signal home-signal-sensor"></span>
+     <span class="home-signal home-signal-mute"></span>
+     <span class="home-gate">AND</span>
+     <span class="home-signal home-signal-output"></span>
+     <span class="home-circuit-light"></span>
+    </div>
+    <p class="home-circuit-result" role="status"><span>Alarm output</span><strong>On</strong></p>
+   </div>
+   <a href="/tour/lab.html">Open the full simulator <span aria-hidden="true">↗</span></a>
+  </figure>
  </div>
 </section>
 </main>
 <footer class="public-footer">
  <div class="wrap public-footer-row">
-  <span>© <span data-year>2026</span> SAGE</span>
-  <nav aria-label="Footer"><a href="/about/">About</a><a href="/faq/">FAQ</a><a href="/app/privacy.html">Privacy</a></nav>
+  <div class="public-footer-brand"><a href="/" aria-label="SAGE home"><img src="/assets/logo.svg" width="91" height="22" alt="SAGE"></a><span>© <span data-year>2026</span> SAGE</span></div>
+  <nav aria-label="Footer"><a href="/faq/">Help</a><a href="/app/privacy.html">Privacy</a></nav>
  </div>
 </footer>
 </body>
