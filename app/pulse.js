@@ -15,14 +15,54 @@
    }).finally(()=>{pending=null});
   return pending;
  }
+ function player(url){
+  const yt=/^https:\/\/www\.youtube\.com\/watch\?v=([\w-]{11})$/.exec(url);
+  if(yt)return 'https://www.youtube-nocookie.com/embed/'+yt[1]+'?autoplay=1&playsinline=1';
+  const sky=/^https:\/\/bsky\.app\/profile\/(did:plc:[a-z2-7]{24})\/post\/([a-z2-7]{13})$/.exec(url);
+  if(sky)return 'https://embed.bsky.app/embed/'+sky[1]+'/app.bsky.feed.post/'+sky[2]+'?colorMode=light&id=sage';
+  const peer=/^https:\/\/(video\.blender\.org|peertube\.linuxrocks\.online)\/videos\/watch\/([a-f0-9-]{36})$/.exec(url);
+  if(peer)return 'https://'+peer[1]+'/videos/embed/'+peer[2]+'?p2p=0&autoplay=1';
+  return '';
+ }
+ // Remember only fingerprints of visible, public cards on this browser.
+ const storage='sage-pulse-seen-v1';
+ function key(value){
+  let h=2166136261;
+  for(const c of value)h=Math.imul(h^c.charCodeAt(0),16777619);
+  return h.toString(36);
+ }
+ function history(){
+  try{return new Map(JSON.parse(window.localStorage.getItem(storage)||'[]').filter(([,at])=>Date.now()-at<120*86400000))}catch{return new Map()}
+ }
+ const seen=history();
+ const timers=new WeakMap();
+ const observer=window.IntersectionObserver&&new IntersectionObserver(entries=>{
+  for(const {target,intersectionRatio} of entries){
+   clearTimeout(timers.get(target));
+   if(intersectionRatio<.45)continue;
+   timers.set(target,setTimeout(()=>{
+    if(!target.isConnected||document.hidden)return;
+    const items=history();
+    for(const hash of target.dataset.fingerprint.split(' ')){
+     seen.set(hash,Date.now());items.set(hash,Date.now());
+    }
+    try{window.localStorage.setItem(storage,JSON.stringify([...items].slice(-2400)))}catch{}
+    observer.unobserve(target);
+   },1600));
+  }
+ },{threshold:.45});
+ function watch(root){
+  if(observer)for(const card of root.querySelectorAll('[data-fingerprint]'))observer.observe(card);
+ }
+ const fingerprints=x=>[key(x.url),key(x.title.toLowerCase().replace(/[^\p{Letter}\p{Number}]/gu,''))];
  function story(x){
   const video=x.kind==='Video';
   const href=encode(x.url);
   const link='href="'+href+'" target="_blank" rel="noopener noreferrer"';
-  return '<div role="article" class="sp-story"><div class="sp-credit"><strong>'+encode(x.source)+'</strong><span>'+encode(x.topic)+' · '+date(x.date)+'</span></div>'+
+  return '<div role="article" class="sp-story" data-fingerprint="'+fingerprints(x).join(" ")+'"><div class="sp-credit"><strong>'+encode(x.source)+'</strong><span>'+encode(x.topic)+' · '+date(x.date)+'</span></div>'+
    '<h3><a '+link+'>'+encode(x.title)+'</a></h3>'+
-   (video?'<div class="sp-screen"><button type="button" data-video="'+href.slice(-11)+'" aria-label="Play '+encode(x.title)+' via YouTube"><span>▶</span> Play via YouTube</button></div>':'')+
-   '<a class="sp-out" '+link+'>'+(video?'Open on YouTube':x.topic==='Preprint'?'Read preprint':x.kind==='Research'?'Explore research':'Read article')+' ↗</a></div>';
+   (video&&player(x.url)?'<div class="sp-screen"><button type="button" data-video="'+href+'" aria-label="Open player for '+encode(x.title)+' via '+encode(x.topic)+'"><span>▶</span> '+(x.topic==='Bluesky'?'View video post':'Play via '+encode(x.topic))+'</button></div>':'')+
+   '<a class="sp-out" '+link+'>'+(video?(player(x.url)?'Open on ':'▶ Watch on ')+encode(x.topic):x.topic==='Preprint'?'Read preprint':x.kind==='Research'?'Explore research':'Read article')+' ↗</a></div>';
  }
  async function mount(root){
   if(!root)return;
@@ -37,16 +77,25 @@
   if(!root.isConnected)return;
   let selected='All',limit=12;
   root.innerHTML='<div class="sp-head"><h2>SAGE <em>Pulse</em></h2>'+
-   '<span>Checked '+new Date(data.checked).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+'</span>'+'</div>'+
+   '<span>Checked '+new Date(data.checked).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})+'</span>'+'</div>'+
    '<div class="sp-tabs">'+labels.map(k=>'<button type="button" data-kind="'+k+'">'+k+'</button>').join('')+'</div>'+
    '<div class="sp-stories"></div><button type="button" class="sp-more">Show more ↓</button>'+
    (data.unavailable?.length?'<p class="sp-note">Some sources couldn’t refresh. Previously checked stories may appear.</p>':'');
+  const filter=document.createElement('select');
+  filter.className='sp-platform';
+  filter.setAttribute('aria-label','Video platform');
+  filter.add(new Option('All platforms',''));
+  for(const name of new Set(data.items.filter(x=>x.kind==='Video').map(x=>x.topic)))filter.add(new Option(name,name));
+  root.querySelector('.sp-tabs').after(filter);
+  filter.onchange=()=>{limit=12;paint()};
   const list=root.querySelector('.sp-stories'),more=root.querySelector('.sp-more');
   function paint(start=0){
-   const rows=data.items.filter(x=>selected==='All'||x.kind===selected);
+   filter.hidden=selected!=='Video';
+   const rows=data.items.filter(x=>selected==='All'||(x.kind===selected&&(filter.hidden||!filter.value||x.topic===filter.value)));
    for(const b of root.querySelectorAll('[data-kind]'))b.setAttribute('aria-pressed',String(b.dataset.kind===selected));
    if(!start)list.replaceChildren();
    list.insertAdjacentHTML('beforeend',rows.slice(start,limit).map(story).join('')||'<p>No fresh items in this section yet.</p>');
+   watch(list);
    window.SageSocial?.mount(list);
    more.hidden=limit>=rows.length;
   }
@@ -57,9 +106,17 @@
   list.onclick=play;
   paint();
  }
+ window.addEventListener?.('message',e=>{
+  if(e.origin!=='https://embed.bsky.app'||e.data?.id!=='sage')return;
+  const height=Number(e.data.height);
+  if(!Number.isFinite(height)||height<100||height>2400)return;
+  for(const frame of document.querySelectorAll('.sage-pulse iframe.sp-sky')){
+   if(e.source===frame.contentWindow)frame.style.height=Math.ceil(height)+'px';
+  }
+ });
  function play(e){
    const button=e.target.closest('[data-video]');
-   if(!button||!/^[\w-]{11}$/.test(button.dataset.video))return;
+   if(!button||!player(button.dataset.video))return;
    for(const player of document.querySelectorAll('.sage-pulse iframe')){
     player.previousElementSibling.hidden=false;
     player.remove();
@@ -68,7 +125,8 @@
    frame.title=button.getAttribute('aria-label');
    frame.referrerPolicy='strict-origin-when-cross-origin';
    frame.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';
-   frame.src='https://www.youtube-nocookie.com/embed/'+button.dataset.video+'?autoplay=1&playsinline=1';
+   frame.src=player(button.dataset.video);
+   if(frame.src.startsWith('https://embed.bsky.app/'))frame.className='sp-sky';
    button.hidden=true;
    button.after(frame);
    frame.focus();
@@ -91,12 +149,14 @@
   let batch=batches.get(list);
   if(!batch){
    batch=load().then(({items})=>{
+    const local=history();
+    items=items.filter(x=>!fingerprints(x).some(k=>seen.has(k)||local.has(k)));
     const clips=items.filter(x=>x.kind==='Video');
     const reads=items.filter(x=>x.kind!=='Video');
     const result=[];
     while(clips.length||reads.length){
      if(clips.length)result.push(clips.shift());
-     result.push(...reads.splice(0,2));
+     result.push(...reads.splice(0,1));
     }
     return result;
    });
@@ -117,6 +177,7 @@
    slot.innerHTML='<div class="sp-byline"><button type="button" data-action="feed" data-id="news">SAGE Pulse ↗</button><span>'+encode(rows[index].kind)+'</span></div>'+story(rows[index]);
    slot.onclick=play;
    anchor.after(slot);
+   watch(slot);
    window.SageSocial?.mount(slot);
   });
  }
