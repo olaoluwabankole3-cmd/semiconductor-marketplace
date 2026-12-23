@@ -102,3 +102,6 @@
 .sage-pulse .sp-screen--portrait{
  width:min(100%,310px,45svh);min-height:0;margin-inline:auto;aspect-ratio:9/16;
 }
+
+.sage-pulse.sp-remainder{background:transparent;border:0;border-radius:0;margin:0}
+.sage-pulse.sp-remainder .sp-stories{padding:0;gap:16px}
