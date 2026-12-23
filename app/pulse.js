@@ -15,12 +15,20 @@
    }).finally(()=>{pending=null});
   return pending;
  }
+ // Keep the source URL as the discussion identity. Only use a mirror when
+ // the publisher, episode title and runtime have been checked individually.
+ const fedoraMirrors=new Map([
+  ['https://peertube.linuxrocks.online/videos/watch/3a5b81f0-3d08-4f34-90cd-cf0233d45331','STX4JWvjSls'],
+  ['https://peertube.linuxrocks.online/videos/watch/a9c20fbb-65ac-4d57-b439-fcb1883107b2','HPpL1VwHtBs']
+ ]);
  function player(url){
+  if(fedoraMirrors.has(url))url='https://www.youtube.com/watch?v='+fedoraMirrors.get(url);
   const yt=/^https:\/\/www\.youtube\.com\/watch\?v=([\w-]{11})$/.exec(url);
   if(yt)return 'https://www.youtube-nocookie.com/embed/'+yt[1]+'?autoplay=1&playsinline=1';
   const sky=/^https:\/\/bsky\.app\/profile\/(did:plc:[a-z2-7]{24})\/post\/([a-z2-7]{13})$/.exec(url);
   if(sky)return 'https://embed.bsky.app/embed/'+sky[1]+'/app.bsky.feed.post/'+sky[2]+'?colorMode=light&id=sage';
-  const peer=/^https:\/\/(video\.blender\.org|peertube\.linuxrocks\.online)\/videos\/watch\/([a-f0-9-]{36})$/.exec(url);
+  // Other LinuxRocks uploads keep their original link until the host recovers.
+  const peer=/^https:\/\/(video\.blender\.org)\/videos\/watch\/([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/.exec(url);
   if(peer)return 'https://'+peer[1]+'/videos/embed/'+peer[2]+'?p2p=0&autoplay=1';
   return '';
  }
@@ -57,11 +65,12 @@
  const fingerprints=x=>[key(x.url),key(x.title.toLowerCase().replace(/[^\p{Letter}\p{Number}]/gu,''))];
  function story(x){
   const video=x.kind==='Video';
+  const provider=fedoraMirrors.has(x.url)?'YouTube · Fedora Project':encode(x.topic);
   const href=encode(x.url);
   const link='href="'+href+'" target="_blank" rel="noopener noreferrer"';
   return '<div role="article" class="sp-story" data-fingerprint="'+fingerprints(x).join(" ")+'"><div class="sp-credit"><strong>'+encode(x.source)+'</strong><span>'+encode(x.topic)+' · '+date(x.date)+'</span></div>'+
    '<h3><a '+link+'>'+encode(x.title)+'</a></h3>'+
-   (video&&player(x.url)?'<div class="sp-screen"><button type="button" data-video="'+href+'" aria-label="Open player for '+encode(x.title)+' via '+encode(x.topic)+'"><span>▶</span> '+(x.topic==='Bluesky'?'View video post':'Play via '+encode(x.topic))+'</button></div>':'')+
+   (video&&player(x.url)?'<div class="sp-screen"><button type="button" data-video="'+href+'" aria-label="Open player for '+encode(x.title)+' via '+provider+'"><span>▶</span> '+(x.topic==='Bluesky'?'View video post':'Play via '+provider)+'</button></div>':'')+
    '<a class="sp-out" '+link+'>'+(video?(player(x.url)?'Open on ':'▶ Watch on ')+encode(x.topic):x.topic==='Preprint'?'Read preprint':x.kind==='Research'?'Explore research':'Read article')+' ↗</a></div>';
  }
  async function mount(root){
