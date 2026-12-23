@@ -63,7 +63,7 @@ async function requestData(action,data={}){
   throw Error('Could not confirm the request. Check your connection and refresh before sending it again.');
  }
  if(!r.ok){
-   if(r.status===401&&action!=='login'){cohort=body.cohort===true;emailCodes=body.emailCodes===true;gate();}
+   if(r.status===401&&action!=='login'){cohort=body.cohort===true;emailCodes=body.emailCodes===true;googleAuth=body.googleAuth===true;gate();}
    throw Object.assign(Error(body.message||'Please try again.'),{emailCodes:body.emailCodes,retryAfter:body.retryAfter,status:r.status,localSignOut:body.localSignOut===true});
  }
  return body;
@@ -78,7 +78,7 @@ const goals={
  Careers:['Find a job','Careers','Explore careers','tab'],
  Supply:['Offer industry services','Companies','Create a company page','companyEditor']
 };
-let emailCodes=false,cohort=false;
+let emailCodes=false,cohort=false,googleAuth=false;
 const mailWaits=new Map();
 let mailTick;
 // Keep a single native field for autofill, paste, keyboard navigation and screen readers.
@@ -271,16 +271,19 @@ function gate(mode='login',address=''){
  const backup=recover?'<div id="private-reset">'+field('code','Private recovery code',64,40)+'<p class="hint">Enter all 40 characters, with or without dashes.</p></div>':'';
  const fallback=register&&!emailCodes?'<p class="hint">Your email stays private. We don’t verify it or send reset emails. Save your private recovery code.</p>':'';
  const back=login?'':btn('gate','Back to sign in','','access-back');
+ const googleAccess=!tour&&!cohort&&googleAuth&&(login||register)?
+  '<div class="google-access">'+form('googleStart',confirm||'<label class="consent"><input type="checkbox" name="accepted" required><span>If I’m joining SAGE, my profile and listings will be visible to members. I’ve read the <a href="/app/privacy.html" target="_blank" rel="noopener">data notice ↗</a>.</span></label>','Continue with Google')+'<p>or use email and password</p></div>':'';
  document.title=heading+' · SAGE';
  view.innerHTML=`<section class="access-screen" data-screen="${mode}" aria-labelledby="access-title">
  ${back}<span class="section-index">${login?"Member workspace":"Member access"}</span><h1 id="access-title" tabindex="-1">${login?"Welcome back":heading}</h1><p class="access-intro">${esc(description)}</p>
  <p id="access-note" role="status" aria-live="polite"></p>
+ ${googleAccess}
  ${form(mode,invitation+identity+method+mailbox+fallback+backup+password+confirm,label)}
  ${recover?'<details><summary>Lost your private code?</summary><p>Use email recovery if you verified your address. If you know your password, sign in and open Help → Account security to replace your code. Without either option, we cannot restore access.</p></details>':''}
  ${login?'<div class="access-join">New to SAGE? '+btn('signup','Create an account')+'</div>':''}
  <div class="access-links">${cohort?'':'<a href="/tour/">Explore the demo ↗</a>'}<a href="/app/privacy.html">Privacy</a></div></section>`;
  document.getElementById?.('access-title')?.focus({preventScroll:true});
- const user=$('form input');
+ const user=$('input[name=email], input[name=username]');
  user.autocomplete='username';user.autocapitalize='none';user.spellcheck=false;
  if(address)$(login?'input[name=email]':'input[name=username]').value=address;
  $('input[type=password]').autocomplete=login?'current-password':'new-password';
@@ -290,6 +293,7 @@ function gate(mode='login',address=''){
  }
  if(emailCodes&&(register||recover))toggleEmailFields();
  if(guided)window.identityJourney.registration();
+ if(register&&googleAccess)$('.access-intro').textContent='Start with Google or email. Then choose what you want to do on SAGE and review your profile before publishing.';
  window.scrollTo(0,0);
 }
 function saveCode(result,name,rotated=false){
@@ -319,7 +323,7 @@ async function support(){
  const topics=['Account help','Data access','Delete my account','Report abuse','Feedback'];
  openEditor('<small>Member support</small><h2>Help & privacy</h2><p>Only you and the founder can view these requests. Return here for replies. Never share passwords or recovery codes.</p>'+
  form('request','<label>What do you need?<select name="topic">'+topics.map(t=>'<option>'+t+'</option>').join('')+'</select></label>'+field('message','Details (5 characters minimum)',1000,5,'','area'),'Send request')+
- '<details class="sessions"'+(mailStatus==='unverified'&&recoveryOption?' open':'')+'><summary>Account security</summary>' + recoveryOption + (!tour&&!me.admin?'<p>Lost your private code? Confirm your password to replace it. This invalidates your previous code and older sessions.</p>'+btn('rotateView','Replace recovery code'):'')+'<p>Sign out on every device, including this one. Save any unfinished drafts first. You’ll need your password to sign in again.</p>'+btn('logoutAll','Sign out everywhere')+'</details>'+
+ '<details class="sessions"'+(mailStatus==='unverified'&&recoveryOption?' open':'')+'><summary>Account security</summary>' + (me?.googleAccount?'<p>You use Google to sign in. Manage your password and recovery options in your Google account.</p>':recoveryOption + (!tour&&!me.admin?'<p>Lost your private code? Confirm your password to replace it. This invalidates your previous code and older sessions.</p>'+btn('rotateView','Replace recovery code'):''))+'<p>Sign out on every device, including this one. Save any unfinished drafts first.</p>'+btn('logoutAll','Sign out everywhere')+'</details>'+
  '<p><a href="/app/privacy.html" target="_blank" rel="noopener">Member data notice ↗</a></p><h3>Recent requests</h3>'+
  (items.map(i=>`<article><small>${esc(i.topic)} · ${esc(i.status)}</small><p>${esc(i.message)}</p>${i.response?'<strong>Founder reply</strong><p>'+esc(i.response)+'</p>':''}</article>`).join('')||'<p>No requests yet.</p>'));
 }
@@ -1941,6 +1945,11 @@ async function act(action,id,data){
    return act(first,destination);
  }
  case 'gate':history.replaceState(null,'','/app/');return gate('login',id==='signup-email'?$('input[name=username]').value.trim():'');
+ case 'googleStart':{
+  const {url}=await api(action,{accepted:data.accepted==='on'});
+  location.assign(url);
+  return;
+ }
  case 'login':await api(action,data);history.replaceState(null,'','/app/');return start();
  case 'activate':{const r=await api(action,data);gate();return notice(r.message);}
  case 'retryStart':try{return await start();}catch(e){return startupError(e);}
@@ -2205,6 +2214,19 @@ function startupError(e){
  emailCodes=e.emailCodes===true;
  const params=new URLSearchParams(location.search);
  gate(params.has('join')?'register':params.has('recover')?'recover':location.hash==='#activate'||params.has('activate')?'activate':'login');
+ if(params.has('google')){
+  const messages={
+   cancelled:'Google sign-in was cancelled. You can try again.',
+   existing:'You already have a SAGE account with this email. Sign in with your existing password or use Forgot password.',
+   denied:'This Google account cannot access SAGE.',
+   retry:'Could not complete Google sign-in. Start again from this page.',
+   unavailable:'Google sign-in is temporarily unavailable. Please try again later.'
+  };
+  const status=params.get('google');
+  if(Object.hasOwn(messages,status))notice(messages[status]);
+  params.delete('google');
+  history.replaceState(null,'','/app/'+(params.size?'?'+params:''));
+ }
  if(e.message!=='Sign in to continue.')throw e;
 }
 run(async()=>{try{await start();}catch(e){startupError(e);}});

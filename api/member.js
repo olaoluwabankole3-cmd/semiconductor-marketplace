@@ -3,6 +3,7 @@ const feed=require('../lib/feed.cjs');
 const inbox=require('../lib/inbox.cjs');
 const opportunities=require('../lib/opportunities.cjs');
 const market=require('../lib/market.cjs');
+const google=require('../lib/google-auth.cjs');
 const kinds = ['Post','Portfolio','Request','Service','IP','Academy','Careers','Industry'];
 module.exports = async (req,res) => {
   const send=(status,message)=>c.send(res,status,{message});
@@ -19,6 +20,7 @@ module.exports = async (req,res) => {
   const t=c.token(req);
   const rpc=(path,data)=>c.request(cfg,'/rest/v1/rpc/'+path,{method:'POST',data});
   try {
+    if(b.action==='googleStart')return await google.start(req,res,cfg,b);
     if(b.action==='logout'){
       c.cookie(res,'',0);
       if(!t)return ok();
@@ -49,8 +51,9 @@ module.exports = async (req,res) => {
         }
         return ok({message:'If invited, check your email to confirm, then return here to sign in.'});
     }
-    if(!await c.access(cfg,t))return c.send(res,401,{message:'Sign in to continue.',...(cohort?{cohort:true}:{}),emailCodes:require('../lib/mailbox.cjs').enabled()});
-    const uid=JSON.parse(Buffer.from(t.split('.')[1],'base64url')).sub;
+    if(!await c.access(cfg,t))return c.send(res,401,{message:'Sign in to continue.',...(cohort?{cohort:true}:{}),emailCodes:require('../lib/mailbox.cjs').enabled(),...(google.enabled(req)?{googleAuth:true}:{})});
+    const claims=JSON.parse(Buffer.from(t.split('.')[1],'base64url'));
+    const uid=claims.sub;
     if(!c.uuid.test(uid))throw Error();
     const db=async(path,method='GET',data,prefer)=>{
       const r=await c.request(cfg,'/rest/v1/'+path,{method,data,prefer});
@@ -186,7 +189,7 @@ module.exports = async (req,res) => {
     }
     if(b.action==='state'){
       const [company,me,admin,study]=await Promise.all([db("companies?id=eq."+uid),db('profiles?id=eq.'+uid),c.access(cfg,t,true),db('rpc/sage_study','POST',{op:'state',payload:{}}).catch(()=>null)]);
-      return ok({uid,...(handover?{handover:true}:{}),...(privateCircuits?{privateCircuits:true}:{}),...(cohort?{cohort:true}:{}),company:company[0],profile:me[0],admin,study});
+      return ok({uid,...(handover?{handover:true}:{}),...(privateCircuits?{privateCircuits:true}:{}),...(cohort?{cohort:true}:{}),...(claims.amr?.some(method=>method.method==='oauth')?{googleAccount:true}:{}),company:company[0],profile:me[0],admin,study});
     }
     const projectFields=()=>({
       contribution:c.field(b.contribution??'',140),tooling:c.field(b.tooling??'',180),outcome:c.field(b.outcome??'',400)

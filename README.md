@@ -31,6 +31,12 @@ Apply database/email_codes.sql after the handle migration. Delivery stays off un
 
 Apply database/member_email.sql after mail_retry.sql and email_codes.sql. Older email-based members can enable email recovery under Help → Account security using the original sign-in address, current password and a session-bound 10-minute code. Username-only accounts, invitations and founder access keep their existing rules. Private recovery codes continue to work. To pause delivery set SAGE_EMAIL_CODES=false and redeploy. Keep the account mapping and private recovery data intact.
 
+### Google signup
+
+Apply the `google_member_access` migration. Create an External Google OAuth web client with the SAGE homepage and privacy notice, and use the callback URL shown in the Google provider settings in Supabase as Google’s authorized redirect URI. Store the Google client ID and secret in that Supabase provider. In Supabase Auth URL Configuration, allow the exact SAGE callback `https://sagenetwork.site/api/google-auth`. Set `SAGE_GOOGLE_AUTH=true` in Vercel Production and redeploy after testing the provider. For an isolated non-cohort deployment, set `SAGE_GOOGLE_ORIGIN` to its HTTPS origin and use its own allowlisted callback and Auth project.
+
+Google users complete SAGE onboarding and manage recovery through Google. Existing email and username members keep their original sign-in. SAGE does not merge those accounts during Google signup. Private cohorts keep their invitation-only flow.
+
 Run node --test tests/*.test.cjs for the mock provider and workspace tests. Browser layout tests in tests/phase-one.cjs require playwright-core and @sparticuz/chromium in an isolated development environment. They intercept network requests and use sample profiles.
 
 Apply database/activity.sql after phase_two.sql. Activity uses participant permissions and existing read receipts. The founder overview includes current record counts, so withdrawals and deletions may lower totals. The marketplace calculator is local to the browser. It does not use real quotes, store forecasts or create charges.
