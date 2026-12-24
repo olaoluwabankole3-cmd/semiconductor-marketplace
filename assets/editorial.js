@@ -191,6 +191,7 @@ window.SageEditions=(()=>{
   currentFilm?.pause();
   currentFilm=next;
   if(!next||!next.paused||next.ended||reduced?.matches||navigator.connection?.saveData)return;
+  if(window.SageSound){window.SageSound.start(next);return}
   next.muted=true;
   next.play().catch(()=>{ /* Native controls remain available when autoplay is blocked. */ });
  }

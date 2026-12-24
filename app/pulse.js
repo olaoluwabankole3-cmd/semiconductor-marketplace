@@ -281,15 +281,17 @@
  }
  function startPlayer(button,automatic=false){
   const media=fosdemMedia(button.dataset.video,button.dataset.media);
-  const source=media||player(button.dataset.video,automatic);
+  const audio=window.SageSound
+  let source=media||player(button.dataset.video,automatic&&!audio?.enabled);
+  if(audio&&source.startsWith('https://www.youtube-nocookie.com/'))source+='&enablejsapi=1&origin='+encodeURIComponent(location.origin)+(audio.enabled?'&mute=0':'');
   if(!source)return;
   activePlayer?.stop();
   const node=document.createElement(media?'video':'iframe');
   const label=button.getAttribute('aria-label');
-  let stopped=false;
+  let detach,stopped=false;
   const stop=()=>{
    if(stopped)return;
-   stopped=true;
+   stopped=true;detach?.();
    if(media){
     node.pause();
     node.removeAttribute('src');
@@ -304,8 +306,8 @@
    button.parentElement?.parentElement?.querySelector('.sp-player-status')?.remove();
    node.className='sp-native';
    node.controls=true;
-   node.muted=automatic;
-   node.defaultMuted=automatic;
+   node.muted=automatic&&!audio?.enabled;
+   node.defaultMuted=node.muted;
    node.playsInline=true;
    node.preload='metadata';
    node.setAttribute('aria-label',label);
@@ -328,11 +330,13 @@
    node.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';
    if(source.startsWith('https://embed.bsky.app/'))node.className='sp-sky';
   }
+  if(audio)node.id='sage-pulse-player'
   node.src=source;
   button.hidden=true;
   button.after(node);
+  detach=audio?.attach(node,button.parentElement);
   if(!automatic)node.focus();
-  if(media)void node.play().catch(()=>{});
+  if(media&&audio)audio.start(node);else if(media)void node.play().catch(()=>{});
  }
 
  // Keep the original nodes (and drafts) intact, including when more posts load.

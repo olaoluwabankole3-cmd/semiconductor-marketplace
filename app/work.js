@@ -518,13 +518,15 @@ function activityLabel(t){
 function activityPanel(unreadOnly=false){
  const events=center.events||[],threads=center.conversations||[];
  const show=item=>!unreadOnly||item.fresh;
- const line=(item,action,label,date)=>'<article class="activity-item '+(item.fresh?'unread':'')+'"><small>'+
-  (item.fresh?'New · ':'')+esc(stamp(date))+'</small><strong>'+esc(label)+'</strong><span>'+esc(item.name)+(item.total>1?' · '+item.total+' updates':'')+'</span>'+
-  btn(action,item.title+' →',item.id)+'</article>';
+ const line=(item,action,label,date)=>{
+  const name=item.name||'SAGE'
+  const mark=action==='thread'?'Careers':item.kind==='Like'?'Heart':'Inbox'
+  return '<button type="button" class="activity-item notice-row '+(item.fresh?'fresh':'')+'" data-action="'+esc(action)+'" data-id="'+esc(item.id)+'"><span class="notice-face">'+avatar(name)+'<i>'+(mark==='Heart'?'♥':icon(mark))+'</i></span><span class="notice-body"><strong>'+esc(name)+'</strong> '+esc(action==='thread'?' · '+label:label.charAt(0).toLowerCase()+label.slice(1))+(item.total>1?' · '+item.total+' updates':'')+'<span>'+esc(item.title)+'</span><time>'+esc(stamp(date))+'</time></span>'+(item.fresh?'<i class="new-dot" aria-label="Unread"></i>':'')+'</button>'
+ }
  const incoming=threads.filter(show).map(t=>line(t,'thread',activityLabel(t),t.activity_at)).join('');
  const labels={Review:'Reviewed your project',Endorsement:'Endorsed a project skill',Like:'Liked your post',Helpful:'Found your post helpful',Insightful:'Found your post insightful',Celebrate:'Celebrated your post',Reply:'Replied to your comment',Repost:'Reposted your post',Comment:'Commented on your post'};
  const social=groupActivity(events.filter(show)).map(e=>line(e,['Review','Endorsement'].includes(e.kind)?'repProject':e.kind==='Repost'?'openRepost':'openDiscussion',labels[e.kind]||'Reacted to your post',e.at_time)).join('');
- openEditor('<h2>Notifications</h2><div class="feedtools">'+
+ openEditor('<section class="notice-center"><h2>Notifications</h2><div class="feedtools">'+
  btn('activityFilter','Recent','all',unreadOnly?'':'selected')+btn('activityFilter','Unread','unread',unreadOnly?'selected':'')+
  btn('refreshActivity','Refresh',unreadOnly?'unread':'all')+'</div>'+
  (center.orgInvites?btn('orgHub','Team invitations · '+center.orgInvites,'','primary'):'')+
@@ -534,7 +536,7 @@ function activityPanel(unreadOnly=false){
  (incoming?'<h3>Listing conversations</h3>'+incoming:'')+
  (!incoming&&!social&&!center.dmUnread&&!center.designInvites&&!center.orgInvites&&!center.unread?
   '<p>'+(unreadOnly?'You’re caught up.':'Replies, reactions and invitations will appear here.')+'</p>':'')+
- btn('openInbox',center.unread?center.unread+' unread · Open inbox →':'Open inbox →'));
+ btn('openInbox',center.unread?center.unread+' unread · Open inbox →':'Open inbox →')+'</section>');
 }
 async function updates(unreadOnly=false){
  center=await api('updates');showTools();activityPanel(unreadOnly);
@@ -1488,7 +1490,7 @@ function empty(){
  if(hubs[section]&&filters.shelf&&filters.shelf!=='mine')return '<article><h3>'+(filters.shelf==='activity'?hubs[section][3]:'Nothing saved yet')+'</h3><p>'+(filters.shelf==='activity'?hubs[section][5]:section==='Industry'?'Save suppliers to compare their capabilities and production terms here.':'Save a listing to find it here.')+'</p>'+btn('hubTab','Explore '+section)+'</article>';
  if(filters.compare)return '<article><h3>'+(filters.shortlist?'No shortlisted proposals':'No proposals yet')+'</h3>'+btn('tab','Back to marketplace','Marketplace')+'</article>';
  if(section==='Inbox'&&filters.direct)return '<article><h3>Direct messages</h3><p>Find an engineer and introduce yourself with a question about a shared tool or design.</p>'+btn('tab','Find people','Network')+'</article>';
- if(filters.following&&!filters.search)return '<article><h3>Build your feed</h3><p>Updates from people you follow will appear here.</p>'+btn('tab','Find people →','Network')+'</article>';
+ if(filters.following&&!filters.search)return '<article class="build-feed">'+icon('Network')+'<h3>Build your feed</h3><p>Updates from people you follow will appear here.</p>'+btn('tab','Find people →','Network')+'</article>';
  if(filters.entryId)return section==='Inbox'?'<article>No responses match this view.</article>':'<article>Post no longer available.</article>';
  if(filters.projects)return '<article><h3>No projects here yet</h3><p>Selected proposals appear here for delivery and review. Choose All projects to include completed work.</p></article>';
  if(filters.search||filters.mine||filters.firms||filters.unit||filters.market_area||filters.category||filters.companyId||filters.stage||filters.specialty)return '<article><h3>No matching results</h3><p>Clear the filters or try another keyword.</p></article>';
@@ -1554,7 +1556,7 @@ function card(r){
  const linkLabel={Academy:'Start learning',Careers:'Apply externally',Industry:'Visit supplier',Portfolio:'Explore project'}[r.kind]||'View details';
  return `<article class="entry" data-posted="${esc(r.created_at||'')}" data-kind="${esc(r.kind)}"><div class="by">${face(r.profiles)}<div>${r.companies?btn('companyPosts',r.companies.name,r.company)+(r.companies.reviewed_at?'<small>Company page reviewed</small>':''):btn('person',r.profiles.name,r.owner)}${r.kind==='Post'&&r.profiles.headline?'<span class="by-role">'+esc(r.profiles.headline)+'</span>':''}<time>${r.created_at?esc(stamp(r.created_at)):''}</time></div>${own?'':follow({...r.profiles,id:r.owner})}</div>
  ${r.reason?'<span class="match-reason">'+esc(r.reason)+'</span>':''}
- <small class="${r.kind==='Post'&&!r.closed?'post-kind':''}">${esc(label)} ${r.closed?' · Closed':''}</small><h3>${esc(r.title)}</h3>${hubDetails(r)}
+ ${r.kind==='Careers'?'<button type="button" data-action="jobDetail" data-id="'+esc(r.id)+'" class="role-banner role-'+Array.from(String(r.id)).reduce((a,c)=>a+c.charCodeAt(0),0)%4+'"><small>'+(r.closed?'Closed':'Job opening')+'</small><h3>'+esc(r.title)+'</h3></button>':`<small class="${r.kind==='Post' &&!r.closed?'post-kind':''}">${esc(label)} ${r.closed?' · Closed':''}</small><h3>${esc(r.title)}</h3>`}${hubDetails(r)}
  ${entryText(r.details)}${listingTerms(r)}${attachments(r)}${external(r.link,linkLabel)}${courseButton(r)}${circuitKey(r)}${reviewLink(r)}
  <footer>${reactions(r)}
  ${r.kind==='Post'?postAction('comments','Comment · '+(r.discussion?.[0]?.count||0),r.id,'Comment'):btn('comments','Comments · '+(r.discussion?.[0]?.count||0),r.id)}
@@ -1626,17 +1628,19 @@ function continueHome(root,list,rows,more,blend){
  observer.observe(next);
 }
 async function render(){
- const profile=section==='Profile',owner=profile?(person||me.uid):null;
- const p=profile?(person?(await api('person',{id:person})).profile:me.profile):null;
- if(p&&!tour&&window.identityJourney){try{p.handle=(await api('setup',{op:'handle',id:owner})).handle}catch{ /* Keep the profile readable during a setup outage. */ }}
- if(profile&&!p){person=null;section='Network';filters={};notice('This member profile is unavailable.');return render();}
- const privateView=profile&&(me.cohort||me.privateCircuits);
  // Pulse and industry discussions use the public wire, never a member listing.
  const publicFeed=section==='Home'&&filters.news&&!tour;
- const [listing,portfolio]=await Promise.all([
+ const profile=section==='Profile',owner=profile?(person||me.uid):null;
+ const privateView=profile&&(me.cohort||me.privateCircuits);
+ const [listing,portfolio,member,identity]=await Promise.all([
   publicFeed?{rows:[],more:false,counts:center}:api('browse',{personalized:section==='Home'&&forYou(),view:profile?'Portfolio':section,offset,owner,...filters}),
-  privateView?api('passport',{id:owner,skip:0}):null
+  privateView?api('passport',{id:owner,skip:0}):null,
+  profile&&person?api('person',{id:owner}):null,
+  profile&&!tour&&window.identityJourney?api('setup',{op:'handle',id:owner}).catch(()=>null):null
  ]);
+ const p=profile?(person?member?.profile:me.profile):null;
+ if(p&&identity)p.handle=identity.handle;
+ if(profile&&!p){person=null;section='Network';filters={};notice('This member profile is unavailable.');return render();}
  if(privateView&&(section!=='Profile'||owner!==(person||me?.uid)))return;
  const {rows,more,counts={},spotlight,background,brief}=listing;
  if(section==='Home'&&(forYou()||filters.explore))me.profile.privateTerms=spotlight?.keywords||[];
@@ -2089,6 +2093,11 @@ async function act(action,id,data){
  case 'bid':return openEditor('<small>Marketplace / Private</small><h2>Submit a proposal</h2>'+listingTerms(feedRows.find(r=>r.id===id))+'<p>Quote the total price and delivery time. Agree on contracts and payments separately.</p>'+
   form('reply','<div class="quote"><label>Currency'+choice('currency','Currency',units,feedRows.find(r=>r.id===id)?.price_unit)+'</label><label>Price<input name="amount" type="number" step="0.01" min="0.01" max="999999999.99" required></label><label>Days<input name="days" type="number" min="1" max="1095" required></label></div>'+
    field('plan','Milestones · one per line, up to six',730,3,'','area')+field('message','Approach and acceptance criteria',1200,10,'','area'),'Send proposal',id));
+ case 'jobDetail':{
+  const job=feedRows.find(r=>r.id===id&&r.kind==='Careers')
+  if(!job)return
+  return openEditor('<small>'+esc(job.companies?.name||job.profiles?.name||'Job opening')+'</small><h2>'+esc(job.title)+'</h2>'+hubDetails(job)+'<p>'+esc(job.details)+'</p>'+(job.closed?'<p>Closed</p>':external(job.link,'Apply externally')+(job.owner!==me.uid?(!job.proposals?.length&&!job.link?btn('applyJob','Apply on SAGE',id,'primary'):''):'')))
+ }
  case 'applyJob':return openEditor('<h2>Apply privately</h2>'+hubDetails(feedRows.find(r=>r.id===id)||{})+'<p>Only the listing owner can read your application in SAGE. Check the sharing settings on your CV link.</p>'+
   form('reply',field('portfolio_url','CV or portfolio link (HTTPS, optional)',500,0,'','url')+field('message','Relevant experience and availability',1200,10,'','area'),'Submit application',id));
  case 'rfq':return openEditor('<h2>Request a supplier quote</h2>'+hubDetails(feedRows.find(r=>r.id===id)||{})+'<p>Keep proprietary specifications out of this request.</p>'+
@@ -2146,9 +2155,7 @@ function visitPeer(button){
  pendingPeer=null;
  run(async()=>{
   const previous={section,person,filters,offset}
-  const label=button.querySelector('#dm-connection')
   button.setAttribute('aria-busy','true')
-  if(label)label.textContent='Opening profile…'
   try{
    await act('person',button.dataset.id)
    if(section==='Profile'&&view.querySelector('.profile-head')){
