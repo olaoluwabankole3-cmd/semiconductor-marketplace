@@ -59,8 +59,8 @@ html body :is(#view,.chat-rail) article.dm-row button[data-action=dm]{display:fl
 html body .dm-row .msg-copy{display:block!important;flex:1 1 0!important;min-width:0}
 html body .dm-row .msg-meta{display:flex!important;flex-direction:column;align-items:end}
 html body dialog[open]:has(.direct-log) .sheet-bar{left:6px!important;right:auto!important;width:44px!important;display:block!important}
-html body #editor form[data-action=dmSend] button.primary{font-size:0!important;min-width:46px!important}
-#editor form[data-action=dmSend] button.primary:after{content:'';width:21px;height:21px;background:white;clip-path:polygon(0 0,100% 50%,0 100%,12% 57%,65% 50%,12% 43%)}
+html body #editor form[data-action=dmSend] button.primary{position:relative;font-size:0!important;line-height:0!important;min-width:46px!important;box-sizing:border-box;margin:0!important;align-self:flex-end}
+#editor form[data-action=dmSend] button.primary:after{content:'';position:absolute;inset:0;margin:auto;width:20px;height:20px;background:white;clip-path:polygon(0 0,100% 50%,0 100%,12% 57%,65% 50%,12% 43%)}
 #editor form[data-action=dmSend] button:disabled{opacity:.55}
 #editor .dm-head .dm-menu summary{padding:10px;min-width:44px}
 #editor .dm-head .dm-menu{position:relative}
@@ -71,3 +71,8 @@ html body #view[data-area=Inbox] .channels button:after{display:none}
 @media(max-width:700px){
 html body dialog[open]:has(.direct-log){margin:0;top:var(--chat-top,0);bottom:auto;height:var(--chat-height,100dvh)}
 }
+
+#editor .dm-head button.chat-person{display:flex;align-items:center;gap:12px;text-align:left;min-width:0;max-width:100%;padding:0;border:0;background:transparent;color:#13352e;cursor:pointer}
+#editor .chat-person>span:last-child{min-width:0}
+#editor .chat-person b{display:block;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#editor .chat-person:is(:hover,:focus-visible) b{text-decoration:underline}

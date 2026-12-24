@@ -1436,7 +1436,7 @@ function drawChat(id,result,skip){
  const draft=drafts.get('dm-'+id)||'';
  const {name,rows,disabled,blocked,waiting,request,intro,more}=result;
  const rail=section==='Inbox'&&filters.direct?Array.from(view.querySelectorAll('.dm-row:not([hidden])'),r=>r.outerHTML).join(''):''
- openEditor((rail?'<aside class="chat-rail"><h2>Messages</h2>'+rail+'</aside>':'')+'<div class="dm-head">'+avatar(name)+'<div><h2>'+esc(name)+'</h2><span id="dm-connection"></span></div>'+
+ openEditor((rail?'<aside class="chat-rail"><h2>Messages</h2>'+rail+'</aside>':'')+'<div class="dm-head"><button type="button" class="chat-person" data-action="person" data-id="'+esc(id)+'" aria-label="Open profile for '+esc(name)+'">'+avatar(name)+'<span><b>'+esc(name)+'</b><span id="dm-connection"></span></span></button>'+
  '<details class="dm-menu"><summary aria-label="Conversation options">•••</summary><div>'+btn(blocked?'dmUnblock':'dmBlock',blocked?'Unblock':'Block',id)+(tour?'':btn('dmReport','Report abuse',id))+'</div></details></div>'+
  '<div class="row dm-nav">'+btn('dm','Latest',id)+'<span id="dm-older" '+(more?'':'hidden')+'>'+btn('dmOlder','Older',id)+'</span>'+(skip?btn('dmNewer','Newer',id):'')+'</div>'+
  '<div class="messages direct-log" role="log" aria-label="Conversation" data-peer="'+esc(id)+'" data-last="'+esc(rows.at(-1)?.id||'')+'">'+bubbles(result)+'</div>'+
@@ -1642,6 +1642,8 @@ async function render(){
  if(section==='Home'&&(forYou()||filters.explore))me.profile.privateTerms=spotlight?.keywords||[];
  currentBrief=brief||null;profileHistory=background||[];center=counts;feedRows=rows;showTools();
  const composeKey='<button type="button" class="quick-add" data-action="quickAdd" aria-label="Create a post, project or listing"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16" stroke="currentColor" stroke-width="2"/></svg><span>Post</span></button>';
+ nav.classList?.remove('dock-away');
+ nav.style?.setProperty('--dock-slot',String(({Home:0,Network:1,Careers:4})[section]??-1));
  nav.innerHTML=navigation('Home')+navigation('Network')+composeKey+'<button type="button" class="dock-alert" data-action="updates">'+icon('Activity')+'<span>Alerts</span>'+badge((counts.events||[]).filter(e=>e.fresh).length)+'</button>'+navigation('Careers')+navigation('Inbox',counts.unread)+navigation('More');
  let action='';
  if(section==='Inbox')action=btn('tab','New message','Network','primary');
@@ -1839,9 +1841,15 @@ async function act(action,id,data){
    if(tags.join(', ').length<=240)input.value=tags.join(', ');
    input.focus();return;
  }
- case 'account':return openEditor('<div class="account-sheet"><div class="by">'+face(me.profile)+'<div><strong>'+esc(me.profile.name)+'</strong><p>'+esc(me.profile.headline)+'</p></div></div>'+
- btn('navigate','My profile','Profile')+btn('navigate','Saved items','Saved')+'<details><summary>Engineering tools</summary>'+labActions()+'</details>'+
+ case 'account':{
+ const p=me.profile
+ const item=(key,label)=>'<button type="button" data-action="navigate" data-id="'+key+'">'+icon(key)+'<span>'+esc(label||key)+'</span></button>'
+ return openEditor('<div class="member-panel"><button type="button" class="member-summary" data-action="navigate" data-id="Profile">'+face(p)+'<strong>'+esc(p.name)+'</strong><span>'+esc(p.headline||'')+'</span><small>'+esc(p.location||'')+'</small><b>View profile →</b></button>'+
+ (me.company?'<button class="company-link" data-action="companyEditor">'+icon('Companies')+'<span>'+esc(me.company.name)+'</span></button>':'')+
+ '<section>'+item('Saved','Saved items')+item('Inbox','Messages')+'</section><section><h3>Explore SAGE</h3>'+item('Academy')+item('Marketplace')+item('Careers')+item('Industry')+item('Companies')+'</section>'+
+ '<details><summary>Engineering tools</summary>'+labActions()+'</details>'+
  (tour?btn('restart','Reset tour'):(me.admin?'<a href="/founder/">Founder dashboard ↗</a>':'')+btn('help','Help & privacy')+btn('logout','Sign out'))+'</div>');
+ }
  case 'logicInput':{
   const panel=view.querySelector('.logic-sample'),key=panel.querySelector('[data-id="'+id+'"]');
   key.setAttribute('aria-pressed',key.getAttribute('aria-pressed')==='true'?'false':'true');
@@ -2104,7 +2112,7 @@ async function act(action,id,data){
    await render();
    return act('create');
  case 'tab':filters=id==='Inbox'&&(center.dmUnread||center.direct&&!center.unread)?{direct:true}:{};section=id;offset=0;person=null;break;
- case 'person':filters={};section='Profile';offset=0;person=id;break;
+ case 'person':if(chatLog())modal.close();filters={};section='Profile';offset=0;person=id;break;
  case 'next':offset+=12;break;
  case 'prev':offset=Math.max(0,offset-12);break;
  default:
@@ -2131,6 +2139,13 @@ async function act(action,id,data){
  }
  await render();
 }
+let pendingPeer=null;
+function visitPeer(button){
+ if(!modal.open||!button.isConnected||chatLog()?.dataset.peer!==button.dataset.id)return;
+ if(busy){pendingPeer=button;return}
+ pendingPeer=null;
+ run(async()=>{await act('person',button.dataset.id);if(section==='Profile')window.scrollTo({top:0,behavior:'instant'})})
+}
 async function run(task){
  if(busy)return;
  busy=true;notice('');pendingConfirmation='';
@@ -2141,7 +2156,7 @@ async function run(task){
  try{
   await task();
   if(pendingConfirmation)showConfirmation(pendingConfirmation);
- }catch(e){notice((pendingConfirmation?pendingConfirmation+' ':'')+(e.message||'Something went wrong. Please try again.'));}finally{busy=false;lockConversation(false);if(submitting)submitting.disabled=false;restoreSection();}
+ }catch(e){notice((pendingConfirmation?pendingConfirmation+' ':'')+(e.message||'Something went wrong. Please try again.'));}finally{busy=false;lockConversation(false);if(submitting)submitting.disabled=false;restoreSection();if(pendingPeer){const peer=pendingPeer;pendingPeer=null;visitPeer(peer)}}
 }
 // A virtual keyboard may cover the layout viewport on mobile Safari.
 const viewport=window.visualViewport;
@@ -2184,6 +2199,7 @@ async function togglePostLike(button){
 $('#dismiss').onclick=()=>modal.close();
 document.addEventListener('click',e=>{
  const b=e.target.closest('button[data-action]')||(!e.target.closest('a,button,input,select,textarea')&&e.target.closest('.directory-card.peer')?.querySelector('button[data-action=person]'));
+ if(b && b.classList.contains('chat-person'))return visitPeer(b);
  if(b?.dataset?.action==='togglePostLike')return void togglePostLike(b);
  if(b)run(()=>act(b.dataset.action,b.dataset.id,b.dataset.action==='react'?{reaction:b.textContent}:undefined));
 });
@@ -2294,3 +2310,22 @@ if(typeof window!=='undefined'&&window.visualViewport){
  window.visualViewport.addEventListener('scroll',fitChat)
  fitChat()
 }
+
+;(()=>{
+ let last=0,delta=0
+ const show=()=>{nav.classList?.remove('dock-away');delta=0}
+ window.addEventListener('scroll',()=>{
+  const y=Math.max(0,Math.min(window.scrollY,document.documentElement.scrollHeight-innerHeight))
+  const change=y-last;last=y
+  if(innerWidth>700||y<40||modal.open){show();return}
+  if(Math.sign(change)!==Math.sign(delta))delta=0
+  delta+=change
+  if(delta>24)nav.classList.add('dock-away')
+  if(delta< -7)show()
+ },{passive:true})
+ nav.addEventListener('focusin',show)
+ nav.addEventListener('click',show)
+ modal.addEventListener('click',event=>{
+  if(event.target===modal&&modal.querySelector('.member-panel')&&event.clientX>modal.getBoundingClientRect().right)modal.close()
+ })
+})()
