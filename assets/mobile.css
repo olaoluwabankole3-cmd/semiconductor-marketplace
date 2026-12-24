@@ -109,3 +109,39 @@ html body #view[data-area=Companies] .grid>article{padding:16px!important}
  html body main #view[data-area=Companies]{padding-inline:14px!important}
  html body #view[data-area=Companies] :is(.grid,.section-head,.lookup){margin-inline:0!important}
 }
+
+/* Desktop feed rails */
+@media(min-width:861px){
+ html body main>nav[aria-label]:not(:empty)>button.quick-add.glyph{display:none!important}
+ html body main>nav[aria-label]:not(:empty)>button:is(.active,[aria-current=page]){
+  border-color:transparent!important;background:transparent!important;box-shadow:none!important;color:#abedce!important
+ }
+ html body main>nav[aria-label] button.active svg{color:inherit!important}
+ html body main #view :is(.channels,.discover-tabs,.hub-tabs,.feedtools) button.selected{
+  background:transparent!important;color:#00604b!important;border-color:transparent!important;box-shadow:inset 0 -2px currentColor!important;border-radius:0!important
+ }
+ html body :is(nav,#view) button:focus:not(:focus-visible){outline:none!important}
+ html body #view .stream.home>.identity-column{
+  position:sticky;align-self:start;top:86px;max-height:calc(100dvh - 100px);overflow-y:auto;scrollbar-width:thin
+ }
+ html body #view .stream.home>.identity-column>*{flex:none}
+ html body #view .stream.home>.community-column{align-self:stretch;overflow:visible}
+ html body #view .stream.home>.community-column>section:not(.brief-list):not(:has(.conversation-link)){
+  position:sticky;top:86px;order:2;max-height:calc(100dvh - 100px);overflow-y:auto;scrollbar-width:thin
+ }
+ html body #view .stream.home .community-column .peer{grid-template-columns:40px minmax(0,1fr);align-items:start;gap:7px 12px}
+ html body #view .stream.home .community-column .peer>.avatar{
+  position:static!important;inset:auto!important;transform:none!important;margin:0!important;width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;border:none!important;box-shadow:none!important;grid-area:1/1/3/2;font-size:14px!important;object-fit:cover
+ }
+ html body #view .stream.home .community-column .peer-name{grid-area:1/2;min-width:0;max-width:100%;padding:0;text-align:left}
+ html body #view .stream.home .community-column .peer-name strong{display:block;white-space:normal;overflow-wrap:anywhere}
+ html body #view .stream.home .community-column .peer-name span{max-width:100%}
+}
+@media(min-width:861px) and (max-width:1040px){
+ html body #view .stream.home{grid-template-columns:20% minmax(0,1fr) 24%;gap:12px}
+ html body #view .stream.home>.identity-column{display:flex}
+ html body #view .stream.home>.identity-column>:is(section,.feed-profile){padding-inline:10px;overflow-wrap:anywhere}
+ html body #view .stream.home>.community-column>section{padding-inline:12px}
+ html body #view .stream.home .timeline .discover-tabs{overflow-x:auto}
+ html body #view .stream.home .timeline .discover-tabs button{font-size:13px;padding-inline:5px;white-space:nowrap}
+}
