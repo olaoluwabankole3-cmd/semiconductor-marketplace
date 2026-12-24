@@ -11,7 +11,7 @@ function response(){
 
 test('Google signup binds the callback to the browser and issues only an admitted member session',async t=>{
  const config={
-  SAGE_GOOGLE_AUTH:'true',SAGE_GOOGLE_TEST_KEY:'1'.repeat(48),SAGE_GOOGLE_ORIGIN:'https://sage.example.com',SAGE_COHORT:'false',
+  SAGE_GOOGLE_AUTH:'true',SAGE_GOOGLE_ORIGIN:'https://sage.example.com',SAGE_COHORT:'false',
   FUSEIN_SUPABASE_URL:'https://example.supabase.co',FUSEIN_PUBLISHABLE_KEY:'publishable',
   FUSEIN_RATE_SECRET:'local-test-gateway-value-unused-by-production'
  };
@@ -84,23 +84,6 @@ test('Google signup binds the callback to the browser and issues only an admitte
  assert.equal(existing.getHeader('Location'),'/app/?google=existing');
  assert.ok(!existing.getHeader('Set-Cookie').some(value=>value.startsWith('__Host-fusein=')));
  assert.equal(paths.at(-1),'/auth/v1/logout');
-
- process.env.SAGE_GOOGLE_AUTH='false';
- assert.equal(google.enabled(req),null);
- const publicStart=response();
- await google.start(req,publicStart,cfg,{accepted:true});
- assert.equal(publicStart.code,404);
- assert.equal(google.enabled(req,'2'.repeat(48)),null);
- assert.equal(google.enabled(req,config.SAGE_GOOGLE_TEST_KEY),config.SAGE_GOOGLE_ORIGIN);
- const testStart=response();
- await google.start(req,testStart,cfg,{accepted:true,googleTestKey:config.SAGE_GOOGLE_TEST_KEY});
- assert.equal(testStart.code,200);
- method='ok';
- const testCookie=testStart.getHeader('Set-Cookie').split(';')[0];
- verifier=testCookie.split('=')[1];
- const testCallback=response();
- await google.callback({...callback,headers:{host,cookie:testCookie}},testCallback);
- assert.equal(testCallback.getHeader('Location'),'/app/');
 
  process.env.SAGE_COHORT='true';
  assert.equal(google.enabled(req),null);

@@ -51,7 +51,7 @@ module.exports = async (req,res) => {
         }
         return ok({message:'If invited, check your email to confirm, then return here to sign in.'});
     }
-    if(!await c.access(cfg,t))return c.send(res,401,{message:'Sign in to continue.',...(cohort?{cohort:true}:{}),emailCodes:require('../lib/mailbox.cjs').enabled(),...(google.enabled(req,b.googleTestKey)?{googleAuth:true}:{})});
+    if(!await c.access(cfg,t))return c.send(res,401,{message:'Sign in to continue.',...(cohort?{cohort:true}:{}),emailCodes:require('../lib/mailbox.cjs').enabled(),...(google.enabled(req)?{googleAuth:true}:{})});
     const claims=JSON.parse(Buffer.from(t.split('.')[1],'base64url'));
     const uid=claims.sub;
     if(!c.uuid.test(uid))throw Error();
