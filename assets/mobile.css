@@ -145,3 +145,26 @@ html body #view[data-area=Companies] .grid>article{padding:16px!important}
  html body #view .stream.home .timeline .discover-tabs{overflow-x:auto}
  html body #view .stream.home .timeline .discover-tabs button{font-size:13px;padding-inline:5px;white-space:nowrap}
 }
+
+/* Desktop member sections and panels */
+@media(min-width:861px){
+ html body #view:is([data-area=Network],[data-area=Saved]) .section-head{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  border:none!important;box-shadow:none!important;background:transparent!important;padding:6px 0 14px
+ }
+ html body #view:is([data-area=Network],[data-area=Saved]) .section-head .ui-context{display:none}
+ html body #view[data-area=Inbox]{max-width:940px;margin-inline:auto}
+ html body #view:is([data-area=Marketplace],[data-area=Industry],[data-area=Academy],[data-area=Careers]) .grid>.entry:only-child{
+  width:100%;max-width:640px;justify-self:center
+ }
+ html body #view[data-area=Profile] .profile-head.profile-head>.section-actions{width:auto!important;align-self:flex-start!important;max-width:100%}
+ html body #view[data-area=Profile] .profile-head .section-actions button:not([data-action=shareProfile]){flex:0 1 auto!important;min-width:120px;padding-inline:22px!important}
+ html body #view[data-area=Profile] :is(.identity,.profile-intro,.profile-records){overflow-wrap:anywhere;min-width:0}
+ html body #view[data-area=Network] .directory-card.peer{display:flex;flex-direction:column;min-width:0}
+ html body #view[data-area=Network] .directory-card.peer footer{margin-top:auto;width:100%;padding-top:12px}
+ html body #view[data-area=Network] .directory-card.peer :is(h3,button,p){white-space:normal;overflow-wrap:anywhere;max-width:100%}
+ html body main #view .market-switch button.selected{background:transparent!important;color:#00604b!important;border-color:transparent!important;box-shadow:inset 0 -2px currentColor!important;border-radius:0!important}
+ html body dialog[open] #dismiss{width:44px;height:44px;min-height:44px;padding:0;display:grid;place-items:center;line-height:1;box-sizing:border-box}
+ html body dialog[open] #dismiss:focus-visible{outline:2px solid #317c68!important;outline-offset:-3px!important}
+ html body dialog[open] .chat-rail h2{padding-left:68px}
+}
