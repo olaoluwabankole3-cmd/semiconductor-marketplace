@@ -724,7 +724,7 @@ function discovery(data={},compact=false){
 function stageTools(){
  const tabs='<div class="feedtools channels">'+btn('dmList','Direct'+(center.dmUnread?' · '+center.dmUnread:''),'',filters.direct?'selected':'')+
  btn('listings','Listings','',!filters.direct&&!filters.projects?'selected':'')+btn('projects','Projects','',filters.projects?'selected':'')+'</div>';
- if(filters.direct)return tabs+btn('tab','New message →','Network','primary');
+ if(filters.direct)return tabs+'<div class="chat-find"><input id="find-chat" type="search" placeholder="Search this page" aria-label="Search conversations on this page"><button type="button" id="only-new" aria-pressed="false">Unread</button></div><p hidden id="no-match" role="status">No matching chats on this page.</p>';
 
  if(filters.compare&&currentBrief)return tabs+compareTools();
  if(filters.projects)return tabs+'<form class="filters" data-action="projectFilter">'+choice('turn','Project status',[['','All projects'],['delivery','Awaiting delivery'],['review','Awaiting review'],['complete','Completed']],filters.turn)+'<button class="primary">Apply</button></form>';
@@ -1283,11 +1283,38 @@ function community(rows,spotlight){
 function dmButton(id){
  return id&&id!==me.uid?btn('dm','Message',id,'dm-button'):'';
 }
-function dmRow(r){
- return '<article class="conversation dm-row '+(r.fresh?'unread':'')+'"><div class="by">'+avatar(r.name)+'<div>'+
- btn('dm',r.name,r.id)+'<time>'+(r.fresh?'Unread · ':'')+esc(stamp(r.created_at))+'</time></div></div>'+
- '<p class="dm-text">'+(r.sent?'You: ':'')+esc(r.body)+'</p></article>';
+function msgTime(date){
+ const d=new Date(date),now=new Date()
+ return d.toDateString()===now.toDateString()?d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):d.toLocaleDateString([], {day:'numeric',month:'short'})
 }
+function dmRow(r){
+ return '<article class="conversation dm-row '+(r.fresh?'unread':'')+'"><button type="button" data-action="dm" data-id="'+esc(r.id)+'">'+face(r)+'<span class="msg-copy"><b>'+esc(r.name)+'</b><span class="dm-text">'+(r.sent?'You: ':'')+esc(r.body)+'</span></span><span class="msg-meta"><time>'+esc(msgTime(r.created_at))+'</time>'+(r.fresh?'<i aria-label="Unread"></i>':'')+'</span></button></article>';
+}
+function filterChats(){
+ const q=document.querySelector('#find-chat')
+ if(!q)return
+ let n=0
+ for(const el of view.querySelectorAll('.dm-row')){
+ el.hidden=(!el.textContent.toLowerCase().includes(q.value.trim().toLowerCase())||(document.querySelector('#only-new').getAttribute('aria-pressed')==='true'&&!el.classList.contains('unread')))
+ if(!el.hidden)n++
+ }
+ document.querySelector('#no-match').hidden=!!n||!view.querySelector('.dm-row')
+}
+document.addEventListener('input',e=>{
+ if(e.target.id==='find-chat')filterChats()
+ if(e.target.matches('form[data-action=dmSend] textarea')){
+ e.target.style.height='auto';e.target.style.height=Math.min(120,e.target.scrollHeight)+'px'
+ }
+})
+document.addEventListener('click',e=>{
+ const b=e.target.closest('#only-new')
+ if(b){b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true'));filterChats()}
+})
+document.addEventListener('keydown',e=>{
+ if(e.target.matches('form[data-action=dmSend] textarea')&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&matchMedia('(pointer:fine)').matches){
+ e.preventDefault();if(e.target.value.trim()&&!busy)e.target.form.requestSubmit()
+ }
+})
 let directPage=0,watcher=null,connected=false;
 const chatLog=()=>modal.open?$('.direct-log'):null;
 function connectionLabel(){
@@ -1352,7 +1379,7 @@ function startInbox(){
        const page=await requestData('browse',{view:'Inbox',direct:true,offset:0});
        if(user!==me||busy||modal.open||section!=='Inbox'||!filters.direct||offset)return true;
        const grid=$('#view .grid');
-       if(grid)grid.innerHTML=page.rows.map(dmRow).join('')||empty();
+       if(grid)grid.innerHTML=page.rows.map(dmRow).join('')||empty();filterChats();
        const pages=$('#view .inbox-pages');
        if(pages)pages.innerHTML=page.more?btn('next','Next →'):'';
        center=page.counts;showTools();
@@ -1363,7 +1390,8 @@ function startInbox(){
  });
 }
 function bubbles({rows,name}){
- return rows.map(row=>'<div class="bubble '+(row.sent?'mine':'')+'"><p>'+esc(row.body)+'</p><time>'+esc(stamp(row.created_at))+(row.sent?' · Sent':'')+'</time></div>').join('');
+ let day=''
+ return rows.map(row=>{const d=new Date(row.created_at),next=d.toDateString(),divider=day===next?'':'<div class="chat-day">'+(next===new Date().toDateString()?'Today':esc(d.toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'})))+'</div>';day=next;return divider+'<div class="bubble '+(row.sent?'mine':'')+'"><p>'+esc(row.body)+'</p><time>'+esc(new Date(row.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}))+(row.sent?' · Sent':'')+'</time></div>'}).join('');
 }
 async function direct(id,mode='open',message='',skip=0){
  const previous=chatLog(),key='dm-'+id;
@@ -1376,7 +1404,7 @@ async function direct(id,mode='open',message='',skip=0){
  if(!dismissed){
    const input=previous&&$('form[data-action=dmSend] textarea');
    if(mode==='send'&&input&&!result.waiting&&!result.disabled&&!result.intro&&!result.request){
-     if(input.value===message)input.value='';
+     if(input.value===message){input.value='';input.style.height='auto'}
      previous.innerHTML=bubbles(result);
      previous.dataset.last=String(result.rows.at(-1)?.id||'');
      previous.scrollTop=previous.scrollHeight;
@@ -1387,13 +1415,28 @@ async function direct(id,mode='open',message='',skip=0){
  $('#dm-notice')?.remove();
  watcher?.refresh();
  // Opening a conversation doesn't change a feed or a profile.
- if(section==='Inbox'||mode==='block'||mode==='unblock')await render();
+ if(section==='Inbox'||mode==='block'||mode==='unblock'){
+ const query=document.querySelector('#find-chat')?.value
+ const unread=document.querySelector('#only-new')?.getAttribute('aria-pressed')
+ await render()
+ const rail=modal.querySelector('.chat-rail')
+ if(rail){
+ rail.innerHTML='<h2>Messages</h2>'+Array.from(view.querySelectorAll('.dm-row'),r=>r.outerHTML).join('')
+ for(const b of rail.querySelectorAll('button'))if(b.dataset.id===id)b.setAttribute('aria-current','true')
+ }
+ if(document.querySelector('#find-chat')){
+ document.querySelector('#find-chat').value=query||''
+ document.querySelector('#only-new').setAttribute('aria-pressed',unread||'false')
+ filterChats()
+ }
+}
 }
 function drawChat(id,result,skip){
  directPage=skip;
  const draft=drafts.get('dm-'+id)||'';
  const {name,rows,disabled,blocked,waiting,request,intro,more}=result;
- openEditor('<div class="dm-head">'+avatar(name)+'<div><h2>'+esc(name)+'</h2><span id="dm-connection"></span></div>'+
+ const rail=section==='Inbox'&&filters.direct?Array.from(view.querySelectorAll('.dm-row:not([hidden])'),r=>r.outerHTML).join(''):''
+ openEditor((rail?'<aside class="chat-rail"><h2>Messages</h2>'+rail+'</aside>':'')+'<div class="dm-head">'+avatar(name)+'<div><h2>'+esc(name)+'</h2><span id="dm-connection"></span></div>'+
  '<details class="dm-menu"><summary aria-label="Conversation options">•••</summary><div>'+btn(blocked?'dmUnblock':'dmBlock',blocked?'Unblock':'Block',id)+(tour?'':btn('dmReport','Report abuse',id))+'</div></details></div>'+
  '<div class="row dm-nav">'+btn('dm','Latest',id)+'<span id="dm-older" '+(more?'':'hidden')+'>'+btn('dmOlder','Older',id)+'</span>'+(skip?btn('dmNewer','Newer',id):'')+'</div>'+
  '<div class="messages direct-log" role="log" aria-label="Conversation" data-peer="'+esc(id)+'" data-last="'+esc(rows.at(-1)?.id||'')+'">'+bubbles(result)+'</div>'+
@@ -1401,6 +1444,10 @@ function drawChat(id,result,skip){
  (disabled?'<p>Direct messaging is unavailable.</p>':waiting?'<p>Introduction sent. You can continue when they reply.</p>':skip?'':(
  (intro?'<p>Send one introduction. Wait for a reply before sending more.</p>'+(introTopic(id)&&!draft?btn('suggestIntro','Draft a question about '+introTopic(id),id,'intro-topic'):''):request?'<p>Reply to allow further messages. You can block this member at any time.</p>':'')+
  form('dmSend','<textarea rows="1" name="message" aria-label="'+(intro?'Introduction':'Message')+'" placeholder="'+(intro?'Introduce yourself…':'Write a message…')+'" maxlength="1200" required>'+esc(draft)+'</textarea>',intro?'Send introduction':'Send',id))));
+ const active=Array.from(modal.querySelectorAll('.chat-rail button')).find(b=>b.dataset.id===id)
+ if(active)active.setAttribute('aria-current','true')
+ const send=modal.querySelector('form[data-action=dmSend] button.primary')
+ if(send)send.setAttribute('aria-label',send.textContent)
  connectionLabel();
  const list=$('.direct-log');list.scrollTop=list.scrollHeight;
 }
@@ -1597,7 +1644,8 @@ async function render(){
  const composeKey='<button type="button" class="quick-add" data-action="quickAdd" aria-label="Create a post, project or listing"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16" stroke="currentColor" stroke-width="2"/></svg><span>Post</span></button>';
  nav.innerHTML=navigation('Home')+navigation('Network')+composeKey+'<button type="button" class="dock-alert" data-action="updates">'+icon('Activity')+'<span>Alerts</span>'+badge((counts.events||[]).filter(e=>e.fresh).length)+'</button>'+navigation('Careers')+navigation('Inbox',counts.unread)+navigation('More');
  let action='';
- if(profile&&owner===me.uid)action=btn('edit','Edit profile','','primary');
+ if(section==='Inbox')action=btn('tab','New message','Network','primary');
+ else if(profile&&owner===me.uid)action=btn('edit','Edit profile','','primary');
  else if(profile)action=follow(p)+dmButton(owner);
  else if(section==='Companies')action=btn('companyEditor',me.company?'Manage company':'Add company +','','primary');
  else if(options[section]&&!profile&&section!=='Home')action=btn('create',({Marketplace:'Create listing',Academy:'Publish',Careers:'Post role',Industry:'List supplier'})[section]+' +','','primary');
@@ -2136,7 +2184,7 @@ async function togglePostLike(button){
 $('#dismiss').onclick=()=>modal.close();
 document.addEventListener('click',e=>{
  const b=e.target.closest('button[data-action]')||(!e.target.closest('a,button,input,select,textarea')&&e.target.closest('.directory-card.peer')?.querySelector('button[data-action=person]'));
- if(b?.dataset.action==='togglePostLike')return void togglePostLike(b);
+ if(b?.dataset?.action==='togglePostLike')return void togglePostLike(b);
  if(b)run(()=>act(b.dataset.action,b.dataset.id,b.dataset.action==='react'?{reaction:b.textContent}:undefined));
 });
 document.addEventListener('input',e=>{
@@ -2235,3 +2283,14 @@ function startupError(e){
  if(e.message!=='Sign in to continue.')throw e;
 }
 run(async()=>{try{await start();}catch(e){startupError(e);}});
+
+// Keep the composer above mobile keyboards that resize only the visual viewport.
+if(typeof window!=='undefined'&&window.visualViewport){
+ const fitChat=()=>{
+  modal.style.setProperty('--chat-height',window.visualViewport.height+'px')
+  modal.style.setProperty('--chat-top',window.visualViewport.offsetTop+'px')
+ }
+ window.visualViewport.addEventListener('resize',fitChat)
+ window.visualViewport.addEventListener('scroll',fitChat)
+ fitChat()
+}
