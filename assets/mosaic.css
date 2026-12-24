@@ -128,3 +128,32 @@ html body main>nav[aria-label]:not(:empty){min-height:0!important;box-sizing:bor
 html body main>nav[aria-label]:not(:empty):before{z-index:4;top:0!important;height:3px;visibility:visible;opacity:1}
 html body main>nav[aria-label]:not(:empty)>button:not([data-id=Inbox],[data-id=More]){line-height:1.1!important;font-weight:500}
 }
+/* Consistent tab states. Keep normal action buttons and keyboard cues distinct. */
+html body #view[data-area] :is(.feedtools,.hub-tabs,.market-switch,.sp-tabs,.news-topics,.network-topics){
+ background:white!important;border-radius:0!important;border:0!important;border-bottom:1px solid #dee6e2!important;box-shadow:none!important;padding-block:0!important;gap:0!important
+}
+html body #view[data-area] :is(.feedtools,.hub-tabs,.market-switch,.sp-tabs,.news-topics,.network-topics) button,
+html body #editor :is(.feedtools,.hub-tabs,.market-switch) button{
+ border:0!important;border-radius:0!important;color:#51605c!important;background:transparent!important;box-shadow:none!important;outline:none!important;text-decoration:none!important;min-height:44px;text-underline-offset:4px;-webkit-tap-highlight-color:transparent
+}
+html body #view[data-area] :is(.feedtools,.hub-tabs,.market-switch,.sp-tabs,.news-topics,.network-topics) button:is(.selected,.active,[aria-pressed=true],[aria-selected=true]),
+html body #editor :is(.feedtools,.hub-tabs,.market-switch) button:is(.selected,.active,[aria-pressed=true]){
+ color:#064e3c!important;box-shadow:inset 0 -2px currentColor!important;font-weight:700!important
+}
+html body #view[data-area] :is(.feedtools,.hub-tabs,.market-switch,.sp-tabs,.news-topics,.network-topics) button:focus-visible,
+html body #editor :is(.feedtools,.hub-tabs,.market-switch) button:focus-visible{outline:2px dashed #344e48!important;outline-offset:-4px}
+html body #view[data-area] :is(.feedtools,.hub-tabs,.market-switch,.sp-tabs,.news-topics,.network-topics) button:after{display:none!important}
+html body #editor form[data-action=dmSend] textarea:focus,html body #editor form[data-action=message] textarea:focus,
+html body #view .chat-find input:focus{outline:none!important;box-shadow:none!important;border-color:#709a90!important;background:#fff!important}
+html body #view .chat-find #only-new[aria-pressed=true]{color:#075640;background:#fff;border-color:transparent;border-radius:0;box-shadow:inset 0 -2px currentColor}
+html body #editor .chat-rail .dm-row button[aria-current=true]{background:#f5f8f7;color:#075640;box-shadow:inset 2px 0 currentColor}
+html body #editor .chat-person[aria-busy=true] #dm-connection{color:#075640}
+html body:has(#view) main>nav:not(:empty)>button:is([data-id=Inbox],[data-id=More])[aria-current=page]{
+ background:transparent!important;color:#bff6df!important;border:0!important;border-radius:0!important;box-shadow:inset 0 -2px currentColor!important
+}
+@media(min-width:701px){
+html body:has(#view) main>nav:not(:empty)>button[aria-current=page]{background:transparent!important;color:#bff6df!important;border:none!important;border-radius:0!important;box-shadow:inset 0 -2px currentColor!important}
+}
+@media(max-width:700px){
+html body:has(#view) main>nav:not(:empty)>button:is([data-id=Inbox],[data-id=More]){height:44px!important;min-height:44px!important}
+}

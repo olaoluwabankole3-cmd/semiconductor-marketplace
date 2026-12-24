@@ -2112,7 +2112,7 @@ async function act(action,id,data){
    await render();
    return act('create');
  case 'tab':filters=id==='Inbox'&&(center.dmUnread||center.direct&&!center.unread)?{direct:true}:{};section=id;offset=0;person=null;break;
- case 'person':if(chatLog())modal.close();filters={};section='Profile';offset=0;person=id;break;
+ case 'person':filters={};section='Profile';offset=0;person=id;break;
  case 'next':offset+=12;break;
  case 'prev':offset=Math.max(0,offset-12);break;
  default:
@@ -2144,7 +2144,25 @@ function visitPeer(button){
  if(!modal.open||!button.isConnected||chatLog()?.dataset.peer!==button.dataset.id)return;
  if(busy){pendingPeer=button;return}
  pendingPeer=null;
- run(async()=>{await act('person',button.dataset.id);if(section==='Profile')window.scrollTo({top:0,behavior:'instant'})})
+ run(async()=>{
+  const previous={section,person,filters,offset}
+  const label=button.querySelector('#dm-connection')
+  button.setAttribute('aria-busy','true')
+  if(label)label.textContent='Opening profile…'
+  try{
+   await act('person',button.dataset.id)
+   if(section==='Profile'&&view.querySelector('.profile-head')){
+    if(modal.open)modal.close()
+    window.scrollTo({top:0,behavior:'instant'})
+   }else if(modal.open)notice('This profile is unavailable.')
+  }catch(error){
+   if(!view.querySelector('.profile-head'))({section,person,filters,offset}=previous)
+   throw error
+  }finally{
+   button.removeAttribute('aria-busy')
+   if(modal.open)connectionLabel()
+  }
+ })
 }
 async function run(task){
  if(busy)return;
