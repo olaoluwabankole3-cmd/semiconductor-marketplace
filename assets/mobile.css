@@ -88,3 +88,24 @@ html body #view .directory-card a.role-banner h3{font-size:22px;line-height:1.18
 #view .directory-actions>a{padding:12px 16px;background:#065b4c;color:white;border-radius:14px;text-decoration:none}
 #view .directory-actions form{min-width:0;max-width:100%;flex-wrap:wrap}
 html body #view .sage-pulse .watch-row a.sp-out{margin-block:0}
+
+/* Keep section headings outside the individual card frames. */
+
+html body #view:is([data-area=Careers],[data-area=Industry],[data-area=Academy],[data-area=Marketplace],[data-area=Companies]) :is(.library,.library>.row,.shelf,.grid,.section-head){
+  border:0!important;box-shadow:none!important;background:transparent!important;border-radius:0!important;min-width:0;
+ }
+html body #view:is([data-area=Careers],[data-area=Industry],[data-area=Academy],[data-area=Marketplace],[data-area=Companies]) .library{padding:0!important;margin:22px 0 0!important}
+html body #view:is([data-area=Careers],[data-area=Industry],[data-area=Academy],[data-area=Marketplace],[data-area=Companies]) .library>.row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:5px 12px;margin:0 0 14px!important;padding:0 2px!important}
+html body #view:is([data-area=Careers],[data-area=Industry],[data-area=Academy],[data-area=Marketplace],[data-area=Companies]) .library>.row :is(h3,small){margin:0;line-height:1.3;white-space:normal;text-wrap:balance}
+html body #view:is([data-area=Careers],[data-area=Industry],[data-area=Academy],[data-area=Marketplace],[data-area=Companies]) :is(.grid,.shelf){grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:16px}
+html body #view:is([data-area=Careers],[data-area=Industry],[data-area=Academy],[data-area=Marketplace],[data-area=Companies]) :is(article,.directory-name,.section-actions,.directory-actions,.progress,h3,footer){min-width:0;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
+html body #view:is([data-area=Careers],[data-area=Industry],[data-area=Academy],[data-area=Marketplace],[data-area=Companies]) :is(.directory-actions,.section-actions,article footer,.progress){flex-wrap:wrap}
+html body #view:is([data-area=Careers],[data-area=Industry],[data-area=Academy],[data-area=Marketplace],[data-area=Companies]) :is(article,.section-actions) :is(button,a,select){max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;height:auto}
+html body #view:is([data-area=Careers],[data-area=Industry],[data-area=Academy],[data-area=Marketplace],[data-area=Companies]) .directory-actions button{margin:0}
+html body #view:is([data-area=Careers],[data-area=Industry],[data-area=Academy],[data-area=Marketplace],[data-area=Companies]) .role-banner small{padding-right:20px!important;line-height:1.4}
+html body #view[data-area=Companies] .section-head{display:flex;flex-wrap:wrap;gap:10px;padding:8px 0 16px}
+html body #view[data-area=Companies] .grid>article{padding:16px!important}
+@media(max-width:700px){
+ html body main #view[data-area=Companies]{padding-inline:14px!important}
+ html body #view[data-area=Companies] :is(.grid,.section-head,.lookup){margin-inline:0!important}
+}
