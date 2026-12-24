@@ -1071,13 +1071,18 @@ function introTopic(id){
 }
 function directory(r){
  const company=section==='Companies';
- return `<article class="directory-card"><div class="directory-name">${face(r)}<h3>${esc(r.name)}</h3></div>
- <p>${esc(company?r.description:r.headline)}</p>
- ${!company&&r.discipline?'<strong>'+esc(r.discipline)+'</strong>':''}
- ${company?'':connectionReason(r)}
- ${chips(company?r.specialty:r.skills)}
- ${company?companyReview(r)+external(r.website,'Company website'):`<p>${esc([r.location,r.availability].filter(Boolean).join(' · '))}</p>`}
- <footer>${company?btn('companyPosts','Company listings',r.id):follow(r)+dmButton(r.id)}${btn('person',company?'View manager':'View profile →',r.id)}</footer></article>`;
+ if(company)return `<article class="directory-card"><div class="directory-name">${face(r)}<h3>${esc(r.name)}</h3></div>
+ <p>${esc(r.description)}</p>${chips(r.specialty)}${companyReview(r)+external(r.website,'Company website')}
+ <footer>${btn('companyPosts','Company listings',r.id)}${btn('person','View manager',r.id)}</footer></article>`;
+ const theme=covers.includes(r.cover)?r.cover:covers[Array.from(String(r.id)).reduce((n,c)=>n+c.charCodeAt(0),0)%covers.length];
+ const actions=follow(r)+dmButton(r.id);
+ return `<article class="directory-card peer cover-${theme}">
+ <div class="peer-banner"></div>${face(r)}
+ <h3>${btn('person',r.name,r.id)}</h3>
+ <p>${esc(r.headline||r.discipline||'')}</p>
+ ${r.location?'<small>'+esc(r.location)+'</small>':''}
+ ${connectionReason(r)||chips((r.skills||'').split(',').slice(0,2).join(','))}
+ ${actions?'<footer>'+actions+'</footer>':'<small>Your profile</small>'}</article>`;
 }
 function courseButton(r){
  if(!r.lesson_count||(r.closed&&r.owner!==me.uid&&!r.course_progress?.length))return '';
@@ -1601,7 +1606,7 @@ async function render(){
  if(section==='Network'&&!tour)action+=btn('repFind','Endorsements');
  if(section==='Marketplace')action+=btn('projects','My projects');
  const home=section==='Home',title=p?p.name:filters.compare?'Compare proposals':filters.projects?'My projects':section;
- const heading=home?'':'<div class="section-head '+(profile?'profile-head cover-'+(covers.includes(p.cover)?p.cover:'wafer'):'')+'">'+(p?face(p):workspaceMark(section))+'<div class="identity"><h1>'+esc(title)+'</h1>'+(profile?'<p>'+esc(p.headline)+'</p>':'')+'</div><div class="section-actions">'+action+'</div></div>';
+ const heading=home?'':'<div class="section-head '+(profile?'profile-head cover-'+(covers.includes(p.cover)?p.cover:covers[Array.from(String(owner)).reduce((n,c)=>n+c.charCodeAt(0),0)%covers.length]):'')+'">'+(p?face(p):workspaceMark(section))+'<div class="identity"><h1>'+esc(title)+'</h1>'+(profile?'<p>'+esc(p.headline)+'</p>':'')+'</div><div class="section-actions">'+action+'</div></div>';
  const shelf=resourceShelf();
  visiblePeers=profile?[p]:section==='Network'?rows:[];
  const body=profile&&me.cohort?privatePortfolio(portfolio,owner):home?(!offset&&!filters.explore&&(forYou()||filters.latest)&&!tour?'<section class="edition" id="ed-home" hidden></section>':'')+community(rows,spotlight):rows.map(profile?projectTile:card).join('')||(!shelf?empty():'');
@@ -2130,7 +2135,7 @@ async function togglePostLike(button){
 }
 $('#dismiss').onclick=()=>modal.close();
 document.addEventListener('click',e=>{
- const b=e.target.closest('button[data-action]');
+ const b=e.target.closest('button[data-action]')||(!e.target.closest('a,button,input,select,textarea')&&e.target.closest('.directory-card.peer')?.querySelector('button[data-action=person]'));
  if(b?.dataset.action==='togglePostLike')return void togglePostLike(b);
  if(b)run(()=>act(b.dataset.action,b.dataset.id,b.dataset.action==='react'?{reaction:b.textContent}:undefined));
 });
