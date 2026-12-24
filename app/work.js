@@ -32,6 +32,8 @@ function notice(s){
  if(s)node.scrollIntoView?.({block:'nearest'});
 }
 const tour=typeof window.sampleWorkspace==='function'||(typeof location!=='undefined'&&location.pathname.startsWith('/tour/'));
+const googleTestKey=!tour&&typeof location!=='undefined'?location.hash?.match(/^#google-test=([0-9a-f]{48})$/)?.[1]:undefined;
+if(googleTestKey)history.replaceState(null,'',location.pathname+location.search);
 const confirmations={
  historySave:'Profile updated.',historyDelete:'Record removed.',projectEdit:'Project updated.',profile:'Profile saved.',company:'Company page saved.',publish:'Published to SAGE.',save:'Saved.',track:'Saved items updated.',
  reply:'Sent. Continue the conversation in Inbox.',message:'Reply sent.',comment:'Comment posted.',removeComment:'Comment removed.',
@@ -57,7 +59,8 @@ async function requestData(action,data={}){
  if(tour){if(!window.sampleWorkspace)throw Error('Tour unavailable. Reload to try again.');return window.sampleWorkspace(action,data);}
  let r,body;
  try{
-  r=await fetch('/api/member',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...data}),cache:'no-store',priority:action==='browse'||action==='storyThreads'?'high':'auto',signal:AbortSignal.timeout(25000)});
+  const test=googleTestKey&&['state','googleStart'].includes(action)?{googleTestKey}:{};
+  r=await fetch('/api/member',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...data,...test}),cache:'no-store',priority:action==='browse'||action==='storyThreads'?'high':'auto',signal:AbortSignal.timeout(25000)});
   body=await r.json();
  }catch{
   throw Error('Could not confirm the request. Check your connection and refresh before sending it again.');
