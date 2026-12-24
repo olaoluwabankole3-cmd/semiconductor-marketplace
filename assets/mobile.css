@@ -26,45 +26,65 @@ html body #view .timeline .build-feed{background:white;padding:26px 20px;margin:
 .build-feed h3{margin:14px 0 5px}
 .build-feed p{margin:0 0 15px}
 #view .build-feed button{padding:10px 16px;border-radius:23px;background:#075d49;color:white}
-#view[data-area=Careers] :is(.section-head,.hub-query,.criteria,.library,.shelf,.grid,.entry,.hub-spec,footer,.progress,.resource-line,.by>div){min-width:0;max-width:100%;overflow-wrap:anywhere}
-html body #view[data-area=Careers] .section-head{display:flex;flex-flow:row wrap;align-items:center;justify-content:space-between;gap:8px;padding:6px 0 12px;box-shadow:none;background:none;border:none}
-#view[data-area=Careers] .ui-context{display:none}
-#view[data-area=Careers] .section-actions .primary{border-radius:23px}
-html body #view[data-area=Careers] .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:16px;align-items:start}
-html body #view[data-area=Careers] .grid>.entry{padding:14px!important;display:flex;flex-direction:column;gap:12px;border-radius:20px!important;box-shadow:0 4px 16px #143b3009}
-#view[data-area=Careers] .entry>*{margin:0}
+#view:is([data-area=Careers],[data-area=Marketplace],[data-area=Industry],[data-area=Academy]) :is(.section-head,.hub-query,.criteria,.library,.shelf,.grid,.entry,.hub-spec,footer,.progress,.resource-line,.by>div){min-width:0;max-width:100%;overflow-wrap:anywhere}
+html body #view:is([data-area=Careers],[data-area=Marketplace],[data-area=Industry],[data-area=Academy]) .section-head{display:flex;flex-flow:row wrap;align-items:center;justify-content:space-between;gap:8px;padding:6px 0 12px;box-shadow:none;background:none;border:none}
+#view:is([data-area=Careers],[data-area=Marketplace],[data-area=Industry],[data-area=Academy]) .ui-context{display:none}
+#view:is([data-area=Careers],[data-area=Marketplace],[data-area=Industry],[data-area=Academy]) .section-actions .primary{border-radius:23px}
+html body #view:is([data-area=Careers],[data-area=Marketplace],[data-area=Industry],[data-area=Academy]) .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:16px;align-items:start}
+html body #view:is([data-area=Careers],[data-area=Marketplace],[data-area=Industry],[data-area=Academy]) .grid>.entry{padding:14px!important;display:flex;flex-direction:column;gap:12px;border-radius:20px!important;box-shadow:0 4px 16px #143b3009}
+#view:is([data-area=Careers],[data-area=Marketplace],[data-area=Industry],[data-area=Academy]) .entry>*{margin:0}
 #view .role-banner{background:linear-gradient(105deg,#092c27fa,#03332e7a),url(die.webp) center/cover;min-height:132px;padding:20px;border-radius:15px;display:flex;flex-direction:column;justify-content:center;gap:10px}
 #view .role-banner.role-1{background-image:linear-gradient(110deg,#182551fa,#132a6266),url(wafer.webp)}
 #view .role-banner.role-2{background-image:linear-gradient(110deg,#421e50fa,#301e4266),url(fabrication.webp)}
 #view .role-banner.role-3{background-image:linear-gradient(110deg,#16252dfa,#12231e77),url(city.webp)}
 html body #view .entry .role-banner h3{font-size:clamp(21px,3vw,26px);color:white;line-height:1.14;letter-spacing:-.03em;margin:0;text-wrap:balance}
 #view .role-banner small{color:white;font:600 11px system-ui;text-transform:uppercase;letter-spacing:.12em}
-#view[data-area=Careers] .entry .hub-spec{display:flex;gap:6px;flex-wrap:wrap;background:transparent;padding:0}
-#view[data-area=Careers] .hub-spec span{background:#eaf4ef;color:#165443;padding:6px 11px;border-radius:18px;font:600 12px system-ui}
-#view[data-area=Careers] .entry .hub-note{background:#f6f8f7;padding:12px;border:0;border-radius:12px;font-size:14px}
-#view[data-area=Careers] .entry footer{display:flex;flex-wrap:wrap;gap:8px;border-top:1px solid #eaf0ec;padding-top:12px}
-#view[data-area=Careers] .entry footer .progress{display:flex;flex:1 1 100%;gap:8px;order:2}
-#view[data-area=Careers] .entry footer .progress select{flex:1;min-width:0}
-html body #view[data-area=Careers] .entry :is(button[data-action=applyJob],a[target=_blank]){order:-1;flex-basis:100%;background:#075d49;color:white;text-align:center;padding:12px;border-radius:24px}
-#view[data-area=Careers] .entry>a[target=_blank]{order:0;flex-basis:auto}
-#view[data-area=Careers] .library .resource-line{background:white;border:1px solid #deebe6;padding:18px;border-radius:16px;display:flex;flex-direction:column;gap:12px;align-items:start}
+#view:is([data-area=Careers],[data-area=Marketplace],[data-area=Industry],[data-area=Academy]) .entry .hub-spec{display:flex;gap:6px;flex-wrap:wrap;background:transparent;padding:0}
+#view:is([data-area=Careers],[data-area=Marketplace],[data-area=Industry],[data-area=Academy]) .hub-spec span{background:#eaf4ef;color:#165443;padding:6px 11px;border-radius:18px;font:600 12px system-ui}
+#view:is([data-area=Careers],[data-area=Marketplace],[data-area=Industry],[data-area=Academy]) .entry .hub-note{background:#f6f8f7;padding:12px;border:0;border-radius:12px;font-size:14px}
+#view:is([data-area=Careers],[data-area=Marketplace],[data-area=Industry],[data-area=Academy]) .entry footer{display:flex;flex-wrap:wrap;gap:8px;border-top:1px solid #eaf0ec;padding-top:12px}
+#view:is([data-area=Careers],[data-area=Marketplace],[data-area=Industry],[data-area=Academy]) .entry footer .progress{display:flex;flex:1 1 100%;gap:8px;order:2}
+#view:is([data-area=Careers],[data-area=Marketplace],[data-area=Industry],[data-area=Academy]) .entry footer .progress select{flex:1;min-width:0}
+html body #view:is([data-area=Careers],[data-area=Marketplace],[data-area=Industry],[data-area=Academy]) .entry :is(button[data-action=applyJob],a[target=_blank]){order:-1;flex-basis:100%;background:#075d49;color:white;text-align:center;padding:12px;border-radius:24px}
+#view:is([data-area=Careers],[data-area=Marketplace],[data-area=Industry],[data-area=Academy]) .entry>a[target=_blank]{order:0;flex-basis:auto}
+#view:is([data-area=Careers],[data-area=Marketplace],[data-area=Industry],[data-area=Academy]) .library .resource-line{background:white;border:1px solid #deebe6;padding:18px;border-radius:16px;display:flex;flex-direction:column;gap:12px;align-items:start}
 @media(max-width:700px){
 html body dialog[open]:has(.notice-center){width:100%;max-width:100%;height:100dvh;max-height:100dvh;inset:0;border-radius:0;padding-top:env(safe-area-inset-top)!important}
 body:has(.notice-center):has(dialog[open]){overflow:hidden}
-html body main #view[data-area=Careers]{padding-inline:14px!important}
-html body #view[data-area=Careers] :is(.hub-tabs,.hub-query,.library,.criteria,.section-head){margin-inline:0!important;padding-inline:0!important}
-#view[data-area=Careers] .hub-tabs{display:flex;overflow-x:auto}
-#view[data-area=Careers] .hub-tabs button{white-space:nowrap;padding-inline:7px;font-size:13px}
-#view[data-area=Careers] .hub-query input{min-width:0}
-#view[data-area=Careers] .shelf{display:grid;grid-template-columns:minmax(0,1fr)}
+html body main #view:is([data-area=Careers],[data-area=Marketplace],[data-area=Industry],[data-area=Academy]){padding-inline:14px!important}
+html body #view:is([data-area=Careers],[data-area=Marketplace],[data-area=Industry],[data-area=Academy]) :is(.hub-tabs,.hub-query,.library,.criteria,.section-head){margin-inline:0!important;padding-inline:0!important}
+#view:is([data-area=Careers],[data-area=Marketplace],[data-area=Industry],[data-area=Academy]) .hub-tabs{display:flex;overflow-x:auto}
+#view:is([data-area=Careers],[data-area=Marketplace],[data-area=Industry],[data-area=Academy]) .hub-tabs button{white-space:nowrap;padding-inline:7px;font-size:13px}
+#view:is([data-area=Careers],[data-area=Marketplace],[data-area=Industry],[data-area=Academy]) .hub-query input{min-width:0}
+#view:is([data-area=Careers],[data-area=Marketplace],[data-area=Industry],[data-area=Academy]) .shelf{display:grid;grid-template-columns:minmax(0,1fr)}
 }
 html body #view .entry button.role-banner{width:100%;text-align:left;align-items:start;position:relative;white-space:normal;overflow-wrap:anywhere;border:0}
 html body #view .entry button.role-banner small{background:none;color:white;padding:0;border:0}
 #view .entry .role-banner:after{content:'↗';position:absolute;top:14px;right:16px;color:white;font-size:19px}
 html body #view .sage-pulse button.sound-switch{border:1px solid #b5ccbf;border-radius:22px;background:#fff;color:#144637;min-height:40px;padding:7px 14px;margin:2px 0 8px;font:600 13px system-ui}
 html body #view .sage-pulse button.sound-switch[aria-pressed=true]{background:#e6f5ed}
-html body #view[data-area=Careers] .entry .by button{white-space:normal;overflow-wrap:anywhere}
-html body #view[data-area=Careers] .entry .by button[data-action=follow]{flex:none}
-html body #view[data-area=Careers] .entry .role-banner h3{overflow-wrap:anywhere}
-html body #view[data-area=Careers] .hub-tabs>button{flex:none}
+html body #view:is([data-area=Careers],[data-area=Marketplace],[data-area=Industry],[data-area=Academy]) .entry .by button{white-space:normal;overflow-wrap:anywhere}
+html body #view:is([data-area=Careers],[data-area=Marketplace],[data-area=Industry],[data-area=Academy]) .entry .by button[data-action=follow]{flex:none}
+html body #view:is([data-area=Careers],[data-area=Marketplace],[data-area=Industry],[data-area=Academy]) .entry .role-banner h3{overflow-wrap:anywhere}
+html body #view:is([data-area=Careers],[data-area=Marketplace],[data-area=Industry],[data-area=Academy]) .hub-tabs>button{flex:none}
 html body #editor .notice-center>button[data-action=dmList]{background:#e1f4eb!important;color:#08513e!important;max-width:calc(100% - 32px);white-space:normal}
+
+#view .entry[data-kind=Academy] .role-banner{background-image:linear-gradient(110deg,#112846fa,#06274688),url(engineering.webp)}
+#view .entry[data-kind=Service] .role-banner{background-image:linear-gradient(110deg,#153435fa,#132c3377),url(chip.webp)}
+.hub-reader{overflow-wrap:anywhere}
+.hub-reader p{white-space:pre-line}
+.hub-buttons{display:flex;flex-wrap:wrap;gap:10px;margin-block:18px}
+html body :is(#view[data-area=Marketplace],#view[data-area=Industry],#view[data-area=Academy],.hub-reader) :is(footer,.hub-buttons)>button:is([data-action=rfq],[data-action=bid],[data-action=respond],[data-action=thread]){
+ order:-1;flex:1 0 100%;border-radius:14px;background:#065b4c;color:white;min-height:44px;justify-content:center}
+html body #view[data-area=Academy] .entry footer>button[data-action=respond]{background:#edf6f2;color:#065b4c}
+html body #view .sage-pulse .watch-row{display:flex;align-items:center;justify-content:space-between;width:100%;gap:8px}
+html body #view .sage-pulse .watch-row button.sound-switch{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;margin:0;padding:0;border:0;background:none;color:#175b4d}
+html body #view .library .shelf article.directory-card{display:flex;flex-direction:column;align-items:stretch;padding:14px!important;gap:12px;border-radius:20px;border:1px solid #dce9e4;background:white;min-width:0}
+html body #view .directory-card a.role-banner{color:white;text-decoration:none;align-items:start;justify-content:center;white-space:normal;width:100%;height:auto;position:relative}
+html body #view .directory-card a.role-banner :is(h3,small){color:white;margin:0;background:none;padding:0}
+html body #view .directory-card a.role-banner h3{font-size:22px;line-height:1.18}
+#view .directory-card p{margin:0;font:15px/1.5 system-ui}
+#view .directory-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;justify-content:space-between;margin-top:auto}
+#view .directory-actions>a{padding:12px 16px;background:#065b4c;color:white;border-radius:14px;text-decoration:none}
+#view .directory-actions form{min-width:0;max-width:100%;flex-wrap:wrap}
+html body #view .sage-pulse .watch-row a.sp-out{margin-block:0}

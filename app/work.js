@@ -394,10 +394,14 @@ function resourceShelf(){
  const items=home?homePicks(resources,me.profile,center.library):resources.filter(([key,area,...text])=>(saved?center.library?.[key]:area===section)&&text.join(' ').toLowerCase().includes(query));
  if(!items.length||home&&query)return '';
  return '<section class="library"><div class="row"><h3>'+(saved?'Saved resources':home?'Picked for you':({Academy:'Digital design practice',Careers:'Employer directories',Industry:'Industry references'}[section]||'Editor’s picks'))+'</h3>'+
- (home?'<small>Based on your goal and skills</small>':'<small>External resources</small>')+'</div><div class="shelf resources-'+section+'">'+items.slice(0,home?2:items.length).map(([key,area,topic,title,source,note,url])=>{
+ (home?'<small>Based on your goal and skills</small>':'<small>External resources</small>')+'</div><div class="shelf resources-'+section+'">'+items.slice(0,home?2:items.length).map(([key,area,topic,title,source,note,url],position)=>{
    const status=center.library?.[key];
    const focus={arm:'CPU design & verification',synopsys:'EDA & semiconductor IP'};
    const sequence=section==='Academy'?'<span class="lesson-index">'+({nand:'01',hdl:'02',cocotb:'03',openroad:'04'}[key]||'')+'</span>':'';
+   if(['Academy','Careers','Industry','Marketplace'].includes(section)){
+    const tag=section==='Careers'?focus[key]||topic:topic
+    return `<article class="resource-line directory-card"><a class="role-banner role-${position%4}" href="${esc(url)}" target="_blank" rel="noopener noreferrer"><small>${esc(tag)}</small><h3>${esc(title)}</h3></a><p>${esc(note)}</p><div class="directory-actions">${external(url,esc(source))}${(status?'<form class="progress" data-action="library" data-id="'+key+'"><select name="status" aria-label="Progress for '+title+'">'+['Saved','In progress','Done','Remove'].map(s=>'<option '+(s===status?'selected':'')+'>'+s+'</option>').join('')+'</select><button>Update</button></form>':btn('bookmark','Save resource +',key))}</div></article>`
+   }
    return '<article class="resource-line">'+sequence+'<small>'+(home?area+' · ':'')+(section==='Careers'?focus[key]||topic:topic)+'</small><h3>'+title+'</h3><details><summary>Overview</summary><p>'+note+'</p></details>'+external(url,source)+
    (status?'<form class="progress" data-action="library" data-id="'+key+'"><select name="status" aria-label="Progress for '+title+'">'+['Saved','In progress','Done','Remove'].map(s=>'<option '+(s===status?'selected':'')+'>'+s+'</option>').join('')+'</select><button>Update</button></form>':btn('bookmark','Save resource +',key))+'</article>';
  }).join('')+'</div></section>';
@@ -1556,7 +1560,9 @@ function card(r){
  const linkLabel={Academy:'Start learning',Careers:'Apply externally',Industry:'Visit supplier',Portfolio:'Explore project'}[r.kind]||'View details';
  return `<article class="entry" data-posted="${esc(r.created_at||'')}" data-kind="${esc(r.kind)}"><div class="by">${face(r.profiles)}<div>${r.companies?btn('companyPosts',r.companies.name,r.company)+(r.companies.reviewed_at?'<small>Company page reviewed</small>':''):btn('person',r.profiles.name,r.owner)}${r.kind==='Post'&&r.profiles.headline?'<span class="by-role">'+esc(r.profiles.headline)+'</span>':''}<time>${r.created_at?esc(stamp(r.created_at)):''}</time></div>${own?'':follow({...r.profiles,id:r.owner})}</div>
  ${r.reason?'<span class="match-reason">'+esc(r.reason)+'</span>':''}
- ${r.kind==='Careers'?'<button type="button" data-action="jobDetail" data-id="'+esc(r.id)+'" class="role-banner role-'+Array.from(String(r.id)).reduce((a,c)=>a+c.charCodeAt(0),0)%4+'"><small>'+(r.closed?'Closed':'Job opening')+'</small><h3>'+esc(r.title)+'</h3></button>':`<small class="${r.kind==='Post' &&!r.closed?'post-kind':''}">${esc(label)} ${r.closed?' · Closed':''}</small><h3>${esc(r.title)}</h3>`}${hubDetails(r)}
+ ${['Marketplace','Academy','Industry'].includes(section)&&['Industry','Request','IP','Service','Academy'].includes(r.kind)?
+ `<button type="button" data-action="hubDetail" data-id="${esc(r.id)}" class="role-banner role-${({Request:0,IP:1,Service:3,Academy:1,Industry:2})[r.kind]}"><small>${esc(({IP:'Design IP',Service:'Engineering service'})[r.kind]||label)}${r.closed?' · Closed':''}</small><h3>${esc(r.title)}</h3></button>`:
+ r.kind==='Careers'?'<button type="button" data-action="jobDetail" data-id="'+esc(r.id)+'" class="role-banner role-'+Array.from(String(r.id)).reduce((a,c)=>a+c.charCodeAt(0),0)%4+'"><small>'+(r.closed?'Closed':'Job opening')+'</small><h3>'+esc(r.title)+'</h3></button>':`<small class="${r.kind==='Post' &&!r.closed?'post-kind':''}">${esc(label)} ${r.closed?' · Closed':''}</small><h3>${esc(r.title)}</h3>`}${hubDetails(r)}
  ${entryText(r.details)}${listingTerms(r)}${attachments(r)}${external(r.link,linkLabel)}${courseButton(r)}${circuitKey(r)}${reviewLink(r)}
  <footer>${reactions(r)}
  ${r.kind==='Post'?postAction('comments','Comment · '+(r.discussion?.[0]?.count||0),r.id,'Comment'):btn('comments','Comments · '+(r.discussion?.[0]?.count||0),r.id)}
@@ -2093,6 +2099,13 @@ async function act(action,id,data){
  case 'bid':return openEditor('<small>Marketplace / Private</small><h2>Submit a proposal</h2>'+listingTerms(feedRows.find(r=>r.id===id))+'<p>Quote the total price and delivery time. Agree on contracts and payments separately.</p>'+
   form('reply','<div class="quote"><label>Currency'+choice('currency','Currency',units,feedRows.find(r=>r.id===id)?.price_unit)+'</label><label>Price<input name="amount" type="number" step="0.01" min="0.01" max="999999999.99" required></label><label>Days<input name="days" type="number" min="1" max="1095" required></label></div>'+
    field('plan','Milestones · one per line, up to six',730,3,'','area')+field('message','Approach and acceptance criteria',1200,10,'','area'),'Send proposal',id));
+ case 'hubDetail':{
+  const item=feedRows.find(row=>row.id===id);
+  if(!item)return;
+  const link={Industry:'Visit supplier',Academy:'Start learning'}[item.kind]||'View details';
+  return openEditor(`<div class="hub-reader"><small>${esc(item.companies?.name||item.profiles?.name||item.kind)}</small><h2>${esc(item.title)}</h2>${hubDetails(item)}<p>${esc(item.details||'')}</p>${listingTerms(item)}${attachments(item)}
+  <div class="hub-buttons">${item.closed?'<small>Closed</small>':external(item.link,link)+courseButton(item)+(item.owner===me.uid?'':listingActions(item,false))}</div></div>`);
+ }
  case 'jobDetail':{
   const job=feedRows.find(r=>r.id===id&&r.kind==='Careers')
   if(!job)return

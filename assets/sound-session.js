@@ -10,7 +10,8 @@
  function paint(){
   if(!player)return
   const b=player.toggle
-  b.textContent=enabled?'Sound on':'Sound off'
+  b.setAttribute('aria-label','Video sound')
+  b.innerHTML='<svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h4l5-4v14l-5-4H3z"/><path d="'+(enabled?'M16 8q4 4 0 8M19 5q7 7 0 14':'M16 10l5 5m0-5-5 5')+'"/></svg>'
   b.setAttribute('aria-pressed',String(enabled))
   b.title='Sound for this and upcoming videos'
  }
@@ -38,7 +39,11 @@
   if(!yt&&node.tagName!=='VIDEO')return ()=>{}
   const toggle=document.createElement('button')
   toggle.className='sound-switch';toggle.type='button'
-  screen.after(toggle)
+  const link=screen.parentElement.querySelector('.sp-out')
+  if(link){
+   const row=document.createElement('div')
+   row.className='watch-row';link.before(row);row.append(link,toggle)
+  }else screen.after(toggle)
   player={node,toggle};paint()
   const origin='https://www.youtube-nocookie.com'
   const send=data=>node.contentWindow?.postMessage(JSON.stringify(data),origin)
@@ -65,7 +70,7 @@
    if(yt){command(enabled?'unMute':'mute');command('playVideo')}
    else{setNative(node,enabled);if(node.paused)start(node)}
   }
-  return ()=>{window.removeEventListener('message',listen);toggle.remove();if(player?.node===node)player=null}
+  return ()=>{window.removeEventListener('message',listen);toggle.remove();if(link?.parentElement?.classList.contains("watch-row"))link.parentElement.replaceWith(link);if(player?.node===node)player=null}
  }
  document.addEventListener('visibilitychange',()=>{
   if(document.hidden)away=Date.now()

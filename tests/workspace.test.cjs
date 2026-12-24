@@ -70,7 +70,11 @@ test('external library, saved progress and safe activity preview',async()=>{
   api=async a=>a==='updates'?info:{rows:[],counts:info};
   for(const [area,n] of [['Academy',4],['Careers',2],['Industry',3],['Saved',1]]){
     await act('tab',area);
-    assert.equal((view.innerHTML.match(/rel="noopener noreferrer"/g)||[]).length,n);
+    // Each directory card links from both the banner and source. Saved uses one link.
+    const resources = [...view.innerHTML.matchAll(/<a [^>]*href="(https:[^"]+)"[^>]*>/g)];
+    assert.equal(new Set(resources.map(m=>m[1])).size,n);
+    assert.equal(resources.length,area==='Saved'?n:2*n);
+    for(const [anchor] of resources)assert.match(anchor,/rel="noopener noreferrer"/);
     assert.doesNotMatch(view.innerHTML,/No resources yet|No open roles|No suppliers listed/);
   }
   assert.match(view.innerHTML,/selected>Done/);
