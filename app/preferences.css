@@ -358,3 +358,25 @@ html.sage-dark body:has(main>nav:not(:empty)) #editor #mail-check .otp-slots>.he
 }
 html.sage-dark #editor #mail-check .otp-slots>.here:empty::after{border-color:var(--mint)}
 html.sage-dark body #view[data-area=Home] .member-tools>summary{color:var(--mint)!important}
+
+/* In the tour, Inbox and Explore stay on the phone dock. In the member
+   workspace those same controls sit on the dark header. */
+@media(max-width:700px){
+ html.entry-light body:has(.practice):has(#view) main>nav[aria-label]:not(:empty)>button:is([data-id=Inbox],[data-id=More]){
+  background:transparent!important;color:#465952!important
+ }
+ html.entry-light body:has(.practice):has(#view) main>nav[aria-label]:not(:empty)>button[aria-current=page]{
+  color:#075641!important;box-shadow:inset 0 -2px currentColor!important
+ }
+ html.sage-dark body:has(#view) main>nav[aria-label]:not(:empty)>button.quick-add svg{
+  color:#0b3324!important;background:var(--mint)!important
+ }
+}
+@media(max-width:700px){
+ html.sage-dark body:has(.practice):has(#view) main>nav[aria-label]>button.all-menu{
+  background:transparent!important
+ }
+}
+html.sage-dark body #view[data-area=Inbox] .conversation .excerpt{
+ color:var(--secondary)!important;background:var(--raised)!important
+}

@@ -112,7 +112,9 @@ async function run(browser,width,height,theme) {
   // the two-tone profile cover needs a visual check, not a flat CSS sample.
   for(const issue of result.issues){
    if(issue.includes('label.pref-option>input'))continue;
-   if(theme==='light'&&/\.artboard>|button\.feed-profile@tab>|@(tab|menu)>span\.(full-label|phone-only)/.test(issue))continue;
+   if(theme==='light'&&/\.artboard>|button\.feed-profile@tab>/.test(issue))continue;
+   const phoneTour=mobile&&name.startsWith('tour');
+   if(theme==='light'&&!phoneTour&&/@(tab|menu)>span\.(full-label|phone-only)/.test(issue))continue;
    fail(issue);
   }
   if(result.overflow)fail('overflow');
@@ -241,6 +243,9 @@ async function run(browser,width,height,theme) {
    if(path==='app/index.html')await workspace();
    if(path==='tour/index.html'){
     await page.waitForSelector('nav button');
+    await page.locator('nav [data-id=Inbox]').first().click();
+    await page.waitForSelector('#view[data-area=Inbox]');
+    await scan('tour-inbox');
     for(const action of ['tourMap','tourCompare']){
      await page.evaluate(a=>act(a),action);
      await scan(action);
