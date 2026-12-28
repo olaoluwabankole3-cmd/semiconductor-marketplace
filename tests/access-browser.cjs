@@ -45,6 +45,11 @@ const origin='https://access.invalid';
    await click('.entry-theme');await page.reload();await check('light login');
    assert.equal(await page.getAttribute('.entry-theme','aria-label'),'Use dark theme');
    await click('.entry-theme');assert.equal(await page.getAttribute('.entry-theme','aria-label'),'Use light theme');
+   for(const selector of ['[name=email]','#access-password']){
+    const input=page.locator(selector);
+    await input.focus();
+    assert.equal(await input.evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(12, 20, 17)','Focused fields must retain the dark theme');
+   }
    await click('.reveal-password');assert.equal(await page.getAttribute('[name=password]','type'),'text');
    await page.fill('[name=email]','qa@example.invalid');await page.fill('[name=password]','sample only password');
    await click('form .primary');await page.getByText('Check your details.').waitFor();

@@ -4,7 +4,7 @@ window.sagePreferences=(()=>{
  const key='sage:appearance:v1',root=document.documentElement;
  const system=matchMedia('(prefers-color-scheme: dark)');
  const themes=['light','dark','system'];
- let mode='system',reduced=false;
+ let mode='system',reduced=false,paint;
  function load(){
   try{
    const saved=JSON.parse(localStorage.getItem(key)||'{}');
@@ -14,6 +14,14 @@ window.sagePreferences=(()=>{
  }
  function sync(){
   const dark=mode==='dark'||(mode==='system'&&system.matches);
+  // A panel repaints immediately. Its buttons must not fade from the previous palette.
+  if(document.body&&root.classList.contains('sage-dark')!==dark){
+   root.classList.add('sage-repainting');
+   cancelAnimationFrame(paint);
+   paint=requestAnimationFrame(()=>{
+    paint=requestAnimationFrame(()=>root.classList.remove('sage-repainting'));
+   });
+  }
   root.classList.toggle('entry-light',!dark);
   root.classList.toggle('sage-dark',dark);
   root.classList.toggle('sage-still',reduced);

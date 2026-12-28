@@ -1,4 +1,5 @@
 /* Device preferences in the member workspace. */
+html.sage-repainting body :is(button,summary,a,input,select,textarea,[role=button]){transition:none!important}
 html.sage-still body *,html.sage-still body *::before,html.sage-still body *::after{
  animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:0s!important;scroll-behavior:auto!important
 }
@@ -95,7 +96,8 @@ html.entry-light #view .entry-wait{color:#325346}
 @media(prefers-reduced-motion:reduce){#pref-motion::before{transition:none}}
 
 /* Workspace surfaces. Preserve the original media, illustration and cover art. */
-html.sage-dark:has(nav:not(:empty)),html.sage-dark body:has(main>nav:not(:empty)){
+html.sage-dark:has(nav:not(:empty),.member-privacy),html.sage-dark body:has(main>nav:not(:empty)),
+html.sage-dark body.member-privacy{
  --night:#0a1310;--panel:#12211d;--raised:#1b3029;--text:#eff7f2;--secondary:#b1c7bd;
  --rim:#30453d;--mint:#aaf1bf;--active:#22503f;
  --ui-paper:var(--night);--ui-ink:var(--text);--ui-line:var(--rim);--ui-mint:var(--raised);
@@ -133,7 +135,7 @@ html.sage-dark body:has(main>nav:not(:empty)) :is(#view:not([data-area=Settings]
  a:not(.role-banner,.artboard,.primary),button:not(.primary,.role-banner,.artboard,.sound-switch,.ed-play)
 ){color:var(--mint)!important;background-color:transparent!important;border-color:var(--rim)!important}
 html.sage-dark body:has(main>nav:not(:empty)) :is(#view:not([data-area=Settings]),dialog) :is(
- .listing-terms,.chips span,.compose,.return-strip,.latest-reply,.avatar,.chip,.tag,.bubble,.message-body,.proposal,.private-note,.notice,.prompt,.pill,.section-actions button:not(.primary),.byline,.member-actions,.topic-list,.hub-card,
+ .listing-terms,.chips span,.compose,.return-strip,.latest-reply,.avatar:not(:where(.dm-row *,.dm-head *,.notice-face *)),.chip,.tag,.message-body,.proposal,.private-note,.notice,.prompt,.pill,.section-actions button:not(.primary),.byline,.member-actions,.topic-list,.hub-card,
  button:not(.primary,.role-banner,.artboard):hover,button[data-action=follow],button.dm-button,.all-sections button,input:not([type=checkbox],[type=radio]),textarea,select,pre,code
 ){background-color:var(--raised)!important;color:var(--text)!important;border-color:var(--rim)!important}
 html.sage-dark body:has(main>nav:not(:empty)) :is(#view:not([data-area=Settings]),dialog) :is(
@@ -170,3 +172,151 @@ html.sage-dark body:has(main>nav:not(:empty)) #view .sage-pulse .sp-platform{
 }
 html.sage-dark body:has(main>nav:not(:empty)) #view .sage-pulse .sp-screen button span{color:#12382b!important}
 html.sage-dark body:has(main>nav:not(:empty)) #view .sage-pulse .sound-switch{background-color:var(--raised)!important;color:var(--text)!important}
+
+/* Messaging lives in both the inbox and a top-layer dialog. Keep their
+   surfaces independent of the open section, including the empty state. */
+html.sage-dark body:has(main>nav:not(:empty)) {
+ --chat-in:#1c322b;
+ --chat-out:#16513f;
+ --chat-quiet:#c4dbd0;
+ --chat-dots:rgba(151,203,174,.105);
+ --field-edge:#658879;
+ --danger:#ffb6ac;
+ accent-color:var(--mint);
+}
+html.sage-dark body:has(main>nav:not(:empty)) #view[data-area] .grid>article:not(.entry,.conversation,.project-tile),
+html.sage-dark body:has(main>nav:not(:empty)) #editor :is(article:not(.dm-row,.bid-option),.chat-rail,.notice-center,.notice-center .feedtools,.dm-nav,form[data-action=dmSend]){
+ background:var(--panel)!important;color:var(--text)!important;border-color:var(--rim)!important
+}
+html.sage-dark body:has(main>nav:not(:empty)) #editor .messages{
+ background:radial-gradient(var(--chat-dots) .8px,transparent 1px) 0 0/19px 19px,var(--night)!important;
+ scrollbar-color:var(--field-edge) var(--night)
+}
+html.sage-dark body:has(main>nav:not(:empty)) #editor .messages:not(.direct-log){
+ padding:14px;border-radius:14px
+}
+html.sage-dark body:has(main>nav:not(:empty)) #editor .messages .bubble{
+ background:var(--chat-in)!important;color:var(--text)!important;box-shadow:0 1px 4px #0002
+}
+html.sage-dark body:has(main>nav:not(:empty)) #editor .messages .bubble.mine{background:var(--chat-out)!important}
+html.sage-dark body:has(main>nav:not(:empty)) dialog #editor .messages .bubble time{color:var(--chat-quiet)!important}
+html.sage-dark body:has(main>nav:not(:empty)) #editor .messages.direct-log .chat-day{
+ background:var(--raised)!important;color:var(--chat-quiet)!important;border:1px solid var(--rim)
+}
+html.sage-dark body:has(main>nav:not(:empty)) #editor form[data-action=dmSend]{
+ border-top:1px solid var(--rim);border-radius:0!important
+}
+html.sage-dark body:has(main>nav:not(:empty)) #editor form[data-action=dmSend] button.primary::after{
+ background:currentColor
+}
+html.sage-dark body:has(main>nav:not(:empty)) #editor .dm-head details.dm-menu>div{
+ background:var(--raised)!important;border:1px solid var(--field-edge);box-shadow:0 12px 30px #0007;overflow:hidden
+}
+html.sage-dark body:has(main>nav:not(:empty)) #editor .dm-head details.dm-menu>div button{
+ color:var(--text)!important;width:100%;text-align:left
+}
+html.sage-dark body:has(main>nav:not(:empty)) #editor .dm-head details.dm-menu>div button[data-action=dmBlock]{color:var(--danger)!important}
+html.sage-dark body:has(main>nav:not(:empty)) #editor .dm-head details.dm-menu>div button:is(:hover,:focus-visible){
+ background:var(--active)!important
+}
+html.sage-dark body:has(main>nav:not(:empty)) dialog:has(.direct-log) #dismiss::before{border-color:var(--mint)}
+html.sage-dark body:has(main>nav:not(:empty)) dialog:has(.direct-log) :is([role=alert],.confirmation):not(:empty){
+ background:var(--raised)!important;box-shadow:0 2px 12px #0005
+}
+html.sage-dark body:has(main>nav:not(:empty)) :is(#view,#editor) :is(.dm-row button[data-action=dm],button.chat-person,.notice-row) {
+ color:var(--text)!important
+}
+html.sage-dark body:has(main>nav:not(:empty)) :is(#view,#editor) :is(.dm-row .dm-text,.notice-body>span,#dm-connection){
+ color:var(--secondary)!important
+}
+html.sage-dark body:has(main>nav:not(:empty)) :is(#view,#editor) .dm-row.unread .dm-text{color:var(--text)!important}
+html.sage-dark body:has(main>nav:not(:empty)) :is(#view,#editor) :is(.dm-row .msg-meta i,.notice-row .new-dot){
+ background:var(--mint)
+}
+html.sage-dark body:has(main>nav:not(:empty)) :is(#view,#editor) :is(.dm-row.unread button,.notice-row.fresh,.conversation.unread:not(.dm-row)){
+ background:var(--raised)!important;box-shadow:inset 3px 0 var(--mint)!important
+}
+html.sage-dark body:has(main>nav:not(:empty)) :is(#view,#editor) :is(.dm-row button[aria-current=true],.dm-row button:hover,.notice-row:hover){
+ background:var(--active)!important
+}
+html.sage-dark body:has(main>nav:not(:empty)) #editor .chat-rail .dm-row button[aria-current=true]{box-shadow:inset 3px 0 var(--mint)}
+html.sage-dark body:has(main>nav:not(:empty)) #editor .notice-center .feedtools button:is(.selected,.active,[aria-pressed=true]){
+ background:var(--active)!important;color:var(--mint)!important;box-shadow:inset 0 -2px var(--mint)!important
+}
+html.sage-dark body:has(main>nav:not(:empty)) :is(#view,#editor) :is(button[data-action=thread],button.intro-topic,#dm-jump button,.notice-center>button[data-action=dmList]){
+ background:var(--active)!important;color:var(--mint)!important
+}
+
+/* Secondary surfaces can be opened from the feed, search, or a dialog. */
+html.sage-dark body:has(main>nav:not(:empty)) :is(#view,#editor) :is(
+ .terms,.project-state,.bid-option,form[data-action=milestone],.compare-head,.hub-status,.supplier-sheet,.supplier-scroll>div,
+ .study-bar,.original,.reply-to,.guide,.resources,.ed-card summary,.ed-card details[open],#ed-office,#ed-message,
+ .activity-item.unread,.team-plan .plan-offer,.team-plan dl div,.organization .org-status,.peer-skill,
+ .silicon .correct,.dna-key,.dna-control,.dna-table .active,.dna-unused,.circuit-shelf article,
+ .wire .story,.project-tile>img,.post-art img,#proof img,.starter
+){
+ background:var(--raised)!important;border-color:var(--rim)!important;color:var(--text)!important
+}
+html.sage-dark body:has(main>nav:not(:empty)) :is(#view,#editor) progress{accent-color:var(--mint)}
+html.sage-dark body:has(main>nav:not(:empty)) :is(#view,#editor) .milestone::before{background:var(--mint)}
+html.sage-dark body:has(main>nav:not(:empty)) :is(#view,#editor) :is(.reacted,.silicon .logic-pins button.on,.dna-control button[aria-pressed=true]){
+ background:var(--active)!important;color:var(--mint)!important
+}
+html.sage-dark body:has(main>nav:not(:empty)) :is(#view,#editor) :is(input:not([type=radio],[type=checkbox]),textarea,select){
+ border-color:var(--field-edge)!important;caret-color:var(--mint)
+}
+html.sage-dark body:has(main>nav:not(:empty)) :is(#view,#editor) :is(input:not([type=radio],[type=checkbox]),textarea,select):focus{
+ background:var(--raised)!important;border-color:var(--mint)!important
+}
+html.sage-dark body:has(main>nav:not(:empty)) :is(#view:not([data-area=Settings]),dialog,nav,#account) :is(button,a,summary,input,textarea,select):focus-visible{
+ outline:2px solid var(--mint)!important;outline-offset:-3px
+}
+html.sage-dark body:has(main>nav:not(:empty)) :is(#view,dialog) :is(button.primary,button.selected,button[aria-pressed=true]):focus-visible{
+ outline:2px solid var(--night)!important;box-shadow:0 0 0 2px var(--mint)!important
+}
+html.sage-dark body:has(main>nav:not(:empty)) :is(#view,#editor) input::file-selector-button{
+ color:var(--mint);background:var(--active);border:1px solid var(--field-edge);border-radius:8px;padding:6px 10px
+}
+html.sage-dark body:has(main>nav:not(:empty)) :is(#view,#editor) :is(.dm-row,.dm-head,.notice-face,.pref-member) span.avatar{
+ color:var(--mint)!important;background:var(--active)!important
+}
+html.sage-dark body:has(main>nav:not(:empty)) #editor .member-panel svg{color:currentColor}
+
+/* These steps appear before the workspace navigation is mounted. */
+html.sage-dark body:has(#view>.access-screen:not([data-screen])){
+ color-scheme:dark;--surface:#0a1310;--ui-ink:#eff7f2;--pine:#eff7f2;
+ --muted:#b1c7bd;--rim:#658879;background:var(--surface);color:var(--ui-ink)
+}
+html.sage-dark #view>.access-screen:not([data-screen]){
+ --soft:#1b3029;--edge:#425e53;--ink:#eff7f2;--sage:#aaf1bf;--pine:var(--ink);
+ --muted:#b1c7bd;--rule:var(--edge);accent-color:var(--sage);color:var(--ink)
+}
+html.sage-dark #view>.access-screen:not([data-screen]) :is(h1,h2,label,legend){color:var(--ink)}
+html.sage-dark #view>.access-screen:not([data-screen]) :is(.access-intro,.journey-preview>span,.journey-goals b,.journey-step,small){
+ color:var(--muted)
+}
+html.sage-dark #view>.access-screen:not([data-screen]) :is(input:not([type=checkbox],[type=radio]),select,textarea,#recovery,#access-note:not(:empty),button[data-action=copyCode]){
+ background:var(--soft);color:var(--ink);border-color:var(--rim)
+}
+html.sage-dark #view>.access-screen:not([data-screen]) :is(input,textarea)::placeholder{color:var(--muted)}
+html.sage-dark #view>.access-screen:not([data-screen]) :is(button.primary,.journey-goals [aria-pressed=true] b){
+ background:var(--sage);border-color:var(--sage);color:#0b3324
+}
+html.sage-dark #view>.access-screen.joining .journey-roles input[type=radio]{background:var(--surface);border-color:var(--muted)}
+html.sage-dark #view>.access-screen.joining .journey-roles input[type=radio]:checked{border-color:var(--sage)}
+html.sage-dark #view>.access-screen:not([data-screen]) :focus-visible{outline:2px solid var(--sage);outline-offset:2px}
+
+html.sage-dark body.member-privacy :is(header,main article.panel){
+ background:var(--panel);border-color:var(--rim);color:var(--text)
+}
+html.sage-dark body.member-privacy main :is(h1,h3,p){color:var(--text)}
+html.sage-dark body.member-privacy main small{color:var(--secondary)}
+html.sage-dark body.member-privacy :is(header,main) a{color:var(--mint)}
+html.sage-dark body.member-privacy header img{filter:none}
+html.sage-dark #view>.access-screen[data-screen] #mail-check #delivery:not(:empty){
+ background:var(--card);color:var(--ink);border-color:var(--accent)
+}
+html.sage-dark #view>.access-screen[data-screen] #mail-check #delivery.mail-error:not(:empty){
+ background:#381f19;color:#ffdfd2;border-color:#b9634a
+}
+html.sage-dark body.member-privacy main a.primary{background:var(--mint);color:#0b3324}

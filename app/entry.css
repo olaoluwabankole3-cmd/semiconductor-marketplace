@@ -103,7 +103,7 @@ html body:has(#view .access-screen[data-screen])>main #view{max-width:492px;widt
  min-height:54px;padding-inline:16px;font-size:16px;box-shadow:none;caret-color:var(--accent)
 }
 #view>.access-screen[data-screen] form :is(input:not([type=checkbox],[name=emailCode]),select):focus{
- border-color:var(--accent);outline:0!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 19%,transparent)
+ background:var(--field);border-color:var(--accent);outline:0!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 19%,transparent)
 }
 #view>.access-screen[data-screen] input::placeholder{font-size:15px;color:var(--ghost);opacity:1}
 #view>.access-screen[data-screen] form .password-entry input[name=password]{padding-right:52px}
@@ -229,3 +229,8 @@ html body:has(#view .access-screen[data-screen])>main #view{max-width:492px;widt
  #view>.access-screen[data-screen=login] .google-access .consent{font-size:13px;line-height:1.45}
  #view>.access-screen[data-screen=login] .google-access p{margin:10px 0}
 }
+
+#view>.access-screen[data-screen] #mail-check .otp-slots span.here{border-color:var(--accent)}
+#view>.access-screen[data-screen] #mail-check .otp-slots span.here:empty::after{border-color:var(--accent)}
+#view>.access-screen.code-step[data-screen] #mail-check::after,
+#view>.access-screen[data-screen] #mail-check .signup-account-help p{color:var(--sub)}
