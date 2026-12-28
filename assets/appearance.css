@@ -1,0 +1,109 @@
+/* Non-workspace pages share the preference saved in Settings. Keep photography,
+   diagrams and the navigation masthead independent of the reading surface. */
+html.sage-dark{
+ color-scheme:dark;
+ --page:#0a1310;--card:#12211d;--inset:#1b3029;--edge:#30453d;--field:#658879;
+ --copy:#eff7f2;--quiet:#b1c7bd;--accent-text:#aaf1bf;--chosen:#22503f;
+ background:var(--page);color:var(--copy);accent-color:var(--accent-text)
+}
+html.entry-light{color-scheme:light}
+html.sage-still{scroll-behavior:auto}
+html.sage-still body *,html.sage-still body *::before,html.sage-still body *::after{
+ transition-duration:0s!important;animation-duration:.001ms!important;animation-iteration-count:1!important
+}
+html.sage-repainting body :is(button,summary,a,input,select,textarea){transition:none!important}
+html.sage-dark :is(a,summary,button,input,select,textarea):focus-visible{outline:2px solid var(--accent-text);outline-offset:2px}
+html.sage-dark :is(input,textarea)::placeholder{color:var(--quiet);opacity:1}
+
+/* Public pages */
+.public-site .home-exchange{background-color:#edf0e8}
+html.sage-dark .public-site :is(.light,.section-dark,.home-roles,.journey-card,.identity-visual,.product-index-grid a,.trust-grid article,.join-grid article,.district-panel,.public-nav,.public-footer,#navlinks.open){
+ background:var(--card);color:var(--copy);border-color:var(--edge)
+}
+html.sage-dark .public-site :is(.light,.section-dark,.home-exchange){
+ --muted:var(--quiet);--lime:var(--accent-text);--signal:var(--accent-text)
+}
+html.sage-dark .public-site :is(.light,.pillar-index,.product-story,.districts){background:var(--page)}
+html.sage-dark .public-site .home-exchange{
+ background:linear-gradient(#071214,transparent 44px),var(--page);color:var(--copy)
+}
+html.sage-dark .public-site :is(.light p,.home-section-heading>p,.home-role-copy p,.story-audience,.story-features p,.identity-top){color:var(--quiet)}
+html.sage-dark .public-site :is(.light .kicker,.light .text-link,.light em,.product-name,.home-section-heading h2 em,.home-role-copy a,.faq-list summary span){color:var(--accent-text)}
+html.sage-dark .public-site :is(.journey-content li,.journey-tabs button,.home-role-tabs button,.district-tabs button){
+ background:var(--inset);color:var(--copy);border-color:var(--edge)
+}
+html.sage-dark .public-site .journey-content li::before{color:var(--quiet)}
+html.sage-dark .public-site :is(.journey-tabs,.home-role-tabs,.district-tabs) button:is([aria-pressed=true],[aria-selected=true],:hover){
+ background:var(--chosen);color:var(--accent-text);box-shadow:inset 0 -3px var(--accent-text)
+}
+html.sage-dark .public-site :is(.faq-list details,.story-features article,.vision-values li,.journey-card,.story-audience){border-color:var(--edge)}
+html.entry-light .public-site :is(.pillar-index,.product-story,.districts,.trust,.join){
+ background:#f4f7f2;color:#183529;--muted:#475e50;--lime:#385d43;--signal:#385d43
+}
+html.entry-light .public-site :is(.product-index-grid a,.trust-grid article,.join-grid article,.district-panel,.district-tabs button){
+ background:white;color:#183529;border-color:#b9cbbb
+}
+html.entry-light .public-site :is(.district-tabs button[aria-pressed=true],.product-index-grid a:hover){background:#e2eee3;border-color:#53785e}
+html.entry-light .public-site :is(.story-lead,.story-audience,.story-features p,.product-name,.trust-grid p,.join-grid article p,.district-panel p,.district-features span,.join-tags span){color:#425c4b}
+html.entry-light .public-site :is(.trust,.join,.districts,.pillar-index,.product-copy) :is(.text-link,.kicker,em){color:#335d43}
+
+/* Early access and founder console */
+html.sage-dark .intake-page{
+ --paper:var(--page);--surface:var(--page);--ink:var(--copy);--pine:var(--copy);--muted:var(--quiet);
+ --teal:var(--accent-text);--rule:var(--edge);--line:var(--edge);--rim:var(--field);
+ background:var(--page);color:var(--copy)
+}
+html.sage-dark .intake-page :is(.intake-header,.intake-aside,.intake-panel,.stats article,.table-scroll,#members,#members details,#ticket-list article,#network-totals,.access-screen,#ed-office,.ed-item,.ed-card){
+ background-color:var(--card);border-color:var(--edge);color:var(--copy)
+}
+html.sage-dark .intake-page :is(.fine,.intake-footer,td small,#members p,#member-list small,.access-intro,.access-links,.overline){color:var(--quiet)}
+html.sage-dark .intake-page :is(.founder-shell>a,.notice-page a:not(.primary),.intake-footer a,#members summary,.access-links a){color:var(--accent-text)}
+html.sage-dark .intake-page :is(#availability,#admin-status,#result,th,#ticket-list details,#study-totals div,#trial-counts div,#member-list span,.role-list a,#ed-message){
+ background:var(--inset);border-color:var(--edge);color:var(--copy)
+}
+html.sage-dark body.intake-page :is(input,select,textarea,button,#members button,#scenario input,#scenario select,.edition button){
+ background-color:var(--inset);border-color:var(--field);color:var(--copy)
+}
+html.sage-dark body.intake-page :is(button.primary,#members .primary,.role-list a[aria-current=true],.member-links a:first-child){
+ background:var(--accent-text);color:#0b3324;border-color:var(--accent-text)
+}
+html.sage-dark body.intake-page :is(button,.role-list a):hover{background:var(--chosen);color:var(--accent-text)}
+html.sage-dark .intake-page .edition{--ink:var(--copy);--rule:var(--edge)}
+html.sage-dark .intake-page :is(#members .revoke,#members #member-note.error,.error){color:#ffb6ac}
+
+/* Standalone Pulse, lab, overview and error pages. */
+html.sage-dark :is(.sp-preview,.logic-lab,.brief,.missing){background:var(--page);color:var(--copy)}
+html.sage-dark .sp-preview :is(.sage-pulse,.sp-story,.sp-stories,.sp-platform,.sp-card),
+html.sage-dark .logic-lab :is(.bench,.fail){background:var(--card);color:var(--copy);border-color:var(--edge)}
+html.sage-dark .sp-preview :is(.sp-head span,.sp-credit span,.sp-note,.sp-byline,.sp-story p,.sp-story small),
+html.sage-dark .logic-lab :is(small,legend,caption,.note,details p){color:var(--quiet)}
+html.sage-dark .sp-preview :is(.sp-out,em,.sp-byline button),
+html.sage-dark .logic-lab .pass td:last-child{color:var(--accent-text)}
+html.sage-dark .sp-preview .sp-tabs button:is([aria-pressed=true],:hover),
+html.sage-dark .logic-lab :is(:checked+span,.primary,button[aria-pressed=true]){
+ background:var(--chosen);color:var(--accent-text);border-color:var(--accent-text)
+}
+html.sage-dark .logic-lab :is(td,th,footer){border-color:var(--edge)}
+@media screen{
+ html.sage-dark .brief section:nth-child(even){background:var(--card);color:var(--copy)}
+ html.sage-dark .brief section:nth-child(even) :is(a,small){color:var(--accent-text)}
+ html.entry-light .brief :is(#opportunity,#model),html.entry-light .missing{background:#f5f7f2;color:#183529}
+ html.entry-light .brief :is(#opportunity,#model) :is(a,small,b),html.entry-light .missing :is(p,svg){color:#375c48}
+ html.entry-light .missing header{background:#202321}
+}
+html.sage-dark .public-site .product-story.light{
+ --art-ink:var(--copy);--art-muted:var(--quiet);--art-panel:var(--card);--art-fill:var(--chosen);
+ --art-line:var(--field);--art-signal:var(--accent-text);--art-glow:var(--accent-text);--art-bg:var(--inset)
+}
+html.entry-light .public-site .districts .city-map{--lime:#dcebbf;--signal:#dcebbf}
+html.entry-light .public-site .districts .city-wrap p.fine{color:#425c4b}
+html.sage-dark .intake-page .notice-page a.primary{background:var(--accent-text);color:#0b3324}
+html.sage-dark .intake-page #signin :is(h2,label){color:var(--copy)}
+html.sage-dark .intake-page .founder-shell :is(#beta-health,#beta-grid){
+ background:var(--card);color:var(--copy);border-color:var(--edge);--mist:var(--inset)
+}
+html.sage-dark .intake-page .edition .ed-by span,
+html.sage-dark .sp-preview :is(.sp-credit time,.sp-player-status){color:var(--quiet)}
+html.sage-dark .sp-preview .sage-pulse .sp-stories .sp-story{background:var(--card);border-color:var(--edge)!important}
+html.sage-dark .intake-page #ed-office #ed-message{background:var(--inset);color:var(--copy)}
+html.entry-light .intake-page :is(input,textarea)::placeholder{color:#52665c;opacity:1}

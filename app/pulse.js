@@ -27,7 +27,7 @@
   const yt=/^https:\/\/www\.youtube\.com\/watch\?v=([\w-]{11})$/.exec(url);
   if(yt)return 'https://www.youtube-nocookie.com/embed/'+yt[1]+'?autoplay=1&playsinline=1'+(automatic?'&mute=1':'');
   const sky=/^https:\/\/bsky\.app\/profile\/(did:plc:[a-z2-7]{24})\/post\/([a-z2-7]{13})$/.exec(url);
-  if(sky)return 'https://embed.bsky.app/embed/'+sky[1]+'/app.bsky.feed.post/'+sky[2]+'?colorMode=light&id=sage';
+  if(sky)return 'https://embed.bsky.app/embed/'+sky[1]+'/app.bsky.feed.post/'+sky[2]+'?colorMode='+(document.documentElement?.classList?.contains('sage-dark')?'dark':'light')+'&id=sage';
   const peer=/^https:\/\/(video\.blender\.org|peertube\.linuxrocks\.online)\/videos\/watch\/([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/.exec(url);
   if(peer)return 'https://'+peer[1]+'/videos/embed/'+peer[2]+'?p2p=0&autoplay=1'+(automatic?'&muted=1':'');
   return '';

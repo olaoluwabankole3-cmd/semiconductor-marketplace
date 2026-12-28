@@ -320,3 +320,41 @@ html.sage-dark #view>.access-screen[data-screen] #mail-check #delivery.mail-erro
  background:#381f19;color:#ffdfd2;border-color:#b9634a
 }
 html.sage-dark body.member-privacy main a.primary{background:var(--mint);color:#0b3324}
+
+/* Listing metadata is reused in the feed, detail sheets and lesson menus. */
+html.sage-dark body:has(main>nav:not(:empty)) :is(#view,#editor) :is(.listing-terms,.hub-spec) span,
+html.sage-dark body:has(main>nav:not(:empty)) #editor .current-step{
+ background:var(--active)!important;color:var(--mint)!important
+}
+html.sage-dark body:has(main>nav:not(:empty)) #view .grid>section.discover,
+html.sage-dark body:has(#view) .practice{
+ background:var(--panel);color:var(--text);border-color:var(--rim)
+}
+html.sage-dark body .practice :is(a,strong){color:var(--mint)}
+html.sage-dark body .practice span{color:var(--secondary)}
+html.entry-light body:has(main>nav:not(:empty)) :is(#view,#editor) :is(input,textarea)::placeholder{
+ color:#546a61;opacity:1
+}
+/* Stable fallback when a cover image or gradient has not painted. */
+html body #view .entry button.role-banner,html body #view .directory-card a.role-banner,
+html body #editor .profile-preview{background-color:#142c25}
+html.sage-dark body:has(main>nav:not(:empty)) #editor :is(.silicon thead,.dna-control output,.dna-stats){
+ background:var(--raised);color:var(--text)
+}
+html.sage-dark body:has(main>nav:not(:empty)) #editor .dna-control output{
+ background:var(--active);color:var(--mint)!important
+}
+html.sage-dark body:has(main>nav:not(:empty)) #view[data-area] :is(.sp-tabs,.discover,.discover h2,.discover h3){
+ color:var(--text)!important;background-color:var(--panel)!important
+}
+html.sage-dark body:has(main>nav:not(:empty)) #view[data-area] .sp-tabs button[aria-pressed=true]{
+ background:var(--active)!important;color:var(--mint)!important;box-shadow:inset 0 -2px var(--mint)!important
+}
+html.sage-dark body:has(main>nav:not(:empty)) #editor #mail-check .otp-slots>span{
+ background:var(--raised);color:var(--text)!important;border-color:var(--field-edge)!important
+}
+html.sage-dark body:has(main>nav:not(:empty)) #editor #mail-check .otp-slots>.here{
+ border-color:var(--mint)!important;box-shadow:0 0 0 2px var(--active)
+}
+html.sage-dark #editor #mail-check .otp-slots>.here:empty::after{border-color:var(--mint)}
+html.sage-dark body #view[data-area=Home] .member-tools>summary{color:var(--mint)!important}

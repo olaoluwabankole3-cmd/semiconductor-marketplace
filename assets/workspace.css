@@ -259,7 +259,8 @@ body main>nav:not(:empty)>button[data-id=Inbox] .phone-badge{display:none}
  body main>nav:not(:empty)>button:is([data-id=Inbox],[data-id=More]) span:not(.phone-badge){display:none}
  body main>nav:not(:empty)>button:is([data-id=Inbox],[data-id=More]).active{color:var(--leaf);box-shadow:none}
  main:has(>nav:not(:empty)) #view{padding:8px 0 20px}
- main:has(>nav:not(:empty)) #view[data-area]:not([data-area=Home]):has(.section-head){padding:14px;margin:0;border:0;border-radius:0}
+ /* Give each section its own formatting context when WebKit swaps out the full-width feed. */
+ main:has(>nav:not(:empty)) #view[data-area]:not([data-area=Home]):has(.section-head){display:grid;grid-template-columns:minmax(0,1fr);padding:14px;margin:0;border:0;border-radius:0}
  #view .stream.home .timeline :is(.feedhead,.grid>article.entry){border-radius:0;border-inline:none}
  #view .stream.home .timeline .grid>article.entry{border-radius:0;border-inline:0;padding:15px}
  #view .timeline article.entry figure.post-art{margin-inline:-15px}
@@ -300,4 +301,21 @@ body:has(main>nav:not(:empty)) #account .profile-key svg.avatar{display:block;wi
  #view .home .timeline .filters{align-self:stretch}
  #view .home .timeline .grid>section.wire{width:100%;margin-inline:0}
  #view .home .timeline .grid>.in-stream-suggestions{padding-inline:14px}
+}
+
+/* Keep profile actions below the identity on narrow screens. A wrapped
+   flex column puts the whole row beyond the clipped cover. */
+html body #view[data-area=Profile] .profile-head.profile-head{
+ flex-flow:column nowrap;min-width:0
+}
+html body #view[data-area=Profile] .profile-head>.section-actions{
+ flex:0 0 auto;min-width:0;align-items:center
+}
+@media(max-width:860px){
+ html body #view[data-area=Profile] .profile-head>.section-actions button:not([data-action=shareProfile]){
+  min-width:0;white-space:normal;overflow-wrap:anywhere
+ }
+ html body #view[data-area=Profile] .profile-intro.arranged{
+  display:grid!important;grid-template-columns:minmax(0,1fr);min-width:0;gap:8px
+ }
 }
