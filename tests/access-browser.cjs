@@ -59,8 +59,17 @@ const origin='https://access.invalid';
     assert.ok(primary.bottom<=notice.top && notice.bottom<=google.top);
     assert.ok(Math.abs(google.width-primary.width)<1 && Math.abs(google.left-primary.left)<1);
    }
-   await checkGoogle('dark');
-   await click('.entry-theme');await checkGoogle('light');
+   async function checkArt(theme){
+    const art=await page.locator('body>header').evaluate(el=>{
+     const photo=getComputedStyle(el,'::before');
+     return [photo.backgroundImage,photo.maskImage,getComputedStyle(el).backgroundColor];
+    });
+    assert.ok(art[0].includes(theme==='light'?'sage-processor-light.webp':'sage-processor.webp'));
+    assert.match(art[1],/linear-gradient/);
+    assert.equal(art[2],'rgba(0, 0, 0, 0)');
+   }
+   await checkGoogle('dark');await checkArt('dark');
+   await click('.entry-theme');await checkArt('light');await checkGoogle('light');await checkArt('light');
    assert.equal(await page.getAttribute('.entry-theme','aria-label'),'Use dark theme');
    await click('.entry-theme');assert.equal(await page.getAttribute('.entry-theme','aria-label'),'Use light theme');
    for(const selector of ['[name=email]','#access-password']){
