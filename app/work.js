@@ -274,13 +274,14 @@ function gate(mode='login',address=''){
  const fallback=register&&!emailCodes?'<p class="hint">Your email stays private. We don’t verify it or send reset emails. Save your private recovery code.</p>':'';
  const back=login?'':btn('gate','Back to sign in',recover?'recovery-user':'','access-back');
  const googleAccess=!tour&&!cohort&&googleAuth&&(login||register)?
-  '<div class="google-access">'+form('googleStart',confirm||'<label class="consent"><input type="checkbox" name="accepted" required><span>If I’m joining SAGE, my profile and listings will be visible to members. I’ve read the <a href="/app/privacy.html" target="_blank" rel="noopener">data notice ↗</a>.</span></label>',login?'Sign in with Google':'Continue with Google')+'<p>or use email and password</p></div>':'';
+  '<div class="google-access">'+(login?'<p>or</p>':'')+form('googleStart',confirm||'<label class="consent"><input type="checkbox" name="accepted" required><span>If I’m joining SAGE, my profile and listings will be visible to members. I’ve read the <a href="/app/privacy.html" target="_blank" rel="noopener">data notice ↗</a>.</span></label>',login?'Sign in with Google':'Continue with Google')+(register?'<p>or use email and password</p>':'')+'</div>':'';
  document.title=heading+' · SAGE';
  view.innerHTML=`<section class="access-screen" data-screen="${mode}" aria-labelledby="access-title">
  ${back}${login?'':'<span class="section-index">Member access</span>'}<h1 id="access-title" tabindex="-1">${login?"Welcome back":heading}</h1><p class="access-intro">${esc(description)}</p>
  <p id="access-note" role="status" aria-live="polite"></p>
- ${googleAccess}
+ ${register?googleAccess:''}
  ${form(mode,invitation+identity+method+mailbox+fallback+backup+password+confirm,label)}
+ ${login?googleAccess:''}
  ${recover?'<details><summary>Lost your private code?</summary><p>'+(emailCodes?'Use email recovery if you verified your address. ':'')+'If you know your password, sign in and open Help → Account security to replace your code. '+(emailCodes?'Without either option, we cannot restore access.':'If you’ve lost both your password and private code, we can’t restore access to this account.')+'</p></details>':''}
  ${login?'<div class="access-join">'+(cohort?'Have an invitation? ':'New to SAGE? ')+btn('signup','Create an account')+'</div>':''}
  <div class="access-links">${cohort?'':'<a href="/tour/">Explore the demo ↗</a>'}<a href="/app/privacy.html">Privacy policy</a></div></section>`;

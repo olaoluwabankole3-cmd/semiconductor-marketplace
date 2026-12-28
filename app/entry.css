@@ -76,7 +76,9 @@ html body:has(#view .access-screen[data-screen]) button.entry-theme{
  color:var(--sub);border-color:var(--stroke);background:var(--card);z-index:4
 }
 html body>header .entry-controls button:hover{background:#ffffff25;border-color:white}
-html body:has(#view .access-screen[data-screen]) button.entry-theme:hover{color:var(--accent);border-color:currentColor}
+@media(min-width:861px){
+ html body:has(#view .access-screen[data-screen]) button.entry-theme:hover{color:var(--accent);border-color:currentColor}
+}
 .entry-theme svg,.entry-controls svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
 .entry-light .entry-theme svg:first-child,html:not(.entry-light) .entry-theme svg:last-child{display:none}
 html body:has(#view .access-screen[data-screen])>main{
@@ -212,6 +214,8 @@ html body:has(#view .access-screen[data-screen])>main #view{max-width:492px;widt
 }
 
 /* A separate form keeps passwords out of the Google request. */
+#view>.access-screen[data-screen=login] .google-access{padding:0;margin:0;background:none;border:0}
+#view>.access-screen[data-screen=login] .google-access>p{margin:16px 0}
 #view>.access-screen[data-screen] .google-access button.primary{
  min-height:50px;gap:12px;background:#fff;color:#1f1f1f;border:1px solid #c5cdc9;
  border-radius:12px;box-shadow:none;font-size:15px
@@ -225,7 +229,6 @@ html body:has(#view .access-screen[data-screen])>main #view{max-width:492px;widt
 @media(max-width:860px){
  html body:has(#view [data-screen=login] .google-access .consent){--banner:clamp(100px,17svh,170px)}
  #view>.access-screen[data-screen=login]:has(.google-access .consent) .access-intro{margin-bottom:12px}
- #view>.access-screen[data-screen=login] .google-access:has(.consent){padding:0;background:none;border:0;margin-bottom:12px}
  #view>.access-screen[data-screen=login] .google-access .consent{font-size:13px;line-height:1.45}
  #view>.access-screen[data-screen=login] .google-access p{margin:10px 0}
 }

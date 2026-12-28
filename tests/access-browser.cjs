@@ -7,7 +7,7 @@ const origin='https://access.invalid';
  try{
  for(const [width,height] of [[390,844],[1440,900],[320,568],[768,1024],[1024,768],[844,390]]){
   const page=await browser.newPage({colorScheme:'dark',viewport:{width,height},isMobile:width<861,hasTouch:width<861});
-  const errors=[];let sent=0,signed=false;
+  const errors=[];let sent=0,signed=false,googleAuth=false;
   page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(4500);
   await page.route('**/*',route=>{
    const req=route.request(),url=new URL(req.url());
@@ -22,7 +22,7 @@ const origin='https://access.invalid';
     }
     if(data.action==='setup'&&signed&&['read','draft'].includes(data.op))return route.fulfill({json:{}});
     if(data.action==='state'&&signed)return route.fulfill({json:{uid:'test',profile:null,admin:false}});
-    return route.fulfill({status:401,json:{emailCodes:true,message:data.action==='login'?'Check your details.':'Sign in to continue.'}});
+    return route.fulfill({status:401,json:{emailCodes:true,googleAuth,message:data.action==='login'?'Check your details.':'Sign in to continue.'}});
    }
    const path='.'+url.pathname;
    return fs.existsSync(path)&&fs.statSync(path).isFile()?route.fulfill({path}):route.abort();
@@ -42,7 +42,25 @@ const origin='https://access.invalid';
   try{
    const go=path=>page.goto(origin+path),click=sel=>page.locator(sel).first().click();
    await go('/app/index.html');await check('login');
-   await click('.entry-theme');await page.reload();await check('light login');
+   assert.equal(await page.locator('.google-access').count(),0);
+   googleAuth=true;
+   async function checkGoogle(theme){
+    await page.reload();await check(theme+' login with Google');
+    const group=page.locator('form[data-action=login] + .google-access');
+    assert.equal(await group.locator('p').innerText(),'or');
+    assert.equal(await group.evaluate(el=>getComputedStyle(el).borderTopWidth),'0px');
+    const consent=group.locator('input[name=accepted]');
+    assert.ok(await consent.evaluate(el=>el.required && !el.checked && el.form.dataset.action==='googleStart'));
+    assert.equal(await group.locator('a').getAttribute('href'),'/app/privacy.html');
+    // Measure all elements in one frame while the card animates in.
+    const [primary,notice,google]=await group.evaluate(el=>[
+     el.previousElementSibling.querySelector('button.primary'),el.querySelector('.consent'),el.querySelector('button.primary')
+    ].map(node=>node.getBoundingClientRect().toJSON()));
+    assert.ok(primary.bottom<=notice.top && notice.bottom<=google.top);
+    assert.ok(Math.abs(google.width-primary.width)<1 && Math.abs(google.left-primary.left)<1);
+   }
+   await checkGoogle('dark');
+   await click('.entry-theme');await checkGoogle('light');
    assert.equal(await page.getAttribute('.entry-theme','aria-label'),'Use dark theme');
    await click('.entry-theme');assert.equal(await page.getAttribute('.entry-theme','aria-label'),'Use light theme');
    for(const selector of ['[name=email]','#access-password']){
@@ -58,7 +76,7 @@ const origin='https://access.invalid';
    await page.selectOption('#recovery-method','private');assert.ok(await page.isVisible('[name=code]'));
    await page.selectOption('#recovery-method','email');assert.ok(!await page.isVisible('[name=code]'));await check('recover');
    await page.fill('[name=emailCode]','12345678');await page.fill('[name=password]','a mock replacement');await click('form .primary');await page.waitForSelector('#recovery');await check('reset');
-   signed=false;await go('/app/index.html#activate');await check('invitation');
+   signed=false;googleAuth=false;await go('/app/index.html#activate');await check('invitation');
    await click('[data-action=gate]');await click('[data-action=signup]');
    await page.fill('[name=username]','qa@example.invalid');await click('[data-action=sendCode]');
    await page.getByText('Check your inbox.').waitFor();assert.ok(await page.isDisabled('[data-action=sendCode]'));assert.equal(sent,1);await check('join');
