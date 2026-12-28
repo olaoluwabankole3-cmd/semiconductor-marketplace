@@ -6,6 +6,7 @@
 <title>SAGE · Semiconductor professional network</title>
 <meta name="description" content="Join the SAGE member feed to discuss semiconductor news, showcase technical projects, message engineers and explore jobs and courses.">
 
+<script src="/app/preferences.js"></script>
 <link rel="stylesheet" href="/app/work.css">
 <script defer src="/assets/session.js"></script>
 <script defer src="/app/inbox.js"></script>
@@ -42,10 +43,30 @@
 <link rel="stylesheet" href="/app/pulse.css"><script defer src="/app/pulse.js"></script>
 <link rel="stylesheet" href="/app/social.css"><script defer src="/app/social.js"></script><link rel="stylesheet" href="/assets/interface.css">
 <script defer src="/assets/interface.js"></script>
-<link rel="stylesheet" href="/assets/mosaic.css"><script defer src="/assets/mosaic.js"></script><link rel="stylesheet" href="/assets/messages.css"><link rel="stylesheet" href="/assets/mobile.css"></head>
+<link rel="stylesheet" href="/assets/mosaic.css"><script defer src="/assets/mosaic.js"></script><link rel="stylesheet" href="/assets/messages.css"><link rel="stylesheet" href="/assets/mobile.css"><link rel="stylesheet" href="/app/entry.css">
+<link rel="stylesheet" href="/app/preferences.css">
+<script defer src="/app/entry.js"></script>
+</head>
 <body>
-<header><a href="/"><img src="/assets/logo.svg" width="145" height="36" alt="SAGE"></a><div id="account"></div></header>
+<header><a href="/"><img src="/assets/logo.svg" width="145" height="36" alt="SAGE"></a><div id="account"></div>
+<div class="entry-story" role="region" aria-label="About SAGE" aria-roledescription="carousel">
+  <div aria-live="polite" aria-atomic="true">
+    <p>Where chip teams<br><span>come together.</span></p>
+    <p hidden>Find the right engineer<br><span>for your design.</span></p>
+    <p hidden>Take a project from<br><span>brief to handover.</span></p>
+  </div>
+  <div class="entry-controls">
+    <div class="entry-steps" aria-hidden="true"><i></i><i></i><i></i></div>
+    <button type="button" aria-label="Previous slide" data-slide="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
+    <button type="button" aria-label="Next slide" data-slide="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+  </div>
+</div>
+</header>
+<button type="button" class="entry-theme" aria-label="Use light theme">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.7 14a9 9 0 0 1-11-11 9 9 0 1 0 11 11Z"/></svg>
+</button>
 <div id="confirmation" class="confirmation" role="status" aria-live="polite"></div>
-<main><nav aria-label="Workspace"></nav><p role="status" id="status">Checking your session…</p><section id="view"></section></main>
+<main><nav aria-label="Workspace"></nav><p role="status" id="status"></p><section id="view"><div class="entry-wait" role="status">Checking your session…</div></section></main>
 <dialog aria-label="Workspace panel"><div class="sheet-bar"><button id="dismiss" aria-label="Close">×</button></div><div class="confirmation" id="sheet-confirmation" role="status" aria-live="polite"></div><div id="editor"></div><p role="alert"></p></dialog>
 </body></html>

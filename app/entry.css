@@ -1,0 +1,231 @@
+/* Member sign-in, invitation and recovery only. The founder console and
+   signed-in workspace have their own header, colours and navigation. */
+body>header .entry-story,body>button.entry-theme{display:none}
+html body:has(#view>.entry-wait){
+ background:#080f0d;min-height:100svh;display:grid;align-content:center;gap:22px
+}
+html body:has(#view>.entry-wait)>header{
+ position:static;display:flex;justify-content:center;background:none;border:0;box-shadow:none;padding:0
+}
+html body:has(#view>.entry-wait)>main{margin:0 auto;padding:0;min-height:0}
+#view .entry-wait{text-align:center;color:#b7c9bd;font:15px/1.6 "DM Sans",sans-serif}
+#view .entry-wait::before{
+ content:"";display:inline-block;margin:0 10px 0 0;width:12px;height:12px;vertical-align:-2px;
+ border:2px solid #bbf2bf;border-right-color:transparent;border-radius:50%
+}
+html body:has(#view .access-screen[data-screen]){
+ --plate:52%;--paper:#080f0d;--card:#111b18;--ink:#f5f9f6;--sub:#abbab3;
+ --edge:#2c3934;--field:#0c1411;--stroke:#374640;--ghost:#91a099;
+ --accent:#bbf2bf;--action:#baf1bc;--on-action:#102819;--hover:#d2fbd1;--glow:#26413555;
+ --pine:var(--ink);--muted:var(--sub);--rim:var(--edge);--surface:var(--paper);
+ color:var(--ink);color-scheme:dark;
+ background:radial-gradient(ellipse at 76% 50%,var(--glow),transparent 48%),var(--paper);
+}
+html.entry-light body:has(#view .access-screen[data-screen]){
+ --paper:#f8faf7;--card:white;--ink:#112c24;--sub:#51635c;--edge:#dbe6df;--field:#fbfcfa;
+ --stroke:#bdcdc3;--ghost:#697972;--accent:#006248;--action:#085f4b;--on-action:white;
+ --hover:#054a3b;--glow:#d4e9dc99;color-scheme:light
+}
+html body:has(#view .access-screen[data-screen])>header{
+ --gutter:clamp(34px,4.35vw,92px);
+ position:fixed;inset:0 auto 0 0;width:var(--plate);height:100svh;
+ display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;
+ padding:clamp(28px,5.4svh,70px) var(--gutter);background:#050d09;border:0;box-shadow:none;
+}
+html body:has(#view .access-screen[data-screen])>header::before{
+ content:"";position:absolute;inset:0;opacity:1;z-index:-2;
+ background:url(/assets/sage-processor.webp) center 25% / max(100%, 74svh) auto no-repeat;
+ mask-image:linear-gradient(0deg,transparent,black 16% 85%,transparent 94%);
+}
+html body:has(#view .access-screen[data-screen])>header::after{
+ content:"";display:block;position:absolute;inset:0;z-index:-1;pointer-events:none;border:0;
+ background:linear-gradient(180deg,#040e09ad,transparent 26%,transparent 48%,#050e09c4 73%,#050e09 98%),
+ linear-gradient(90deg,#030d093d,transparent 36%);
+}
+html:not(.entry-light) body:has(#view .access-screen[data-screen])>header{
+ mask-image:linear-gradient(90deg,black 83%,transparent)
+}
+html body:has(#view .access-screen[data-screen])>header[data-slide-index="1"]::before{
+ mask-image:none;background:url(/assets/engineering.webp) 36% center / cover;
+}
+html body:has(#view .access-screen[data-screen])>header[data-slide-index="2"]::before{
+ mask-image:none;background:url(/assets/wafer.webp) 52% center / cover;
+}
+html body:has(#view .access-screen[data-screen])>header img{width:clamp(118px,10vw,162px)}
+html body:has(#view .access-screen[data-screen]) #account:empty{display:none}
+html body:has(#view .access-screen[data-screen]) .entry-story{display:block;width:100%;color:white}
+header .entry-story p{
+ margin:0;font:700 min(4.05vw,6.7svh,82px)/1.06 'Space Grotesk',sans-serif;letter-spacing:-.055em;color:#fafcfb
+}
+header .entry-story p span{color:#baf1bc}
+header .entry-story p[hidden]{display:none}
+.entry-controls,.entry-steps{display:flex;align-items:center;gap:10px}
+.entry-controls{margin-top:clamp(22px,4.5svh,58px);padding-right:1.8vw}
+.entry-steps{gap:7px;margin-right:auto}
+.entry-steps i{display:block;width:25px;height:3px;border-radius:4px;background:#ffffff54}
+header:not([data-slide-index="1"],[data-slide-index="2"]) .entry-steps i:first-child,
+header[data-slide-index="1"] .entry-steps i:nth-child(2),
+header[data-slide-index="2"] .entry-steps i:last-child{background:#baf1bc;width:48px}
+html body:has(#view .access-screen[data-screen]) button.entry-theme,
+html body>header .entry-controls button{
+ display:grid;place-items:center;padding:0;width:44px;height:44px;border-radius:50%;
+ color:#fff;background:#ffffff08;border:1px solid #ffffff52
+}
+html body:has(#view .access-screen[data-screen]) button.entry-theme{
+ position:absolute;top:max(22px,env(safe-area-inset-top));right:clamp(24px,3vw,60px);
+ color:var(--sub);border-color:var(--stroke);background:var(--card);z-index:4
+}
+html body>header .entry-controls button:hover{background:#ffffff25;border-color:white}
+html body:has(#view .access-screen[data-screen]) button.entry-theme:hover{color:var(--accent);border-color:currentColor}
+.entry-theme svg,.entry-controls svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.entry-light .entry-theme svg:first-child,html:not(.entry-light) .entry-theme svg:last-child{display:none}
+html body:has(#view .access-screen[data-screen])>main{
+ margin:0 0 0 var(--plate);min-height:100svh;box-sizing:border-box;padding:84px clamp(32px,4vw,84px) 60px;
+ display:flex;justify-content:center;flex-direction:column
+}
+html body:has(#view .access-screen[data-screen])>main #view{max-width:492px;width:100%;padding:0;margin:auto}
+#view>.access-screen[data-screen]{
+ box-sizing:border-box;padding:clamp(32px,3.25vw,56px);border:1px solid var(--edge);
+ border-radius:26px;background:var(--card);color:var(--ink);position:relative;
+ box-shadow:0 22px 70px #010b070f;--ink:inherit;--edge:inherit;--pine:var(--ink);--muted:var(--sub)
+}
+#view>.access-screen[data-screen]:not(.code-step) #access-title{
+ color:var(--ink);font:700 clamp(34px,3.2vw,46px)/1.12 'Space Grotesk',sans-serif;
+ letter-spacing:-.06em;margin:0 0 10px
+}
+#view>.access-screen[data-screen] .access-intro{color:var(--sub);line-height:1.5;margin:0 0 32px;font-size:16px}
+#view>.access-screen[data-screen] :is(.section-index,.hint,details p,.access-join,.google-access>p,#mail-check p,.consent){color:var(--sub)}
+#view>.access-screen[data-screen] :is(label,summary,.code-intro h2){color:var(--ink)}
+#view>.access-screen[data-screen] :is(a,button:not(.primary)){color:var(--accent);text-decoration:none}
+#view>.access-screen[data-screen] :is(a,button:not(.primary)):hover{text-decoration:underline;text-underline-offset:4px}
+#view>.access-screen[data-screen] form :is(input:not([type=checkbox],[name=emailCode]),select){
+ background:var(--field);border:1px solid var(--stroke);border-radius:12px;color:var(--ink);
+ min-height:54px;padding-inline:16px;font-size:16px;box-shadow:none;caret-color:var(--accent)
+}
+#view>.access-screen[data-screen] form :is(input:not([type=checkbox],[name=emailCode]),select):focus{
+ border-color:var(--accent);outline:0!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 19%,transparent)
+}
+#view>.access-screen[data-screen] input::placeholder{font-size:15px;color:var(--ghost);opacity:1}
+#view>.access-screen[data-screen] form .password-entry input[name=password]{padding-right:52px}
+#view>.access-screen[data-screen] form[data-action=login] input:is([name=email],[name=password]){padding-left:48px}
+#view>.access-screen[data-screen] form[data-action=login]>label{position:relative;margin:0}
+#view>.access-screen[data-screen] .password-line{margin:14px 0 0}
+#view>.access-screen[data-screen] .password-line button{font-size:14px}
+#view>.access-screen[data-screen] form[data-action=login]>label::after,
+#view>.access-screen[data-screen] form[data-action=login] .password-entry::before,
+#view>.access-screen[data-screen] .reveal-password::before,
+#view>.access-screen[data-screen] .access-links a[href$="privacy.html"]::before{
+ content:"";width:20px;height:20px;bottom:17px;left:16px;position:absolute;pointer-events:none;
+ background:var(--ghost);border:0;border-radius:0;mask:center / contain no-repeat var(--glyph);
+ --glyph:url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' fill='none'%3E%3Crect x='2' y='4' width='20' height='16' rx='3'/%3E%3Cpath d='m3 6 8 6q1 .8 2 0l8-6'/%3E%3C/svg%3E")
+}
+#view>.access-screen[data-screen] form[data-action=login] .password-entry::before{
+ --glyph:url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg' stroke='black' stroke-width='1.7' stroke-linecap='round' fill='none'%3E%3Crect x='4' y='10' width='16' height='12' rx='3'/%3E%3Cpath d='M7 10V7a5 5 0 0 1 10 0v3m-5 5v2'/%3E%3C/svg%3E")
+}
+#view>.access-screen[data-screen] button.reveal-password{top:5px;right:4px;color:var(--ghost);background:none;border:0}
+#view>.access-screen[data-screen] button.reveal-password::before{
+ position:static;background:currentColor;
+ --glyph:url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg' stroke='black' stroke-width='1.7' fill='none'%3E%3Cpath d='M2 12Q12 -3 22 12Q12 27 2 12Z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E")
+}
+#view>.access-screen[data-screen] button.reveal-password::after{box-shadow:0 2px var(--field)}
+#view>.access-screen[data-screen] button.reveal-password:hover{color:var(--ink)}
+#view>.access-screen[data-screen] button.primary:not(.google-access button){
+ width:100%;margin:28px 0 0;gap:0;min-height:54px;border:0;border-radius:12px;
+ color:var(--on-action);background:var(--action);font-size:16px;box-shadow:none
+}
+#view>.access-screen[data-screen] button.primary:not(.google-access button):not(:disabled):hover{background:var(--hover)}
+#view>.access-screen[data-screen] button.primary:disabled::after{clip-path:none;background:none;border:2px solid;border-right-color:transparent;border-radius:50%;width:14px;height:14px}
+#view>.access-screen[data-screen] .access-join{margin:26px 0 -10px;padding-top:16px;border-top:1px solid var(--edge)}
+#view>.access-screen[data-screen] .access-links{margin:0;position:absolute;top:calc(100% + 10px);inset-inline:0;justify-content:center;gap:24px}
+#view>.access-screen[data-screen] .access-links a{color:var(--sub);gap:7px}
+#view>.access-screen[data-screen] .access-links a[href$="privacy.html"]::before{
+ position:static;width:16px;height:16px;background:currentColor;
+ --glyph:url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' fill='none'%3E%3Cpath d='m12 2 8 3v6q0 7-8 11-8-4-8-11V5Z'/%3E%3Cpath d='m9 12 2 2 4-4'/%3E%3C/svg%3E")
+}
+#view>.access-screen[data-screen] #access-note:not(:empty){border:1px solid #b9634a;background:#381f19;color:#ffdfd2;line-height:1.5;border-radius:10px}
+.entry-light #view>.access-screen[data-screen] #access-note:not(:empty){background:#fff3ed;color:#762818}
+#view>.access-screen[data-screen] #mail-check .code-intro p{color:var(--sub)}
+#view>.access-screen[data-screen] #mail-check .code-intro strong{color:var(--ink)}
+#entry-caps:not(:empty){display:block;margin-top:8px;color:var(--accent);font-size:14px}
+#view>.access-screen[data-screen] .google-access{border-color:var(--stroke)}
+#view>.access-screen[data-screen] #mail-check button{background:none;color:var(--accent)}
+#view>.access-screen[data-screen] .otp-slots span{background:var(--field);border-color:var(--stroke);color:var(--ink)}
+@media(prefers-reduced-motion:no-preference){
+ .entry-steps i{transition:width .3s,background-color .3s}
+ .entry-story p{animation:entry-in .36s ease-out}
+ #view>.access-screen[data-screen] button.primary::after{transition:transform .2s}
+ #view>.access-screen[data-screen] button.primary:not(:disabled):hover::after{transform:translateX(4px)}
+ #view>.access-screen[data-screen] button.primary:disabled::after,#view .entry-wait::before{animation:entry-spin .9s linear infinite}
+}
+@keyframes entry-in{from{opacity:0;transform:translateY(6px)}}
+@keyframes entry-spin{to{transform:rotate(360deg)}}
+@media(max-width:1100px){
+ html body:has(#view .access-screen[data-screen]){--plate:48%}
+ html body:has(#view .access-screen[data-screen])>main{padding-inline:26px}
+ html body:has(#view .access-screen[data-screen])>header{--gutter:3.4vw}
+ header .entry-story p{font-size:min(3.8vw,6.5svh)}
+}
+@media(max-width:860px){
+ html body:has(#view .access-screen[data-screen]){--banner:clamp(135px,29svh,280px);background:var(--paper)}
+ html body:has(#view .access-screen[data-screen])>header{
+  position:relative;width:100%;height:var(--banner);padding:max(22px,env(safe-area-inset-top)) clamp(22px,5.8vw,46px);mask-image:none
+ }
+ html body:has(#view .access-screen[data-screen])>header:has(.entry-story)::before{
+  --chip-width:min(80vw,460px);
+  mask-image:linear-gradient(to left,black calc(var(--chip-width) * .75),transparent var(--chip-width));
+  background:url(/assets/sage-processor.webp) right 41% / var(--chip-width) auto no-repeat
+ }
+ html body:has(#view .access-screen[data-screen])>header::after{
+  background:linear-gradient(0deg,#080f0d,transparent 44%),linear-gradient(90deg,#050d09 20%,transparent 64%),linear-gradient(180deg,#030a0688,transparent 35%)
+ }
+ html.entry-light body:has(#view .access-screen[data-screen])>header::after{
+  background:linear-gradient(90deg,#050d09 20%,transparent 64%),linear-gradient(180deg,#030a0688,transparent 35%)
+ }
+ html body:has(#view .access-screen[data-screen])>header img{width:clamp(89px,27vw,128px)}
+ html body:has(#view .access-screen[data-screen]) .entry-story{display:none}
+ html body:has(#view .access-screen[data-screen]) button.entry-theme{
+  top:max(18px,env(safe-area-inset-top));right:5vw;color:white;background:#101a16bb;border-color:#ffffff54
+ }
+ html body:has(#view .access-screen[data-screen])>main{
+  padding:clamp(16px,3.6svh,38px) 6vw calc(64px + env(safe-area-inset-bottom));margin:0;min-height:0
+ }
+ html body:has(#view .access-screen[data-screen])>main #view{max-width:446px}
+ #view>.access-screen[data-screen]{border:0;padding:0;background:none;box-shadow:none}
+ #view>.access-screen[data-screen]:not(.code-step) #access-title{font-size:clamp(32px,9.5vw,42px);margin-bottom:6px}
+ #view>.access-screen[data-screen] .access-intro{margin-bottom:24px;font-size:15px}
+ #view>.access-screen[data-screen] .password-line{margin-top:8px}
+ #view>.access-screen[data-screen] button.primary:not(.google-access button){margin-top:22px}
+ #view>.access-screen[data-screen] .access-join{margin:20px 0 0;padding-top:10px;gap:4px}
+ #view>.access-screen[data-screen] .access-links{top:calc(100% + 3px)}
+ #view>.access-screen[data-screen] .access-back{margin:-6px 0 8px}
+}
+@media(max-width:860px) and (max-height:730px){
+ html body:has(#view .access-screen[data-screen]){--banner:clamp(84px,20svh,148px)}
+ html body:has(#view .access-screen[data-screen])>main{padding-top:14px}
+ html body:has(#view .access-screen[data-screen])>header:has(.entry-story)::before{--chip-width:min(68vw,320px);background-position:right 44%}
+ #view>.access-screen[data-screen] .access-intro{margin-bottom:15px}
+ #view>.access-screen[data-screen] .access-join{margin-top:14px;padding-top:6px}
+}
+@media(max-width:370px){
+ #view>.access-screen[data-screen] .access-join,#view>.access-screen[data-screen] .access-join button,
+ #view>.access-screen[data-screen] .password-line button{font-size:13px}
+}
+
+/* A separate form keeps passwords out of the Google request. */
+#view>.access-screen[data-screen] .google-access button.primary{
+ min-height:50px;gap:12px;background:#fff;color:#1f1f1f;border:1px solid #c5cdc9;
+ border-radius:12px;box-shadow:none;font-size:15px
+}
+#view>.access-screen[data-screen] .google-access button.primary::before{
+ content:"";width:20px;height:20px;flex:none;background:url(/assets/google.svg) center/contain no-repeat
+}
+#view>.access-screen[data-screen] .google-access button.primary::after{display:none}
+#view>.access-screen[data-screen] .google-access button.primary:not(:disabled):hover{background:#f1f5f3}
+/* Keep both options within reach when public signup consent is present. */
+@media(max-width:860px){
+ html body:has(#view [data-screen=login] .google-access .consent){--banner:clamp(100px,17svh,170px)}
+ #view>.access-screen[data-screen=login]:has(.google-access .consent) .access-intro{margin-bottom:12px}
+ #view>.access-screen[data-screen=login] .google-access:has(.consent){padding:0;background:none;border:0;margin-bottom:12px}
+ #view>.access-screen[data-screen=login] .google-access .consent{font-size:13px;line-height:1.45}
+ #view>.access-screen[data-screen=login] .google-access p{margin:10px 0}
+}

@@ -6,7 +6,7 @@ const origin='https://access.invalid';
  const browser=await chromium.launch({args:bin.args.filter(x=>x!=='--single-process'),executablePath:await bin.executablePath(),headless:true});
  try{
  for(const [width,height] of [[390,844],[1440,900],[320,568],[768,1024],[1024,768],[844,390]]){
-  const page=await browser.newPage({viewport:{width,height},isMobile:width<861,hasTouch:width<861});
+  const page=await browser.newPage({colorScheme:'dark',viewport:{width,height},isMobile:width<861,hasTouch:width<861});
   const errors=[];let sent=0,signed=false;
   page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(4500);
   await page.route('**/*',route=>{
@@ -42,6 +42,9 @@ const origin='https://access.invalid';
   try{
    const go=path=>page.goto(origin+path),click=sel=>page.locator(sel).first().click();
    await go('/app/index.html');await check('login');
+   await click('.entry-theme');await page.reload();await check('light login');
+   assert.equal(await page.getAttribute('.entry-theme','aria-label'),'Use dark theme');
+   await click('.entry-theme');assert.equal(await page.getAttribute('.entry-theme','aria-label'),'Use light theme');
    await click('.reveal-password');assert.equal(await page.getAttribute('[name=password]','type'),'text');
    await page.fill('[name=email]','qa@example.invalid');await page.fill('[name=password]','sample only password');
    await click('form .primary');await page.getByText('Check your details.').waitFor();

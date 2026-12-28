@@ -2,6 +2,7 @@
 const $=s=>document.querySelector(s), view=$('#view'), nav=$('nav'), account=$('#account'), modal=$('dialog');
 const sectionLabels={Home:'Engineering feed',Companies:'Organization directory',Saved:'Personal library',Network:'Engineering directory',Marketplace:'Design exchange',Academy:'Technical learning',Careers:'Engineering roles',Industry:'Supply chain',Inbox:'Correspondence',Profile:'Engineering profile'};
 const sections={
+ Settings:'Workspace preferences',
  Home:'Recent activity across the semiconductor community.',
  Companies:'Browse member-managed company pages and their listings.',
  Saved:'Return to saved designs, learning resources and opportunities.',
@@ -26,7 +27,7 @@ function notice(s){
  const node=modal.open?$('[role=alert]'):(document.getElementById?.('access-note')||$('#status'));
  node.textContent=s;
  if(s&&node.id==='access-note'&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
-  const form=node.parentElement?.querySelector('form');
+  const form=node.parentElement?.querySelector('form:has(button:disabled)')||node.parentElement?.querySelector('form');
   form?.animate?.([0,-6,5,-3,2,0].map(x=>({transform:'translateX('+x+'px)'})),{duration:320});
  }
  if(s)node.scrollIntoView?.({block:'nearest'});
@@ -233,7 +234,7 @@ function signOutPending(value){
 function accessFailure(signingOut){
  gate();
  document.title=(signingOut?'Sign-out not confirmed':'Unable to check your session')+' · SAGE';
- view.innerHTML='<section class="access-screen" role="alert"><h1 id="access-title">'+(signingOut?'Sign-out not confirmed':'Unable to check your session')+'</h1><p class="access-intro">'+
+ view.innerHTML='<section class="access-screen" data-screen="retry" role="alert"><h1 id="access-title">'+(signingOut?'Sign-out not confirmed':'Unable to check your session')+'</h1><p class="access-intro">'+
  (signingOut?'Your account may still be signed in on this device. Reconnect and retry before leaving it unattended.':'Check your connection and retry to open your workspace.')+
  '</p>'+btn(signingOut?'logout':'retryStart',signingOut?'Retry sign-out':'Retry connection','','primary')+'</section>';
 }
@@ -241,7 +242,8 @@ function gate(mode='login',address=''){
  window.identityJourney?.clear();
  commercialDrafts.clear();
  pendingSection=null;
- if(window.history?.state?.sageSection)history.replaceState(null,'');
+ if(window.history?.state?.sageSection==='Settings')history.replaceState(null,'','/app/');
+ else if(window.history?.state?.sageSection)history.replaceState(null,'');
  if(typeof intelligenceUI!=='undefined')intelligenceUI.clear();
  if(typeof teamUI!=='undefined')teamUI.clear();
  if(typeof missionUI!=='undefined')missionUI.clear();
@@ -255,10 +257,10 @@ function gate(mode='login',address=''){
    register:['Join SAGE',cohort?'Use a single-use invitation from the founder.':invitedGoal==='Explore'?'Create your semiconductor network profile.':roleNotes[invitedGoal],'Create account'],
    recover:['Recover account',emailCodes?'Enter your sign-in details to choose a recovery method.':'Use your email or username and saved recovery code to choose a new password. You’ll get a replacement code.','Reset password'],
    activate:['Activate invitation','Use the email approved by the founder and a password of at least 12 characters.','Confirm by email'],
-   login:['Sign in',supportRequested?'Sign in to open Help and privacy.':'Continue to your projects, reviews and network.','Sign in']
+   login:['Sign in',supportRequested?'Sign in to open Help and privacy.':'Sign in to your SAGE workspace.','Sign in']
  }[mode];
  const identityInput=login?field('email','Email or username',254,3):legacy?field('email','Email',254,3,'','email'):guided?field('username','Email address',254,3,'','email'):field('username','Email or username',254,3);
- const identity=identityInput.replace('<input ','<input autocapitalize="none" spellcheck="false" autocomplete="username" ');
+ const identity=identityInput.replace('<input ','<input '+(login?'placeholder="Enter your email or username" ':'')+'autocapitalize="none" spellcheck="false" autocomplete="username" ');
  const method=emailCodes&&recover?'<label id="method-label" hidden>Recovery method<select id="recovery-method"><option value="email">8-digit email code</option><option value="private">Private recovery code</option></select></label>':'';
  const mailbox=emailCodes&&(register||recover)?'<div id="mail-check" hidden><p class="hint">'+(register?'Verify this address to join.':'Use your verified sign-in email.')+'</p>'+'<p class="hint">The code expires in 10 minutes.</p>'+btn('sendCode','Email me a code',mode)+'<p id="delivery" role="status" aria-atomic="true"></p><label>8-digit email code<input name="emailCode" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" disabled></label>'+
   (register?'<div class="signup-account-help"><p>Already have a SAGE account?</p>'+
@@ -266,27 +268,27 @@ function gate(mode='login',address=''){
  const invitation=register&&cohort?'<label>One-time invitation code<input name="invitation" type="password" autocomplete="off" required minlength="32" maxlength="32"></label><p class="hint">Keep the invitation code private. It expires seven days after issue.</p>':'';
  const confirm=register?'<label class="consent"><input type="checkbox" name="accepted" required><span>My profile and listings will be visible to members. I’ve read the <a href="/app/privacy.html" target="_blank" rel="noopener">data notice ↗</a>.</span></label>':'';
  const password=`<div class="password-block"><div class="password-line"><label for="access-password">${login?'Password':'New password'}</label>${login?btn('recoverView','Forgot password?'):''}</div>
- <div class="password-entry"><input id="access-password" name="password" type="password" autocomplete="${login?'current-password':'new-password'}" required minlength="${login?1:12}" maxlength="${login?256:72}"${login?'':' aria-describedby="password-tip"'}><button class="reveal-password" type="button" aria-label="Show password" aria-pressed="false" aria-controls="access-password"></button></div>
+ <div class="password-entry"><input id="access-password" name="password" ${login?'placeholder="Enter your password"':''} type="password" autocomplete="${login?'current-password':'new-password'}" required minlength="${login?1:12}" maxlength="${login?256:72}"${login?'':' aria-describedby="password-tip"'}><button class="reveal-password" type="button" aria-label="Show password" aria-pressed="false" aria-controls="access-password"></button></div>
  ${login?'':'<p id="password-tip" class="hint">At least 12 characters. Use a unique passphrase.</p>'}</div>`;
  const backup=recover?'<div id="private-reset">'+field('code','Private recovery code',64,40)+'<p class="hint">Enter all 40 characters, with or without dashes.</p></div>':'';
  const fallback=register&&!emailCodes?'<p class="hint">Your email stays private. We don’t verify it or send reset emails. Save your private recovery code.</p>':'';
- const back=login?'':btn('gate','Back to sign in','','access-back');
+ const back=login?'':btn('gate','Back to sign in',recover?'recovery-user':'','access-back');
  const googleAccess=!tour&&!cohort&&googleAuth&&(login||register)?
-  '<div class="google-access">'+form('googleStart',confirm||'<label class="consent"><input type="checkbox" name="accepted" required><span>If I’m joining SAGE, my profile and listings will be visible to members. I’ve read the <a href="/app/privacy.html" target="_blank" rel="noopener">data notice ↗</a>.</span></label>','Continue with Google')+'<p>or use email and password</p></div>':'';
+  '<div class="google-access">'+form('googleStart',confirm||'<label class="consent"><input type="checkbox" name="accepted" required><span>If I’m joining SAGE, my profile and listings will be visible to members. I’ve read the <a href="/app/privacy.html" target="_blank" rel="noopener">data notice ↗</a>.</span></label>',login?'Sign in with Google':'Continue with Google')+'<p>or use email and password</p></div>':'';
  document.title=heading+' · SAGE';
  view.innerHTML=`<section class="access-screen" data-screen="${mode}" aria-labelledby="access-title">
- ${back}<span class="section-index">${login?"Member workspace":"Member access"}</span><h1 id="access-title" tabindex="-1">${login?"Welcome back":heading}</h1><p class="access-intro">${esc(description)}</p>
+ ${back}${login?'':'<span class="section-index">Member access</span>'}<h1 id="access-title" tabindex="-1">${login?"Welcome back":heading}</h1><p class="access-intro">${esc(description)}</p>
  <p id="access-note" role="status" aria-live="polite"></p>
  ${googleAccess}
  ${form(mode,invitation+identity+method+mailbox+fallback+backup+password+confirm,label)}
- ${recover?'<details><summary>Lost your private code?</summary><p>Use email recovery if you verified your address. If you know your password, sign in and open Help → Account security to replace your code. Without either option, we cannot restore access.</p></details>':''}
- ${login?'<div class="access-join">New to SAGE? '+btn('signup','Create an account')+'</div>':''}
- <div class="access-links">${cohort?'':'<a href="/tour/">Explore the demo ↗</a>'}<a href="/app/privacy.html">Privacy</a></div></section>`;
+ ${recover?'<details><summary>Lost your private code?</summary><p>'+(emailCodes?'Use email recovery if you verified your address. ':'')+'If you know your password, sign in and open Help → Account security to replace your code. '+(emailCodes?'Without either option, we cannot restore access.':'If you’ve lost both your password and private code, we can’t restore access to this account.')+'</p></details>':''}
+ ${login?'<div class="access-join">'+(cohort?'Have an invitation? ':'New to SAGE? ')+btn('signup','Create an account')+'</div>':''}
+ <div class="access-links">${cohort?'':'<a href="/tour/">Explore the demo ↗</a>'}<a href="/app/privacy.html">Privacy policy</a></div></section>`;
  document.getElementById?.('access-title')?.focus({preventScroll:true});
  const user=$('input[name=email], input[name=username]');
  user.autocomplete='username';user.autocapitalize='none';user.spellcheck=false;
  if(address)$(login?'input[name=email]':'input[name=username]').value=address;
- $('input[type=password]').autocomplete=login?'current-password':'new-password';
+ $('#access-password').autocomplete=login?'current-password':'new-password';
  if(recover){
    const input=$('input[name=code]');
    input.autocomplete='off';input.spellcheck=false;input.autocapitalize='none';
@@ -419,6 +421,7 @@ const marks={
  Network:'M15 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M3 21a8 7 0 0 1 16 0M18 5q5 3 0 6M20 15q3 2 2 5',
  Inbox:'M3 5h18v14H3zM3 6l9 7 9-7',
  Profile:'M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0Z',
+ Settings:'M10 3h4l.5 2 2 .9 2-.9 2 3.5-1.6 1.4v4.2l1.6 1.4-2 3.5-2-.9-2 .9-.5 2h-4l-.5-2-2-.9-2 .9-2-3.5 1.6-1.4V9.9L3.5 8.5l2-3.5 2 .9 2-.9z M15.3 12a3.3 3.3 0 1 1-6.6 0 3.3 3.3 0 1 1 6.6 0',
  More:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
  Marketplace:'M3 10l2-6h14l2 6q-2 4-6 1-3 3-6 0-4 3-6-1M5 13v8h14v-8M10 21v-5h4v5',
  Academy:'M2 9l10-5 10 5-10 5zM6 12v5q6 5 12 0v-5M22 9v7',
@@ -484,7 +487,7 @@ function showTools(){
   strip.hidden=!summary;summaryText.textContent=summary;
  }
  const newCount=(center.orgInvites||0)+(center.designInvites||0)+(center.events||[]).filter(e=>e.fresh).length+(center.unread||0);
- document.title=(newCount?'('+newCount+') ':'')+baseTitle;
+ document.title=(newCount?'('+newCount+') ':'')+(section==='Settings'?'Settings · SAGE':baseTitle);
  const inbox=nav.querySelector?.('[data-id="Inbox"]');
  if(inbox){
   inbox.innerHTML=navContent('Inbox',center.unread);
@@ -1633,7 +1636,24 @@ function continueHome(root,list,rows,more,blend){
  next.onclick=()=>observer.observe(next);
  observer.observe(next);
 }
+function drawNavigation(counts){
+ const composeKey='<button type="button" class="quick-add" data-action="quickAdd" aria-label="Create a post, project or listing"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16" stroke="currentColor" stroke-width="2"/></svg><span>Post</span></button>';
+ nav.classList?.remove('dock-away');
+ nav.style?.setProperty('--dock-slot',String(({Home:0,Network:1,Careers:4})[section]??-1));
+ nav.innerHTML=navigation('Home')+navigation('Network')+composeKey+'<button type="button" class="dock-alert" data-action="updates">'+icon('Activity')+'<span>Alerts</span>'+badge((counts.events||[]).filter(e=>e.fresh).length)+'</button>'+navigation('Careers')+navigation('Inbox',counts.unread)+navigation('More');
+}
 async function render(){
+ if(section==='Settings'&&!tour&&me?.profile&&window.sagePreferences){
+  homePager?.disconnect();feedRows=[];visiblePeers=[];
+  showTools();drawNavigation(center);
+  view.setAttribute('data-area','Settings');
+  window.sagePreferences.render(view,me.profile,face,esc);
+  syncNavigation();
+  if(history.state?.sageSection!=='Settings')history.pushState({sageSection:'Settings'},'','/app/?settings=1');
+  else if(!location.search.includes('settings=1'))history.replaceState(history.state,'','/app/?settings=1');
+  window.scrollTo(0,0);
+  return;
+ }
  // Pulse and industry discussions use the public wire, never a member listing.
  const publicFeed=section==='Home'&&filters.news&&!tour;
  const profile=section==='Profile',owner=profile?(person||me.uid):null;
@@ -1651,10 +1671,7 @@ async function render(){
  const {rows,more,counts={},spotlight,background,brief}=listing;
  if(section==='Home'&&(forYou()||filters.explore))me.profile.privateTerms=spotlight?.keywords||[];
  currentBrief=brief||null;profileHistory=background||[];center=counts;feedRows=rows;showTools();
- const composeKey='<button type="button" class="quick-add" data-action="quickAdd" aria-label="Create a post, project or listing"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16" stroke="currentColor" stroke-width="2"/></svg><span>Post</span></button>';
- nav.classList?.remove('dock-away');
- nav.style?.setProperty('--dock-slot',String(({Home:0,Network:1,Careers:4})[section]??-1));
- nav.innerHTML=navigation('Home')+navigation('Network')+composeKey+'<button type="button" class="dock-alert" data-action="updates">'+icon('Activity')+'<span>Alerts</span>'+badge((counts.events||[]).filter(e=>e.fresh).length)+'</button>'+navigation('Careers')+navigation('Inbox',counts.unread)+navigation('More');
+ drawNavigation(counts);
  let action='';
  if(section==='Inbox')action=btn('tab','New message','Network','primary');
  else if(profile&&owner===me.uid)action=btn('edit','Edit profile','','primary');
@@ -1692,7 +1709,7 @@ async function render(){
  if(window.history?.pushState&&pendingSection===null){
   const last=history.state?.sageSection;
   if(!last)history.replaceState({sageSection:section},'');
-  else if(last!==section)history.pushState({sageSection:section},'');
+  else if(last!==section)history.pushState({sageSection:section},'',last==='Settings'?'/app/':location.href);
  }
  if(!modal.open)window.scrollTo(0,0);
 }
@@ -1729,6 +1746,7 @@ window.addEventListener('popstate',e=>{
  restoreSection();
 });
 let sharedMember=!tour&&typeof location!=='undefined'?new URLSearchParams(location.search).get('member'):null;
+let settingsRequested=!tour&&typeof location!=='undefined'&&new URLSearchParams(location.search).get('settings')==='1';
 let supportRequested=!tour&&typeof location!=='undefined'&&new URLSearchParams(location.search).get('help')==='1';
 async function start(){
  if(signOutPending())return accessFailure(true);
@@ -1739,6 +1757,10 @@ async function start(){
  if(!me.profile){document.title='Member profile · SAGE';view.innerHTML=onboarding();window.scrollTo(0,0);}
  else {
    if(window.history?.state?.sageSection)section=safeSection(history.state);
+   if(settingsRequested&&window.sagePreferences){
+    settingsRequested=false;section='Settings';filters={};person=null;
+    history.replaceState({sageSection:'Settings'},'','/app/?settings=1');
+   }
    if(sharedMember&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(sharedMember)){
      person=sharedMember.toLowerCase();sharedMember=null;section='Profile';filters={};offset=0;
      history.replaceState(null,'','/app/');
@@ -1856,7 +1878,7 @@ async function act(action,id,data){
  const item=(key,label)=>'<button type="button" data-action="navigate" data-id="'+key+'">'+icon(key)+'<span>'+esc(label||key)+'</span></button>'
  return openEditor('<div class="member-panel"><button type="button" class="member-summary" data-action="navigate" data-id="Profile">'+face(p)+'<strong>'+esc(p.name)+'</strong><span>'+esc(p.headline||'')+'</span><small>'+esc(p.location||'')+'</small><b>View profile →</b></button>'+
  (me.company?'<button class="company-link" data-action="companyEditor">'+icon('Companies')+'<span>'+esc(me.company.name)+'</span></button>':'')+
- '<section>'+item('Saved','Saved items')+item('Inbox','Messages')+'</section><section><h3>Explore SAGE</h3>'+item('Academy')+item('Marketplace')+item('Careers')+item('Industry')+item('Companies')+'</section>'+
+ '<section>'+item('Saved','Saved items')+item('Inbox','Messages')+(tour?'':item('Settings'))+'</section><section><h3>Explore SAGE</h3>'+item('Academy')+item('Marketplace')+item('Careers')+item('Industry')+item('Companies')+'</section>'+
  '<details><summary>Engineering tools</summary>'+labActions()+'</details>'+
  (tour?btn('restart','Reset tour'):(me.admin?'<a href="/founder/">Founder dashboard ↗</a>':'')+btn('help','Help & privacy')+btn('logout','Sign out'))+'</div>');
  }
@@ -1872,7 +1894,7 @@ async function act(action,id,data){
  case 'quickAdd':return openEditor('<h2>Create</h2><div class="app-create">'+[['Home','Post'],['Profile','Project'],['Marketplace','Marketplace listing']].map(([k,label])=>'<button data-action="makeNew" data-id="'+k+'">'+icon(k)+label+'</button>').join('')+'</div>');
  case 'makeNew':modal.close();if(section!==id||person||Object.keys(filters).length)await act('tab',id);return act('create');
  case 'menu':return openEditor('<section class="app-discover"><h2>Explore SAGE</h2>'+(tour?'':'<button class="explore-lab" data-action="dnaBrowse">Chip DNA <span>Explore circuits ↗</span></button>')+'<div class="all-sections">'+
- ['Network','Marketplace','Academy','Careers','Companies','Industry','Saved','Profile','Inbox','Home'].map(k=>'<button type="button" data-action="navigate" data-id="'+k+'">'+icon(k)+k+'</button>').join('')+'</div><div class="app-extra">'+labActions()+'</div></section>');
+ ['Network','Marketplace','Academy','Careers','Companies','Industry','Saved','Profile','Inbox','Home',...(tour?[]:['Settings'])].map(k=>'<button type="button" data-action="navigate" data-id="'+k+'">'+icon(k)+k+'</button>').join('')+'</div><div class="app-extra">'+labActions()+'</div></section>');
  case 'searchToggle':{
    const form=$('.stream form[role=search]'),toggle=$('[data-action=searchToggle]');
    const visible=form.classList.toggle('expanded');
@@ -1999,11 +2021,17 @@ async function act(action,id,data){
    if(!confirm('Sign out on all devices and discard unsaved drafts?'))return;
    await api('logoutAll');studyKey=null;invitedGoal='Explore';gate();notice('Signed out on all devices.');return;
  case 'restart':return location.reload();
+ case 'security':{
+   await support();
+   const details=modal.querySelector('.sessions');
+   if(details){details.open=true;details.querySelector('summary').focus();details.scrollIntoView({block:'start'});}
+   return;
+ }
  case 'help':return support();
  case 'request':await api('request',data);return support();
  case 'sendCode':return requestMailCode(id);
  case 'signup':history.replaceState(null,'','/app/?join=1');return gate('register');
- case 'recoverView':history.replaceState(null,'','/app/?recover=1');return gate('recover',id==='signup-email'?$('input[name=username]').value.trim():'');
+ case 'recoverView':history.replaceState(null,'','/app/?recover=1');return gate('recover',id==='signup-email'?$('input[name=username]').value.trim():$('form[data-action=login] input[name=email]')?.value?.trim()||'');
  case 'register':case 'recover':return saveCode(await api(action,{...data,accepted:data.accepted==='on'}),data.username,action==='recover');
  case 'copyCode':
    try{await navigator.clipboard.writeText($('#recovery').textContent);$('#copied').textContent='Copied. Save it somewhere private.';}
@@ -2015,7 +2043,7 @@ async function act(action,id,data){
    if(first==='companyEditor'){await act('tab',destination);return act('companyEditor');}
    return act(first,destination);
  }
- case 'gate':history.replaceState(null,'','/app/');return gate('login',id==='signup-email'?$('input[name=username]').value.trim():'');
+ case 'gate':history.replaceState(null,'','/app/');return gate('login',id==='signup-email'||id==='recovery-user'?$('input[name=username]').value.trim():'');
  case 'googleStart':{
   const {url}=await api(action,{accepted:data.accepted==='on'});
   location.assign(url);
@@ -2310,7 +2338,7 @@ document.addEventListener('submit',e=>{
  if(f.closest('.access-screen')){
   if(busy)return;
   const submit=f.querySelector('button.primary'),label=submit.textContent;
-  submit.disabled=true;submit.textContent=({login:'Signing in…',register:'Creating account…',recover:'Resetting password…',profile:'Saving profile…'})[f.dataset.action]||'Please wait…';
+  submit.disabled=true;submit.textContent=({googleStart:'Connecting to Google…',login:'Signing in…',register:'Creating account…',recover:'Resetting password…',profile:'Saving profile…'})[f.dataset.action]||'Please wait…';
   run(()=>act(f.dataset.action,f.dataset.id,values)).finally(()=>{submit.disabled=false;submit.textContent=label;});
  }else run(()=>act(f.dataset.action,f.dataset.id,values));
 });
@@ -2355,7 +2383,7 @@ if(typeof window!=='undefined'&&window.visualViewport){
  window.addEventListener('scroll',()=>{
   const y=Math.max(0,Math.min(window.scrollY,document.documentElement.scrollHeight-innerHeight))
   const change=y-last;last=y
-  if(innerWidth>700||y<40||modal.open){show();return}
+  if(section==='Settings'||innerWidth>700||y<40||modal.open){show();return}
   if(Math.sign(change)!==Math.sign(delta))delta=0
   delta+=change
   if(delta>24)nav.classList.add('dock-away')
