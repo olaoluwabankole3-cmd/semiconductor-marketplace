@@ -255,12 +255,13 @@ function gate(mode='login',address=''){
  const guided=register&&!tour&&window.identityJourney;
  const [heading,description,label]={
    register:['Join SAGE',cohort?'Use a single-use invitation from the founder.':invitedGoal==='Explore'?'Create your semiconductor network profile.':roleNotes[invitedGoal],'Create account'],
-   recover:['Recover account',emailCodes?'Enter your sign-in details to choose a recovery method.':'Use your email or username and saved recovery code to choose a new password. You’ll get a replacement code.','Reset password'],
+   recover:['Recover account',emailCodes?'Use your email for a reset code, or enter your username and private recovery code.':'Use your email or username and saved recovery code to choose a new password. You’ll get a replacement code.','Reset password'],
    activate:['Activate invitation','Use the email approved by the founder and a password of at least 12 characters.','Confirm by email'],
    login:['Sign in',supportRequested?'Sign in to open Help and privacy.':'Sign in to your SAGE workspace.','Sign in']
  }[mode];
  const identityInput=login?field('email','Email or username',254,3):legacy?field('email','Email',254,3,'','email'):guided?field('username','Email address',254,3,'','email'):field('username','Email or username',254,3);
- const identity=identityInput.replace('<input ','<input '+(login?'placeholder="Enter your email or username" ':'')+'autocapitalize="none" spellcheck="false" autocomplete="username" ');
+ const identityHint=guided||legacy?'Enter your email address':'Enter your email or username';
+ const identity=identityInput.replace('<input ','<input placeholder="'+identityHint+'" autocapitalize="none" spellcheck="false" autocomplete="username" ');
  const method=emailCodes&&recover?'<label id="method-label" hidden>Recovery method<select id="recovery-method"><option value="email">8-digit email code</option><option value="private">Private recovery code</option></select></label>':'';
  const mailbox=emailCodes&&(register||recover)?'<div id="mail-check" hidden><p class="hint">'+(register?'Verify this address to join.':'Use your verified sign-in email.')+'</p>'+'<p class="hint">The code expires in 10 minutes.</p>'+btn('sendCode','Email me a code',mode)+'<p id="delivery" role="status" aria-atomic="true"></p><label>8-digit email code<input name="emailCode" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" disabled></label>'+
   (register?'<div class="signup-account-help"><p>Already have a SAGE account?</p>'+
@@ -268,20 +269,19 @@ function gate(mode='login',address=''){
  const invitation=register&&cohort?'<label>One-time invitation code<input name="invitation" type="password" autocomplete="off" required minlength="32" maxlength="32"></label><p class="hint">Keep the invitation code private. It expires seven days after issue.</p>':'';
  const confirm=register?'<label class="consent"><input type="checkbox" name="accepted" required><span>My profile and listings will be visible to members. I’ve read the <a href="/app/privacy.html" target="_blank" rel="noopener">data notice ↗</a>.</span></label>':'';
  const password=`<div class="password-block"><div class="password-line"><label for="access-password">${login?'Password':'New password'}</label>${login?btn('recoverView','Forgot password?'):''}</div>
- <div class="password-entry"><input id="access-password" name="password" ${login?'placeholder="Enter your password"':''} type="password" autocomplete="${login?'current-password':'new-password'}" required minlength="${login?1:12}" maxlength="${login?256:72}"${login?'':' aria-describedby="password-tip"'}><button class="reveal-password" type="button" aria-label="Show password" aria-pressed="false" aria-controls="access-password"></button></div>
+ <div class="password-entry"><input id="access-password" name="password" placeholder="${login?'Enter your password':'Enter a new password'}" type="password" autocomplete="${login?'current-password':'new-password'}" required minlength="${login?1:12}" maxlength="${login?256:72}"${login?'':' aria-describedby="password-tip"'}><button class="reveal-password" type="button" aria-label="Show password" aria-pressed="false" aria-controls="access-password"></button></div>
  ${login?'':'<p id="password-tip" class="hint">At least 12 characters. Use a unique passphrase.</p>'}</div>`;
  const backup=recover?'<div id="private-reset">'+field('code','Private recovery code',64,40)+'<p class="hint">Enter all 40 characters, with or without dashes.</p></div>':'';
  const fallback=register&&!emailCodes?'<p class="hint">Your email stays private. We don’t verify it or send reset emails. Save your private recovery code.</p>':'';
  const back=login?'':btn('gate','Back to sign in',recover?'recovery-user':'','access-back');
  const googleAccess=!tour&&!cohort&&googleAuth&&(login||register)?
-  '<div class="google-access">'+(login?'<p>or</p>':'')+form('googleStart',confirm||'<label class="consent"><input type="checkbox" name="accepted" required><span>If I’m joining SAGE, my profile and listings will be visible to members. I’ve read the <a href="/app/privacy.html" target="_blank" rel="noopener">data notice ↗</a>.</span></label>',login?'Sign in with Google':'Continue with Google')+(register?'<p>or use email and password</p>':'')+'</div>':'';
+  '<div class="google-access"><p>or</p>'+form('googleStart',register?'':'<label class="consent"><input type="checkbox" name="accepted" required><span>If I’m joining SAGE, my profile and listings will be visible to members. I’ve read the <a href="/app/privacy.html" target="_blank" rel="noopener">data notice ↗</a>.</span></label>',login?'Sign in with Google':'Continue with Google')+'</div>':'';
  document.title=heading+' · SAGE';
  view.innerHTML=`<section class="access-screen" data-screen="${mode}" aria-labelledby="access-title">
  ${back}${login?'':'<span class="section-index">Member access</span>'}<h1 id="access-title" tabindex="-1">${login?"Welcome back":heading}</h1><p class="access-intro">${esc(description)}</p>
  <p id="access-note" role="status" aria-live="polite"></p>
- ${register?googleAccess:''}
  ${form(mode,invitation+identity+method+mailbox+fallback+backup+password+confirm,label)}
- ${login?googleAccess:''}
+ ${googleAccess}
  ${recover?'<details><summary>Lost your private code?</summary><p>'+(emailCodes?'Use email recovery if you verified your address. ':'')+'If you know your password, sign in and open Help → Account security to replace your code. '+(emailCodes?'Without either option, we cannot restore access.':'If you’ve lost both your password and private code, we can’t restore access to this account.')+'</p></details>':''}
  ${login?'<div class="access-join">'+(cohort?'Have an invitation? ':'New to SAGE? ')+btn('signup','Create an account')+'</div>':''}
  <div class="access-links">${cohort?'':'<a href="/tour/">Explore the demo ↗</a>'}<a href="/app/privacy.html">Privacy policy</a></div></section>`;
@@ -293,21 +293,22 @@ function gate(mode='login',address=''){
  if(recover){
    const input=$('input[name=code]');
    input.autocomplete='off';input.spellcheck=false;input.autocapitalize='none';
+   input.placeholder='Enter your private code';
  }
  if(emailCodes&&(register||recover))toggleEmailFields();
  if(guided)window.identityJourney.registration();
- if(register&&googleAccess)$('.access-intro').textContent='Start with Google or email. Then choose what you want to do on SAGE and review your profile before publishing.';
+ if(register&&googleAccess)$('.access-intro').textContent='Create your account with email or Google.';
  window.scrollTo(0,0);
 }
 function saveCode(result,name,rotated=false){
  document.title='Recovery code · SAGE';
- view.innerHTML=`<div class="access-screen access-save"><small>Account security</small><h1>Save your recovery code</h1><p id="access-note" role="status"></p>
+ view.innerHTML=`<div class="access-screen access-save" data-screen="saved"><small>Account security</small><h1 id="access-title">Save your recovery code</h1><p id="access-note" role="status"></p>
  ${rotated?'<p>Your previous recovery code has expired. Older sessions can no longer access SAGE.</p>':''}
  ${name?'<p>Account <strong class="identity">'+(name.includes('@')?'':'@')+esc(name.toLowerCase().trim())+'</strong></p>':''}
  <p>Keep this code in a password manager. It appears only once. Anyone who has it and your email or username can reset your password.</p>
  ${result.mailboxVerified===false?'<p role="alert">Email recovery could not be enabled. Keep this private code and verify your email later in Help → Account security.</p>':''}
  <code id="recovery"></code>${btn('copyCode','Copy code')}<p role="status" id="copied"></p>
- ${form(result.signedIn?'continueProfile':'toLogin','<label class="consent"><input type="checkbox" required> I’ve saved my private code.</label>',result.signedIn?'Continue →':'Continue to sign in')}</div>`;
+ ${form(result.signedIn?'continueProfile':'toLogin','<label class="consent"><input type="checkbox" required> I’ve saved my private code.</label>',result.signedIn?'Continue':'Continue to sign in')}</div>`;
  $('#recovery').textContent=result.recovery;
  history.replaceState(null,'','/app/');
  window.scrollTo(0,0);
@@ -2338,6 +2339,12 @@ document.addEventListener('submit',e=>{
  if(f.dataset.parent)values.parent=f.dataset.parent;
  if(f.closest('.access-screen')){
   if(busy)return;
+  // Both registration methods use the same notice. Keep credentials in the email form.
+  if(f.dataset.action==='googleStart'&&f.closest('[data-screen=register]')){
+   const consent=f.closest('.access-screen').querySelector('form[data-action=register] input[name=accepted]');
+   if(!consent?.reportValidity()||!consent.checked)return;
+   values.accepted=consent.value;
+  }
   const submit=f.querySelector('button.primary'),label=submit.textContent;
   submit.disabled=true;submit.textContent=({googleStart:'Connecting to Google…',login:'Signing in…',register:'Creating account…',recover:'Resetting password…',profile:'Saving profile…'})[f.dataset.action]||'Please wait…';
   run(()=>act(f.dataset.action,f.dataset.id,values)).finally(()=>{submit.disabled=false;submit.textContent=label;});

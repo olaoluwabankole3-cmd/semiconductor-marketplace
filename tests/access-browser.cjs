@@ -7,7 +7,7 @@ const origin='https://access.invalid';
  try{
  for(const [width,height] of [[390,844],[1440,900],[320,568],[768,1024],[1024,768],[844,390]]){
   const page=await browser.newPage({colorScheme:'dark',viewport:{width,height},isMobile:width<861,hasTouch:width<861});
-  const errors=[];let sent=0,signed=false,googleAuth=false;
+  const errors=[],googleRequests=[];let sent=0,signed=false,googleAuth=false;
   page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(4500);
   await page.route('**/*',route=>{
    const req=route.request(),url=new URL(req.url());
@@ -15,6 +15,10 @@ const origin='https://access.invalid';
    if(url.pathname==='/api/founder')return route.fulfill({json:{authenticated:false}});
    if(url.pathname==='/api/member'){
     const data=req.postDataJSON();
+    if(data.action==='googleStart'){
+     googleRequests.push(data);
+     return route.fulfill({status:400,json:{message:'Mock Google request received.'}});
+    }
     if(data.action==='sendCode'){sent++;return route.fulfill({json:{message:'Check your inbox.',retryAfter:30}});}
     if(data.action==='register'||data.action==='recover'){
      if(data.emailCode!=='12345678')return route.fulfill({status:400,json:{message:'Check the code.'}});
@@ -72,6 +76,30 @@ const origin='https://access.invalid';
    await click('.entry-theme');await checkArt('light');await checkGoogle('light');await checkArt('light');
    assert.equal(await page.getAttribute('.entry-theme','aria-label'),'Use dark theme');
    await click('.entry-theme');assert.equal(await page.getAttribute('.entry-theme','aria-label'),'Use light theme');
+   const banner=await page.locator('body>header').boundingBox();
+   for(const [query,screen] of [['join','register'],['recover','recover']]){
+    await go('/app/index.html?'+query+'=1');
+    await page.waitForSelector('[data-screen='+screen+']');
+    for(const theme of ['dark','light']){
+     await checkArt(theme);await check(screen+' '+theme);
+     assert.equal((await page.locator('body>header').boundingBox()).height,banner.height);
+     await click('.entry-theme');
+    }
+    if(screen==='register'){
+     const google=page.locator('form[data-action=register] + .google-access button.primary');
+     const consent=page.locator('input[name=accepted]');
+     assert.equal(await consent.count(),1);
+     assert.ok(await consent.evaluate(el=>el.required && !el.checked));
+     await google.click();
+     assert.ok(await consent.evaluate(el=>el.matches(':invalid') && el===document.activeElement));
+     assert.equal(googleRequests.length,0);
+     await page.fill('[name=password]','mock password only');
+     await consent.check();await google.click();
+     await page.getByText('Mock Google request received.').waitFor();
+     assert.deepEqual(googleRequests,[{action:'googleStart',accepted:true}]);
+    }else assert.equal(await page.locator('.google-access').count(),0);
+   }
+   await click('.access-back');await check('back to login');
    for(const selector of ['[name=email]','#access-password']){
     const input=page.locator(selector);
     await input.focus();
@@ -84,7 +112,7 @@ const origin='https://access.invalid';
    await click('[data-action=recoverView]');await page.fill('[name=username]','qa@example.invalid');
    await page.selectOption('#recovery-method','private');assert.ok(await page.isVisible('[name=code]'));
    await page.selectOption('#recovery-method','email');assert.ok(!await page.isVisible('[name=code]'));await check('recover');
-   await page.fill('[name=emailCode]','12345678');await page.fill('[name=password]','a mock replacement');await click('form .primary');await page.waitForSelector('#recovery');await check('reset');
+   await page.fill('[name=emailCode]','12345678');await page.fill('[name=password]','a mock replacement');await click('form .primary');await page.waitForSelector('#recovery');await check('reset');await checkArt('dark');
    signed=false;googleAuth=false;await go('/app/index.html#activate');await check('invitation');
    await click('[data-action=gate]');await click('[data-action=signup]');
    await page.fill('[name=username]','qa@example.invalid');await click('[data-action=sendCode]');
@@ -106,7 +134,7 @@ const origin='https://access.invalid';
    assert.equal(await page.inputValue('[name=emailCode]'),'00123456');assert.equal(await page.locator('.otp-slots').textContent(),'00123456');
    assert.ok(await page.isVisible('#access-password'));
    await page.fill('[name=emailCode]','12345678');await page.fill('[name=password]','a sample passphrase');await page.check('[name=accepted]');await click('form .primary');
-   await page.waitForSelector('#recovery');await check('save');
+   await page.waitForSelector('#recovery');await check('save');await checkArt('dark');
    await page.check('.access-save input');await click('form .primary');await page.waitForSelector('[data-journey="1"]');
    await page.fill('[name=first]','Test');await page.fill('[name=last]','Member');await page.fill('[name=handle]','test_member');await click('form .primary');
    await click('label:has(input[value="Verification engineer"])');await click('form .primary');

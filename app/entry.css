@@ -112,20 +112,25 @@ html body:has(#view .access-screen[data-screen])>main #view{max-width:492px;widt
 }
 #view>.access-screen[data-screen] input::placeholder{font-size:15px;color:var(--ghost);opacity:1}
 #view>.access-screen[data-screen] form .password-entry input[name=password]{padding-right:52px}
-#view>.access-screen[data-screen] form[data-action=login] input:is([name=email],[name=password]){padding-left:48px}
-#view>.access-screen[data-screen] form[data-action=login]>label{position:relative;margin:0}
+#view>.access-screen[data-screen] form input:is([name=email],[name=username],[name=password],[name=code]){padding-left:48px}
+#view>.access-screen[data-screen] form>label:has(>input:is([name=email],[name=username])){position:relative;margin:0}
+#view>.access-screen[data-screen=recover] #private-reset label{position:relative}
 #view>.access-screen[data-screen] .password-line{margin:14px 0 0}
 #view>.access-screen[data-screen] .password-line button{font-size:14px}
-#view>.access-screen[data-screen] form[data-action=login]>label::after,
-#view>.access-screen[data-screen] form[data-action=login] .password-entry::before,
+#view>.access-screen[data-screen] form>label:has(>input:is([name=email],[name=username]))::after,
+#view>.access-screen[data-screen=recover] #private-reset label::after,
+#view>.access-screen[data-screen] form .password-entry::before,
 #view>.access-screen[data-screen] .reveal-password::before,
 #view>.access-screen[data-screen] .access-links a[href$="privacy.html"]::before{
  content:"";width:20px;height:20px;bottom:17px;left:16px;position:absolute;pointer-events:none;
  background:var(--ghost);border:0;border-radius:0;mask:center / contain no-repeat var(--glyph);
  --glyph:url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' fill='none'%3E%3Crect x='2' y='4' width='20' height='16' rx='3'/%3E%3Cpath d='m3 6 8 6q1 .8 2 0l8-6'/%3E%3C/svg%3E")
 }
-#view>.access-screen[data-screen] form[data-action=login] .password-entry::before{
+#view>.access-screen[data-screen] form .password-entry::before{
  --glyph:url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg' stroke='black' stroke-width='1.7' stroke-linecap='round' fill='none'%3E%3Crect x='4' y='10' width='16' height='12' rx='3'/%3E%3Cpath d='M7 10V7a5 5 0 0 1 10 0v3m-5 5v2'/%3E%3C/svg%3E")
+}
+#view>.access-screen[data-screen=recover] #private-reset label::after{
+ --glyph:url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' fill='none'%3E%3Ccircle cx='8' cy='12' r='5'/%3E%3Cpath d='M13 12h9m-1 0v4m-4-4v3'/%3E%3C/svg%3E")
 }
 #view>.access-screen[data-screen] button.reveal-password{top:5px;right:4px;color:var(--ghost);background:none;border:0}
 #view>.access-screen[data-screen] button.reveal-password::before{
@@ -214,9 +219,27 @@ html body:has(#view .access-screen[data-screen])>main #view{max-width:492px;widt
  #view>.access-screen[data-screen] .password-line button{font-size:13px}
 }
 
+/* Match the sign-in layout through registration, recovery and code confirmation. */
+#view>.access-screen[data-screen]:not(.code-step) #mail-check button[data-action=sendCode]{
+ width:100%;border:1px solid var(--stroke);border-radius:12px;background:var(--field);text-decoration:none
+}
+#view>.access-screen[data-screen] #mail-check button[data-action=sendCode]:disabled{color:var(--sub)}
+#view>.access-screen[data-screen] #mail-check button[data-action=sendCode]:enabled:hover{border-color:var(--accent)}
+#view>.access-screen:is([data-screen=register],[data-screen=recover])>.section-index{display:none}
+#view>.access-screen:is([data-screen=register],[data-screen=recover]) .access-back{margin:-8px 0 8px}
+#view>.access-screen:is([data-screen=register],[data-screen=recover]) .access-intro{margin-bottom:20px}
+#view>.access-screen[data-screen] .password-line:not(:has(button)){margin:18px 0 7px}
+#view>.access-screen[data-screen] .signup-account-help{border-color:var(--edge)}
+#view>.access-screen[data-screen] #mail-check .signup-account-help button{width:auto}
+#view>.access-screen[data-screen=saved] :is(#recovery,button[data-action=copyCode]){
+ background:var(--field);border-color:var(--stroke);color:var(--ink)
+}
+#view>.access-screen[data-screen=saved] small{color:var(--sub)}
+#view>.access-screen[data-screen=saved] #copied{color:var(--accent)}
+
 /* A separate form keeps passwords out of the Google request. */
-#view>.access-screen[data-screen=login] .google-access{padding:0;margin:0;background:none;border:0}
-#view>.access-screen[data-screen=login] .google-access>p{margin:16px 0}
+#view>.access-screen[data-screen] .google-access{padding:0;margin:0;background:none;border:0}
+#view>.access-screen[data-screen] .google-access>p{margin:16px 0}
 #view>.access-screen[data-screen] .google-access button.primary{
  min-height:50px;gap:12px;background:#fff;color:#1f1f1f;border:1px solid #c5cdc9;
  border-radius:12px;box-shadow:none;font-size:15px
@@ -226,12 +249,16 @@ html body:has(#view .access-screen[data-screen])>main #view{max-width:492px;widt
 }
 #view>.access-screen[data-screen] .google-access button.primary::after{display:none}
 #view>.access-screen[data-screen] .google-access button.primary:not(:disabled):hover{background:#f1f5f3}
-/* Keep both options within reach when public signup consent is present. */
+#view>.access-screen[data-screen=register] .google-access button.primary{margin-top:0}
+@media(min-width:861px){
+ #view>.access-screen:is([data-screen=register],[data-screen=recover]){padding-block:32px}
+}
+/* Use the compact chip banner throughout account access. */
 @media(max-width:860px){
- html body:has(#view [data-screen=login] .google-access .consent){--banner:clamp(100px,17svh,170px)}
- #view>.access-screen[data-screen=login]:has(.google-access .consent) .access-intro{margin-bottom:12px}
- #view>.access-screen[data-screen=login] .google-access .consent{font-size:13px;line-height:1.45}
- #view>.access-screen[data-screen=login] .google-access p{margin:10px 0}
+ html body:has(#view [data-screen=login] .google-access .consent, #view :is([data-screen=register],[data-screen=recover],[data-screen=saved])){--banner:clamp(100px,17svh,170px)}
+ #view>.access-screen:is([data-screen=login]:has(.google-access .consent),[data-screen=register],[data-screen=recover]) .access-intro{margin-bottom:12px}
+ #view>.access-screen[data-screen] .consent{font-size:13px;line-height:1.45}
+ #view>.access-screen[data-screen] .google-access p{margin:10px 0}
 }
 
 #view>.access-screen[data-screen] #mail-check .otp-slots span.here{border-color:var(--accent)}
