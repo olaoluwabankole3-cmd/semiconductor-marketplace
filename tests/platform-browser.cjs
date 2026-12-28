@@ -83,6 +83,8 @@ async function run(browser,width,height,theme) {
    }
    const issues=new Set();
    if(!dialog){
+    const rows=[...document.querySelectorAll('.profile-head .section-actions button')].map(e=>e.getBoundingClientRect().top);
+    if(innerWidth>860&&rows.length&&Math.max(...rows)-Math.min(...rows)>4)issues.add('profile buttons not on one row');
     for(const button of document.querySelectorAll('.profile-head .section-actions button')){
      const frame=button.closest('.profile-head').getBoundingClientRect(),rect=button.getBoundingClientRect();
      if(rect.width&&(rect.right>frame.right+1||rect.left<frame.left-1||rect.bottom>frame.bottom+1||rect.height>90)){

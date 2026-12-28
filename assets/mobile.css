@@ -157,7 +157,7 @@ html body #view[data-area=Companies] .grid>article{padding:16px!important}
  html body #view:is([data-area=Marketplace],[data-area=Industry],[data-area=Academy],[data-area=Careers]) .grid>.entry:only-child{
   width:100%;max-width:640px;justify-self:center
  }
- html body #view[data-area=Profile] .profile-head.profile-head>.section-actions{width:auto!important;align-self:flex-start!important;max-width:100%}
+ html body #view[data-area=Profile] .profile-head.profile-head>.section-actions{width:auto!important;align-self:flex-start!important;max-width:100%;flex-wrap:nowrap!important}
  html body #view[data-area=Profile] .profile-head .section-actions button:not([data-action=shareProfile]){flex:0 1 auto!important;min-width:120px;padding-inline:22px!important}
  html body #view[data-area=Profile] :is(.identity,.profile-intro,.profile-records){overflow-wrap:anywhere;min-width:0}
  html body #view[data-area=Network] .directory-card.peer{display:flex;flex-direction:column;min-width:0}
