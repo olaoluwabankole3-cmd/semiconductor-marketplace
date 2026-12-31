@@ -54,15 +54,32 @@ async function api(action,data={}){
  if(message)pendingConfirmation=(tour?'Practice · ':'')+message;
  return result;
 }
-async function requestData(action,data={}){
+async function requestData(action,data={},retried=false){
  if(tour){if(!window.sampleWorkspace)throw Error('Tour unavailable. Reload to try again.');return window.sampleWorkspace(action,data);}
- let r,body;
+ // A disconnected socket may fail before any HTTP status arrives.
+ // Never replay writes or a request that has already timed out.
+ const canRetry=!retried&&action==='state';
+ const retry=async()=>{
+  await new Promise(resolve=>setTimeout(resolve,450+Math.random()*450));
+  return requestData(action,data,true);
+ };
+ const connectionError=()=>action==='login'
+  ?Object.assign(Error('We lost the connection during sign-in. Check your connection and try again.'),{status:503})
+  :Error('Could not confirm the request. Check your connection and refresh before sending it again.');
+ let r;
  try{
   r=await fetch('/api/member',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...data}),cache:'no-store',priority:action==='browse'||action==='storyThreads'?'high':'auto',signal:AbortSignal.timeout(25000)});
-  body=await r.json();
- }catch{
-  throw Error('Could not confirm the request. Check your connection and refresh before sending it again.');
+ }catch(error){
+  if(canRetry&&error.name==='TypeError')return retry();
+  throw connectionError();
  }
+ const body=await r.json().catch(()=>null);
+ if(canRetry&&[502,503,504].includes(r.status)&&!body?.readExhausted)return retry();
+ if(action==='login'&&r.status>=500)
+  throw Object.assign(Error('Sign-in is temporarily unavailable. Try again in a moment. You don’t need to reset your password.'),{status:503});
+ if(action==='login'&&r.status===429)
+  throw Object.assign(Error('Too many sign-in attempts. Please wait before trying again.'),{status:429,retryAfter:body?.retryAfter});
+ if(!body)throw connectionError();
  if(!r.ok){
    if(r.status===401&&action!=='login'){cohort=body.cohort===true;emailCodes=body.emailCodes===true;googleAuth=body.googleAuth===true;gate();}
    throw Object.assign(Error(body.message||'Please try again.'),{emailCodes:body.emailCodes,retryAfter:body.retryAfter,status:r.status,localSignOut:body.localSignOut===true});
@@ -303,6 +320,8 @@ function gate(mode='login',address=''){
 function saveCode(result,name,rotated=false){
  document.title='Recovery code · SAGE';
  view.innerHTML=`<div class="access-screen access-save" data-screen="saved"><small>Account security</small><h1 id="access-title">Save your recovery code</h1><p id="access-note" role="status"></p>
+ ${rotated&&name?'<p><strong>Your password has been reset.</strong></p>':''}
+ ${name&&!result.signedIn?'<p>Automatic sign-in didn’t finish. Save this code, then sign in with your '+(rotated?'new ':'')+'password.</p>':''}
  ${rotated?'<p>Your previous recovery code has expired. Older sessions can no longer access SAGE.</p>':''}
  ${name?'<p>Account <strong class="identity">'+(name.includes('@')?'':'@')+esc(name.toLowerCase().trim())+'</strong></p>':''}
  <p>Keep this code in a password manager. It appears only once. Anyone who has it and your email or username can reset your password.</p>
@@ -2038,8 +2057,8 @@ async function act(action,id,data){
  case 'copyCode':
    try{await navigator.clipboard.writeText($('#recovery').textContent);$('#copied').textContent='Copied. Save it somewhere private.';}
    catch{$('#copied').textContent='Select the code above and copy it manually.';}return;
- case 'continueProfile':return start();
- case 'toLogin':return gate();
+ case 'continueProfile':return act('retryStart');
+ case 'toLogin':return gate('login',$('.access-save .identity')?.textContent.replace(/^@/,'')||'');
  case 'launch':{
    const [,destination,,first]=goals[me.profile.goal]||goals.Explore;
    if(first==='companyEditor'){await act('tab',destination);return act('companyEditor');}
@@ -2051,7 +2070,16 @@ async function act(action,id,data){
   location.assign(url);
   return;
  }
- case 'login':await api(action,data);history.replaceState(null,'','/app/');return start();
+ case 'login':{
+  await api(action,data);
+  history.replaceState(null,'','/app/');
+  // The password was accepted. Recover the session without submitting it again.
+  try{return await start();}
+  catch(error){
+   if(error.status===401)return notice('We couldn’t keep you signed in. Allow cookies for SAGE and try again.');
+   return accessFailure(false);
+  }
+ }
  case 'activate':{const r=await api(action,data);gate();return notice(r.message);}
  case 'retryStart':try{return await start();}catch(e){return startupError(e);}
  case 'logout':
@@ -2333,6 +2361,24 @@ document.addEventListener('change',e=>{
 
  if(e.target.name==='goal'&&$('#goal-note'))$('#goal-note').textContent=roleNotes[e.target.value]||roleNotes.Explore;
 });
+function showLoginWait(button,seconds){
+ const until=Date.now()+seconds*1000;
+ function update(){
+  if(!button.isConnected)return;
+  const left=Math.ceil((until-Date.now())/1000);
+  if(left<=0){
+   button.disabled=false;
+   button.textContent='Sign in';
+   if($('#access-note')?.textContent===waitMessage)notice('');
+   return;
+  }
+  button.disabled=true;
+  button.textContent='Try again in '+(left>60?Math.ceil(left/60)+' min':left+'s');
+  setTimeout(update,Math.min(1000,until-Date.now()));
+ }
+ const waitMessage=$('#access-note')?.textContent;
+ update();
+}
 document.addEventListener('submit',e=>{
  e.preventDefault();const f=e.target;
  const values=Object.fromEntries(new FormData(f));
@@ -2345,9 +2391,22 @@ document.addEventListener('submit',e=>{
    if(!consent?.reportValidity()||!consent.checked)return;
    values.accepted=consent.value;
   }
-  const submit=f.querySelector('button.primary'),label=submit.textContent;
+  const submit=f.querySelector('button.primary'),login=f.dataset.action==='login';
+  if(submit.disabled)return;
+  let label=login?'Sign in':submit.textContent,wait=0;
   submit.disabled=true;submit.textContent=({googleStart:'Connecting to Google…',login:'Signing in…',register:'Creating account…',recover:'Resetting password…',profile:'Saving profile…'})[f.dataset.action]||'Please wait…';
-  run(()=>act(f.dataset.action,f.dataset.id,values)).finally(()=>{submit.disabled=false;submit.textContent=label;});
+  run(async()=>{
+   try{await act(f.dataset.action,f.dataset.id,values);}
+   catch(error){
+    if(login&&error.status===503)label='Retry sign-in';
+    if(login&&error.status===429&&Number.isInteger(error.retryAfter)&&error.retryAfter>0&&error.retryAfter<=86400)
+     wait=error.retryAfter;
+    throw error;
+   }
+  }).finally(()=>{
+   if(wait)return showLoginWait(submit,wait);
+   submit.disabled=false;submit.textContent=label;
+  });
  }else run(()=>act(f.dataset.action,f.dataset.id,values));
 });
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
