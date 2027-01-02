@@ -49,7 +49,7 @@ function showConfirmation(text){
 }
 async function api(action,data={}){
  const result=await requestData(action,data);
- if(!tour&&['login','register','recover','logout','logoutAll','replaceCode'].includes(action))window.sageSession?.();
+ if(!tour&&['login','register','recover','logout','logoutAll','replaceCode','mfaLogin','mfaConfirm','mfaRemove'].includes(action))window.sageSession?.();
  const message=action==='direct'?({send:'Message sent.',block:'Member blocked.',unblock:'Member unblocked.'})[data.mode]:confirmations[action];
  if(message)pendingConfirmation=(tour?'Practice · ':'')+message;
  return result;
@@ -189,9 +189,11 @@ async function requestMailCode(purpose){
  mailWaits.set(key,{sending:true,message:'Requesting your code…'});
  renderMailWait();
  try{
-  const result=enrolling?await api('enrollMailbox',{username:address,password:password.value}):await api('sendCode',{username:address,purpose});
+  const extra=enrolling&&me?.mfaVerified?{otp:$('#mail-check [name=otp]')?.value,factor:$('#mail-check [name=factor]')?.value}:{};
+  const result=enrolling?await api('enrollMailbox',{username:address,password:password.value,...extra}):await api('sendCode',{username:address,purpose});
   if(enrolling&&field.isConnected&&field.value.trim().toLowerCase()===address){
    password.value='';
+   if($('#mail-check [name=otp]'))$('#mail-check [name=otp]').value='';
    $('#mail-otp').focus();
   }
   if(field.isConnected&&field.value.trim().toLowerCase()===address){
@@ -321,13 +323,13 @@ function saveCode(result,name,rotated=false){
  document.title='Recovery code · SAGE';
  view.innerHTML=`<div class="access-screen access-save" data-screen="saved"><small>Account security</small><h1 id="access-title">Save your recovery code</h1><p id="access-note" role="status"></p>
  ${rotated&&name?'<p><strong>Your password has been reset.</strong></p>':''}
- ${name&&!result.signedIn?'<p>Automatic sign-in didn’t finish. Save this code, then sign in with your '+(rotated?'new ':'')+'password.</p>':''}
+ ${result.mfaRequired?'<p>Save your new password recovery code, then verify your sign-in with your authenticator.</p>':name&&!result.signedIn?'<p>Automatic sign-in didn’t finish. Save this code, then sign in with your '+(rotated?'new ':'')+'password.</p>':''}
  ${rotated?'<p>Your previous recovery code has expired. Older sessions can no longer access SAGE.</p>':''}
  ${name?'<p>Account <strong class="identity">'+(name.includes('@')?'':'@')+esc(name.toLowerCase().trim())+'</strong></p>':''}
  <p>Keep this code in a password manager. It appears only once. Anyone who has it and your email or username can reset your password.</p>
  ${result.mailboxVerified===false?'<p role="alert">Email recovery could not be enabled. Keep this private code and verify your email later in Help → Account security.</p>':''}
  <code id="recovery"></code>${btn('copyCode','Copy code')}<p role="status" id="copied"></p>
- ${form(result.signedIn?'continueProfile':'toLogin','<label class="consent"><input type="checkbox" required> I’ve saved my private code.</label>',result.signedIn?'Continue':'Continue to sign in')}</div>`;
+ ${form(result.mfaRequired?'mfaContinue':result.signedIn?'continueProfile':'toLogin','<label class="consent"><input type="checkbox" required> I’ve saved my private code.</label>',result.signedIn?'Continue':'Continue to sign in')}</div>`;
  $('#recovery').textContent=result.recovery;
  history.replaceState(null,'','/app/');
  window.scrollTo(0,0);
@@ -342,11 +344,12 @@ function onboarding(){
 }
 async function support(){
  const {items,mailStatus}=await api('requests');
+ const mfaOption=me?.mfaAvailable&&!tour?'<div class="mfa-option">'+btn('mfaStatus','Two-factor authentication','','primary')+'<p>'+(me.mfaVerified?'On · Manage your authenticators.':'Add a verification code to your sign-in.')+'</p></div>':'';
  const recoveryOption=tour||me?.admin?'':mailStatus==='verified'?'<p role="status">Email recovery is enabled. Keep your private code as a backup.</p>':mailStatus==='unverified'?'<p>Verify your sign-in email so you can reset a forgotten password.</p>'+btn('verifyMailboxView','Enable email recovery','','primary'):'';
  const topics=['Account help','Data access','Delete my account','Report abuse','Feedback'];
  openEditor('<small>Member support</small><h2>Help & privacy</h2><p>Only you and the founder can view these requests. Return here for replies. Never share passwords or recovery codes.</p>'+
  form('request','<label>What do you need?<select name="topic">'+topics.map(t=>'<option>'+t+'</option>').join('')+'</select></label>'+field('message','Details (5 characters minimum)',1000,5,'','area'),'Send request')+
- '<details class="sessions"'+(mailStatus==='unverified'&&recoveryOption?' open':'')+'><summary>Account security</summary>' + (me?.googleAccount?'<p>You use Google to sign in. Manage your password and recovery options in your Google account.</p>':recoveryOption + (!tour&&!me.admin?'<p>Lost your private code? Confirm your password to replace it. This invalidates your previous code and older sessions.</p>'+btn('rotateView','Replace recovery code'):''))+'<p>Sign out on every device, including this one. Save any unfinished drafts first.</p>'+btn('logoutAll','Sign out everywhere')+'</details>'+
+ '<details class="sessions"'+(mailStatus==='unverified'&&recoveryOption?' open':'')+'><summary>Account security</summary>' + mfaOption + (me?.googleAccount?'<p>You use Google to sign in. Manage your password and recovery options in your Google account.</p>':recoveryOption + (!tour&&!me.admin?'<p>Lost your private code? Confirm your password to replace it. This invalidates your previous code and older sessions.</p>'+btn('rotateView','Replace recovery code'):''))+'<p>Sign out on every device, including this one. Save any unfinished drafts first.</p>'+btn('logoutAll','Sign out everywhere')+'</details>'+
  '<p><a href="/app/privacy.html" target="_blank" rel="noopener">Member data notice ↗</a></p><h3>Recent requests</h3>'+
  (items.map(i=>`<article><small>${esc(i.topic)} · ${esc(i.status)}</small><p>${esc(i.message)}</p>${i.response?'<strong>Founder reply</strong><p>'+esc(i.response)+'</p>':''}</article>`).join('')||'<p>No requests yet.</p>'));
 }
@@ -1774,6 +1777,15 @@ async function start(){
  if(window.identityJourney&&location.hostname==='cohort.sage-private-cohort-fteb.pages.dev'&&new URLSearchParams(location.search).get('preview')==='1')return window.identityJourney.preview();
  me=await api('state');cohort=me.cohort===true;
  account.innerHTML=tour?btn('updates','Activity')+btn('restart','Reset tour'):(me.admin?'<a href="/founder/">Founder dashboard</a>':'')+btn('help','Help')+btn('logout','Sign out');
+ if(!tour&&me.mfaAvailable&&!me.profile&&settingsRequested){
+  history.replaceState(null,'','/app/?settings=1');
+  document.title='Account security · SAGE';
+  view.innerHTML='<section class="access-screen" data-screen="security" aria-labelledby="access-title">'+
+   '<h1 id="access-title">Account security</h1><p class="access-intro">You can protect your sign-in before completing your SAGE profile.</p>'+
+   '<p id="access-note" role="status"></p>'+btn('mfaStatus','Two-factor authentication','','primary')+
+   '<p><a href="/app/">Continue to profile setup</a></p>'+btn('logout','Sign out')+'</section>';
+  return;
+ }
  if(!me.profile&&!tour&&window.identityJourney)return window.identityJourney.resume();
  if(!me.profile){document.title='Member profile · SAGE';view.innerHTML=onboarding();window.scrollTo(0,0);}
  else {
@@ -1794,6 +1806,7 @@ async function start(){
  if(supportRequested){supportRequested=false;await support();}
 }
 async function act(action,id,data){
+ if(action.startsWith('mfa')&&!tour)return window.sageMfa.act(action,id,data);
  switch(action){
   case 'setupEdit':case 'setupGoal':case 'setupTopic':case 'setupNext':case 'setupRoute':
   case 'setupBack':case 'setupDiscard':case 'setupPause':
@@ -2015,6 +2028,7 @@ async function act(action,id,data){
     '<form method="post" data-action="confirmMailbox" id="mail-check">'+
     '<label>Sign-in email<input type="email" name="username" autocomplete="username" maxlength="254" required></label>'+
     '<label>Current password · required to send a code<input id="mail-password" type="password" maxlength="72" autocomplete="current-password"></label>'+
+    (me.mfaVerified?window.sageMfa.challenge((await api('mfaStatus')).factors,true):'')+
     btn('sendCode','Email me a code','enroll')+'<p id="delivery" role="status" aria-atomic="true"></p>'+
     '<label>8-digit email code<input id="mail-otp" name="emailCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{8}" maxlength="8" required></label>'+
     '<p class="hint">Enter the latest code here within 10 minutes. Re-enter your password only if you need another code.</p>'+
@@ -2032,10 +2046,11 @@ async function act(action,id,data){
  case 'rotateView':
    if(tour||!me||me.admin)return;
    return openEditor('<small>Account security</small><h2>Replace recovery code</h2><p>Save any drafts first. Your old code and earlier sessions will stop working. Your password stays the same.</p>'+
-    form('replaceCode','<label>Current password<input type="password" name="password" required autocomplete="current-password" maxlength="72"></label>','Replace my code'));
+    form('replaceCode','<label>Current password<input type="password" name="password" required autocomplete="current-password" maxlength="72"></label>'+
+      (me.mfaVerified?window.sageMfa.challenge((await api('mfaStatus')).factors):''),'Replace my code'));
  case 'replaceCode':{
    if(tour||!me||me.admin)return;
-   const result=await api('replaceCode',{password:data.password});
+   const result=await api('replaceCode',{password:data.password,...(me.mfaVerified?{otp:data.otp,factor:data.factor}:{})});
    gate();return saveCode(result,'',true);
  }
  case 'logoutAll':
@@ -2071,7 +2086,8 @@ async function act(action,id,data){
   return;
  }
  case 'login':{
-  await api(action,data);
+  const result=await api(action,data);
+  if(result?.mfaRequired)return window.sageMfa.prompt(result.factors);
   history.replaceState(null,'','/app/');
   // The password was accepted. Recover the session without submitting it again.
   try{return await start();}
@@ -2272,6 +2288,7 @@ if(viewport){
  document.addEventListener('focusout',()=>requestAnimationFrame(adjustViewport));
 }
 modal.addEventListener?.('close',()=>{
+ if(!modal.open&&modal.querySelector?.('.mfa-panel'))$('#editor').innerHTML='';
  if($('#mail-password')?.isConnected){$('#editor').innerHTML='';clearTimeout(mailTick);}
  watcher?.refresh();
 });
@@ -2416,7 +2433,11 @@ function startupError(e){
  emailCodes=e.emailCodes===true;
  const params=new URLSearchParams(location.search);
  gate(params.has('join')?'register':params.has('recover')?'recover':location.hash==='#activate'||params.has('activate')?'activate':'login');
- if(params.has('google')){
+ if(params.has('google')||params.get('verify')==='founder'){
+  if(params.get('google')==='verify'||params.get('verify')==='founder'){
+   history.replaceState(null,'','/app/');
+   return api('mfaPending').then(r=>window.sageMfa.prompt(r.factors)).catch(err=>notice(err.message));
+  }
   const messages={
    cancelled:'Google sign-in was cancelled. You can try again.',
    existing:'You already have a SAGE account with this email. Sign in with your existing password or use Forgot password.',
@@ -2431,7 +2452,7 @@ function startupError(e){
  }
  if(e.message!=='Sign in to continue.')throw e;
 }
-run(async()=>{try{await start();}catch(e){startupError(e);}});
+run(async()=>{try{await start();}catch(e){return startupError(e);}});
 
 // Keep the composer above mobile keyboards that resize only the visual viewport.
 if(typeof window!=='undefined'&&window.visualViewport){

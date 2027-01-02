@@ -4,6 +4,7 @@ const inbox=require('../lib/inbox.cjs');
 const opportunities=require('../lib/opportunities.cjs');
 const market=require('../lib/market.cjs');
 const google=require('../lib/google-auth.cjs');
+const mfa=require('../lib/mfa.cjs');
 const kinds = ['Post','Portfolio','Request','Service','IP','Academy','Careers','Industry'];
 module.exports = async (req,res) => {
   const send=(status,message)=>c.send(res,status,{message});
@@ -20,9 +21,12 @@ module.exports = async (req,res) => {
   const t=c.token(req);
   const rpc=(path,data)=>c.request(cfg,'/rest/v1/rpc/'+path,{method:'POST',data});
   try {
+    if(mfa.enabled(cfg)&&['mfaLogin','mfaPending','mfaCancel'].includes(b.action))
+      return await mfa.login(req,res,cfg,b);
     if(b.action==='googleStart')return await google.start(req,res,cfg,b);
     if(b.action==='logout'){
       c.cookie(res,'',0);
+      if(mfa.enabled(cfg))mfa.append(res,mfa.clear());
       if(!t)return ok();
       // Retrying local revocation is safe. Never replay a registration or password change.
       for(let attempt=0;attempt<2;attempt++){
@@ -55,6 +59,8 @@ module.exports = async (req,res) => {
     const claims=JSON.parse(Buffer.from(t.split('.')[1],'base64url'));
     const uid=claims.sub;
     if(!c.uuid.test(uid))throw Error();
+    if(mfa.enabled(cfg)&&['mfaStatus','mfaEnroll','mfaConfirm','mfaRemove'].includes(b.action))
+      return await mfa.manage(req,res,cfg,b,uid);
     const db=async(path,method='GET',data,prefer)=>{
       const r=await c.request(cfg,'/rest/v1/'+path,{method,data,prefer});
       if(!r.ok)throw Object.assign(Error(),{status:r.status});
@@ -138,7 +144,7 @@ module.exports = async (req,res) => {
       await db('rpc/see_activity','POST',{until_at:b.asof});return ok();
     }
     if(['enrollMailbox','confirmMailbox'].includes(b.action))return await require('../lib/accounts.cjs').enroll(req,res,cfg,uid,b);
-    if(b.action==='replaceCode')return await require('../lib/security.cjs').replaceCode(req,res,cfg,uid,b.password);
+    if(b.action==='replaceCode')return await require('../lib/security.cjs').replaceCode(req,res,cfg,uid,b.password,b);
     if(b.action==='logoutAll'){
       const result=await c.request(cfg,'/auth/v1/logout?scope=global',{method:'POST',auth:true,token:t});
       if(!result.ok)return send(503,'Could not verify sign-out across devices. Please retry.');
@@ -189,7 +195,9 @@ module.exports = async (req,res) => {
     }
     if(b.action==='state'){
       const [company,me,admin,study]=await Promise.all([db("companies?id=eq."+uid),db('profiles?id=eq.'+uid),c.access(cfg,t,true),db('rpc/sage_study','POST',{op:'state',payload:{}}).catch(()=>null)]);
-      return ok({uid,...(handover?{handover:true}:{}),...(privateCircuits?{privateCircuits:true}:{}),...(cohort?{cohort:true}:{}),...(claims.amr?.some(method=>method.method==='oauth')?{googleAccount:true}:{}),company:company[0],profile:me[0],admin,study});
+      const oauth=claims.amr?.some(method=>method.method==='oauth');
+      const protectedSignIn=claims.aal==='aal2';
+      return ok({uid,...(mfa.enabled(cfg)&&(!oauth||protectedSignIn)?{mfaAvailable:true,mfaVerified:protectedSignIn}:{}),...(handover?{handover:true}:{}),...(privateCircuits?{privateCircuits:true}:{}),...(cohort?{cohort:true}:{}),...(oauth?{googleAccount:true}:{}),company:company[0],profile:me[0],admin,study});
     }
     const projectFields=()=>({
       contribution:c.field(b.contribution??'',140),tooling:c.field(b.tooling??'',180),outcome:c.field(b.outcome??'',400)
@@ -515,6 +523,7 @@ module.exports = async (req,res) => {
     }else return send(400,'Unknown action.');
     return ok();
   }catch(e){
+    if(e.mfaStatus)return send(e.mfaStatus,e.message);
     if(e.status===413)return send(413,'Image allowance reached. Remove the image to publish text only.');
     if(b.action==='repost'&&e.status===409)return send(409,'Already reposted or the original is unavailable.');
     if(e.message==='Password screening unavailable')return send(503,'Password safety check unavailable. Please retry shortly. Your password has not changed.');

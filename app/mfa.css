@@ -1,0 +1,39 @@
+/* Match the existing access card and settings sheet in both palettes. */
+.mfa-panel{max-width:440px;margin:0 auto;overflow-wrap:anywhere;line-height:1.5}
+.mfa-panel h2{font-size:clamp(22px,4vw,29px);letter-spacing:-.035em;line-height:1.17;margin:8px 0 14px}
+.mfa-panel p,.mfa-help p,.mfa-option p{font-size:14px;line-height:1.52;margin:10px 0 16px}
+.mfa-option{margin:16px 0}
+.mfa-panel .mfa-qr{display:block;margin:16px auto;width:min(100%,230px);height:auto;aspect-ratio:1;background:white;padding:7px;border-radius:12px;object-fit:contain;box-sizing:border-box;filter:none!important}
+.mfa-help{padding:10px 0;margin:8px 0}
+.mfa-help summary{font-size:14px;font-weight:650;cursor:pointer}
+.mfa-key{display:block;white-space:normal;overflow-wrap:anywhere;padding:12px;user-select:all;font-size:15px;line-height:1.6;background:color-mix(in srgb,currentColor 7%,transparent);border-radius:10px}
+.mfa-flag{font-weight:700;font-size:14px;display:inline-flex;align-items:center;gap:8px}
+.mfa-flag:before{content:'';width:9px;height:9px;border-radius:50%;background:currentColor}
+.mfa-device{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 0;border-block-end:1px solid var(--rim)}
+.mfa-device strong{font-size:15px}
+.mfa-panel button,.mfa-option button{min-height:44px}
+.mfa-panel form{gap:14px;margin-block-start:18px}
+#view .access-screen[data-screen=verify] h1{font-size:clamp(30px,4vw,42px)}
+#view .access-screen[data-screen=verify] .access-back{margin-bottom:14px}
+#view .access-screen[data-screen=verify] .mfa-help{color:var(--sub);margin-bottom:0}
+#view .access-screen[data-screen=verify] summary{color:var(--accent)}
+#view .access-screen[data-screen=verify] form input[name=otp],#editor input[name=otp]{text-align:center;font:600 22px ui-monospace,monospace;letter-spacing:.24em;padding:10px;width:100%;box-sizing:border-box;font-variant-numeric:tabular-nums}
+#view .access-screen[data-screen=verify] input[name=otp]::placeholder{letter-spacing:.24em;font-size:22px}
+.mfa-panel .mfa-warn{font-size:13px}
+@media(max-width:420px){.mfa-panel .mfa-qr{width:min(210px,100%)}.mfa-panel button.primary{width:100%;white-space:normal}}
+/* The pre-profile view has no navigation, so the normal signed-in palette is absent. */
+#view>.access-screen[data-screen=security] h1{font-size:clamp(28px,4vw,38px)}
+#view>.access-screen[data-screen=security] .primary{background:var(--action);color:var(--on-action);min-height:50px;width:100%}
+#view>.access-screen[data-screen=security] p:has(a){margin-block:24px 14px}
+html.sage-dark body:has(#view [data-screen=security]) dialog:has(.mfa-panel),
+html.sage-dark body:has(#view [data-screen=security]) dialog:has(.mfa-panel) .sheet-bar{
+ color:var(--ink)!important;background:var(--card)!important;border-color:var(--edge)!important
+}
+html.sage-dark body:has(#view [data-screen=security]) dialog #editor .mfa-panel :is(h2,label,summary,strong,span,code){color:var(--ink)!important}
+html.sage-dark body:has(#view [data-screen=security]) dialog #editor .mfa-panel p{color:var(--sub)!important}
+html.sage-dark body:has(#view [data-screen=security]) dialog #editor .mfa-panel :is(input,select){
+ color:var(--ink)!important;background:var(--field)!important;border-color:var(--stroke)!important
+}
+html.sage-dark body:has(#view [data-screen=security]) dialog:has(.mfa-panel) :is(button:not(.primary),small){color:var(--accent)!important;background:var(--field)!important}
+html.sage-dark body:has(#view [data-screen=security]) dialog #editor .mfa-panel button.primary{background:var(--action)!important;color:var(--on-action)!important}
+html.sage-dark body:has(#view [data-screen=security]) dialog [role=alert]{color:#ffb9a9!important}
